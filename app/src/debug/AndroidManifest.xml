@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".activity.LiquidGlassDemoActivity"
+            android:exported="false"
+            android:label="液态底部导航预览"
+            android:parentActivityName=".activity.MainActivity" />
+        <activity
+            android:name=".activity.DiaryConceptPreviewActivity"
+            android:exported="false"
+            android:label="小记视觉预览"
+            android:parentActivityName=".activity.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

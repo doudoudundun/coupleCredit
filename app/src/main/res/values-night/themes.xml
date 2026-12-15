@@ -1,0 +1,18 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Couplecredit" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="viewInflaterClass">com.example.couplecredit.widget.liquid.LiquidViewInflater</item>
+        <item name="colorPrimary">@color/brand_green</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/brand_green</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.Couplecredit.LiquidFab</item>
+        <item name="tabStyle">@style/Widget.Couplecredit.LiquidTabLayout</item>
+    </style>
+
+    <style name="ThemeOverlay.Couplecredit.FullscreenContainer" parent="">
+        <item name="fullscreenBackgroundColor">@color/light_blue_900</item>
+        <item name="fullscreenTextColor">@color/light_blue_A400</item>
+    </style>
+</resources>

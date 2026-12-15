@@ -1,0 +1,198 @@
+{
+  "version": "2026-10-31",
+  "source": "USDA FoodData Central official public data",
+  "references": [
+    {
+      "name": "大豆油（按克计）",
+      "calories_per_unit": 8.84,
+      "unit": "g",
+      "category": "油脂",
+      "calories_per_100g": 884.0,
+      "protein_per_100g": 0.0,
+      "fat_per_100g": 100.0,
+      "carb_per_100g": 0.0,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/171411/nutrients",
+        "basis": "USDA FDC171411大豆油，每100g；不是100ml，无默认每勺或每瓶量。"
+      }
+    },
+    {
+      "name": "无盐熟长粒白米饭（USDA）",
+      "calories_per_unit": 1.3,
+      "unit": "g",
+      "category": "主食",
+      "calories_per_100g": 130.0,
+      "protein_per_100g": 2.69,
+      "fat_per_100g": 0.28,
+      "carb_per_100g": 28.2,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/169757/nutrients",
+        "basis": "USDA FDC169757长粒、非强化、熟、无盐，每100g熟重，不能套生米或所有米种。"
+      }
+    },
+    {
+      "name": "原味全脂酸奶（USDA）",
+      "calories_per_unit": 0.78,
+      "unit": "g",
+      "category": "乳类",
+      "calories_per_100g": 78.0,
+      "protein_per_100g": 3.82,
+      "fat_per_100g": 4.48,
+      "carb_per_100g": 5.57,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/2259793/nutrients",
+        "basis": "USDA FDC2259793原味全脂酸奶，每100g；采用Atwater general78kcal（specific另为77），无品牌或瓶装量假定。"
+      }
+    },
+    {
+      "name": "煎全蛋（USDA参考做法）",
+      "calories_per_unit": 1.96,
+      "unit": "g",
+      "category": "蛋类",
+      "calories_per_100g": 196.0,
+      "protein_per_100g": 13.6,
+      "fat_per_100g": 14.8,
+      "carb_per_100g": 0.83,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/173423/nutrients",
+        "basis": "USDA Egg, whole, cooked, fried，每100g；具体烹调配方或品牌可能不同，不等于100ml，不假定每个/瓶克重。"
+      }
+    },
+    {
+      "name": "炒全蛋（USDA参考做法）",
+      "calories_per_unit": 1.49,
+      "unit": "g",
+      "category": "蛋类",
+      "calories_per_100g": 149.0,
+      "protein_per_100g": 9.99,
+      "fat_per_100g": 11.0,
+      "carb_per_100g": 1.61,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/172187/nutrients",
+        "basis": "USDA Egg, whole, cooked, scrambled，每100g；具体烹调配方或品牌可能不同，不等于100ml，不假定每个/瓶克重。"
+      }
+    },
+    {
+      "name": "全脂牛奶（USDA每100克）",
+      "calories_per_unit": 0.61,
+      "unit": "g",
+      "category": "乳类",
+      "calories_per_100g": 61.0,
+      "protein_per_100g": 3.15,
+      "fat_per_100g": 3.25,
+      "carb_per_100g": 4.8,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/171265/nutrients",
+        "basis": "USDA Milk, whole, 3.25% milkfat, with added vitamin D，每100g；具体烹调配方或品牌可能不同，不等于100ml，不假定每个/瓶克重。"
+      }
+    },
+    {
+      "name": "普通蛋黄酱（USDA）",
+      "calories_per_unit": 6.8,
+      "unit": "g",
+      "category": "调味品",
+      "calories_per_100g": 680.0,
+      "protein_per_100g": 0.96,
+      "fat_per_100g": 74.8,
+      "carb_per_100g": 0.57,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/171009/nutrients",
+        "basis": "USDA Salad dressing, mayonnaise, regular，每100g；具体烹调配方或品牌可能不同，不等于100ml，不假定每个/瓶克重。"
+      }
+    },
+    {
+      "name": "日式酱油（USDA）",
+      "calories_per_unit": 0.53,
+      "unit": "g",
+      "category": "调味品",
+      "calories_per_100g": 53.0,
+      "protein_per_100g": 8.14,
+      "fat_per_100g": 0.57,
+      "carb_per_100g": 4.93,
+      "grams_per_unit": null,
+      "source": "manual",
+      "verified": 1,
+      "provenance": {
+        "url": "https://fdc.nal.usda.gov/food-details/174277/nutrients",
+        "basis": "USDA Soy sauce made from soy and wheat (shoyu)，每100g；具体烹调配方或品牌可能不同，不等于100ml，不假定每个/瓶克重。"
+      }
+    }
+  ],
+  "eggExistingReferenceUpdates": [
+    {
+      "id": 1,
+      "changes": {
+        "calories_per_100g": 143,
+        "protein_per_100g": 12.6,
+        "fat_per_100g": 9.51,
+        "carb_per_100g": 0.72,
+        "calories_per_unit": 71.5,
+        "grams_per_unit": 50,
+        "source": "manual",
+        "verified": 1
+      },
+      "reason": [
+        "USDA FDC171287生全蛋每100g，按来源large50g可食部参考换算每个；具体蛋大小仍可调整。"
+      ]
+    },
+    {
+      "id": 4,
+      "changes": {
+        "calories_per_100g": 155,
+        "protein_per_100g": 12.6,
+        "fat_per_100g": 10.6,
+        "carb_per_100g": 1.12,
+        "calories_per_unit": 77.5,
+        "grams_per_unit": 50,
+        "source": "manual",
+        "verified": 1
+      },
+      "reason": [
+        "USDA FDC173424水煮全蛋每100g，large50g可食部参考。"
+      ]
+    },
+    {
+      "id": 67,
+      "changes": {
+        "calories_per_100g": 143,
+        "protein_per_100g": 12.6,
+        "fat_per_100g": 9.51,
+        "carb_per_100g": 0.72,
+        "calories_per_unit": 71.5,
+        "grams_per_unit": 50,
+        "source": "manual",
+        "verified": 1
+      },
+      "reason": [
+        "USDA FDC171287生全蛋每100g，按来源large50g可食部参考换算每个；具体蛋大小仍可调整。"
+      ]
+    }
+  ],
+  "notes": [
+    "所有新增质量参考均每100g，不把每100g等同每100ml。",
+    "油体积换算仅为沿用既存0.92密度的估计，verified=0，不当作品牌包装实测。",
+    "5个AI配方缺失宏量保持null；不伪填0或借用相似菜。",
+    "本计划不改历史meal_records或已有recipes配方。"
+  ]
+}

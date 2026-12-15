@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="52dp"
+    android:orientation="horizontal"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/tv_glyph"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:background="@drawable/bg_fin_glyph"
+        android:gravity="center"
+        android:textSize="15sp"
+        tools:text="🍜" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_body"
+            android:textSize="15sp"
+            tools:text="餐饮" />
+
+        <TextView
+            android:id="@+id/tv_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:textColor="@color/text_disabled"
+            android:textSize="11sp"
+            android:visibility="gone"
+            tools:text="已归档 · 历史账单仍可读"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btn_move_up"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="上移"
+        android:gravity="center"
+        android:text="↑"
+        android:textColor="@color/text_muted"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/btn_move_down"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="下移"
+        android:gravity="center"
+        android:text="↓"
+        android:textColor="@color/text_muted"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/btn_more"
+        android:layout_width="36dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="更多操作"
+        android:gravity="center"
+        android:text="⋯"
+        android:textColor="@color/text_muted"
+        android:textSize="18sp" />
+</LinearLayout>

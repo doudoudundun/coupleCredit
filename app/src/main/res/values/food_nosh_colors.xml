@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="food_nosh_page">@color/bg_page</color>
+    <color name="food_nosh_ink">@color/text_title</color>
+    <color name="food_nosh_muted">@color/text_muted</color>
+    <color name="food_nosh_accent">@color/brand_green</color>
+    <color name="food_nosh_cream">#F0F9F4</color>
+    <color name="food_nosh_white">@android:color/white</color>
+    <color name="food_nosh_line">@color/border_light</color>
+</resources>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ll_trend_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/report_redesign_card"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_trend_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="支出趋势"
+            android:textColor="#171C22"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_total_amount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:gravity="end"
+            android:maxLines="2"
+            android:maxWidth="150dp"
+            android:text="按日 · ¥0.00"
+            android:textColor="#7B858E"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_filter_all"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginHorizontal="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/report_redesign_filter_selected"
+            android:gravity="center"
+            android:minHeight="32dp"
+            android:text="全部"
+            android:textColor="#009C66"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_filter_self"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginHorizontal="2dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:minHeight="32dp"
+            android:text="自己"
+            android:textColor="#7B858E"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_filter_partner"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginHorizontal="2dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:minHeight="32dp"
+            android:text="对方"
+            android:textColor="#7B858E"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_filter_shared"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginHorizontal="2dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:minHeight="32dp"
+            android:text="共同"
+            android:textColor="#7B858E"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <com.github.mikephil.charting.charts.LineChart
+        android:id="@+id/trend_chart"
+        android:layout_width="match_parent"
+        android:layout_height="104dp"
+        android:layout_marginTop="8dp"
+        android:contentDescription="收支趋势图，点击折线点查看金额" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the full-screen history dialog needs to draw behind system bars. -->
+    <style name="MealHistoryDialogStyle" parent="CustomDialogStyle">
+        <item name="android:windowIsFloating">false</item>
+    </style>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.couplecredit.api</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-c</string>
+        <string>. "$NVM_DIR/nvm.sh" &amp;&amp; nvm use --silent default &gt;/dev/null &amp;&amp; exec node /path/to/coupleCredit/server/src/index.js</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>/Users/YOUR_USERNAME</string>
+        <key>NVM_DIR</key>
+        <string>/Users/YOUR_USERNAME/.nvm</string>
+        <key>HOST</key>
+        <string>127.0.0.1</string>
+        <key>PORT</key>
+        <string>8082</string>
+        <key>DB_HOST</key>
+        <string>127.0.0.1</string>
+        <key>DB_PORT</key>
+        <string>3306</string>
+        <key>DB_NAME</key>
+        <string>couple_credit_private</string>
+        <key>DB_USER</key>
+        <string>couple_app</string>
+        <!-- DB_PASSWORD、INVITE_CODE、JWT_SECRET、ENCRYPTION_KEY 等敏感配置
+             统一放在被 .gitignore 忽略的 server/.env 中，由 src/index.js 启动时自动加载，
+             切勿将明文密钥写入 plist 文件。 -->
+        <key>BCRYPT_ROUNDS</key>
+        <string>10</string>
+        <key>FIREBASE_HTTP2_ADAPTER_DISABLED</key>
+        <string>true</string>
+    </dict>
+    <key>WorkingDirectory</key>
+    <string>/path/to/coupleCredit/server</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/com.couplecredit.api.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/com.couplecredit.api.stderr.log</string>
+</dict>
+</plist>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="diary_bg">#F5F5F5</color>
+    <color name="diary_text">#1A1A1A</color>
+    <color name="diary_muted">#666666</color>
+    <color name="diary_soft">#F0F0F0</color>
+    <color name="diary_selected">#E5F6EB</color>
+    <color name="diary_border">#E6E6E6</color>
+    <color name="diary_sheet">#FFFFFF</color>
+    <color name="diary_warning">#F5F5F5</color>
+</resources>

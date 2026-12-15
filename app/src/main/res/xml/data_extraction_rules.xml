@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="auto_bill_store.xml" />
+        <exclude domain="sharedpref" path="user_prefs.xml" />
+        <exclude domain="sharedpref" path="data_local_cache.xml" />
+        <exclude domain="sharedpref" path="accounts_list_cache.xml" />
+        <exclude domain="sharedpref" path="api_config.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="auto_bill_store.xml" />
+        <exclude domain="sharedpref" path="user_prefs.xml" />
+        <exclude domain="sharedpref" path="data_local_cache.xml" />
+        <exclude domain="sharedpref" path="accounts_list_cache.xml" />
+        <exclude domain="sharedpref" path="api_config.xml" />
+    </device-transfer>
+</data-extraction-rules>

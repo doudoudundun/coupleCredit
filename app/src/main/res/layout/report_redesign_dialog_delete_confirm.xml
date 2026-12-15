@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/report_redesign_dialog_background"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="删除账单？"
+        android:textColor="#171C22"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:lineSpacingExtra="3dp"
+        android:text="确定要删除这条账单记录吗？删除后无法恢复。"
+        android:textColor="#7B858E"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_report_delete_confirm"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/report_redesign_delete_button"
+        android:backgroundTint="@null"
+        app:backgroundTint="#FCEAE6"
+        android:text="确认删除"
+        android:textColor="#B65445"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btn_report_delete_cancel"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/report_redesign_secondary_button"
+        android:backgroundTint="@null"
+        app:backgroundTint="#EAF6EE"
+        android:text="取消"
+        android:textColor="#5F6B63"
+        android:textSize="15sp" />
+</LinearLayout>

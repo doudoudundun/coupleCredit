@@ -1,0 +1,30 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Couplecredit" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- 全局液态玻璃视图充气器（仅作用于悬浮控件层） -->
+        <item name="viewInflaterClass">com.example.couplecredit.widget.liquid.LiquidViewInflater</item>
+
+        <!-- 主色：绿管全局操作，消灭 Material3 默认紫色泄漏（波纹/控件着色） -->
+        <item name="colorPrimary">@color/brand_green</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/brand_green</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <!-- 底部导航选中底衬等容器色：默认薰衣草紫，改为浅绿 -->
+        <item name="colorPrimaryContainer">@color/module_green</item>
+        <item name="colorOnPrimaryContainer">@color/text_title</item>
+        <item name="colorSecondaryContainer">@color/module_green</item>
+        <item name="colorOnSecondaryContainer">@color/text_title</item>
+
+        <!-- 全局液态玻璃悬浮控件样式 -->
+        <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>
+        <item name="floatingActionButtonStyle">@style/Widget.Couplecredit.LiquidFab</item>
+        <item name="tabStyle">@style/Widget.Couplecredit.LiquidTabLayout</item>
+    </style>
+
+    <style name="Theme.Couplecredit" parent="Base.Theme.Couplecredit" />
+
+    <style name="ThemeOverlay.Couplecredit.FullscreenContainer" parent="">
+        <item name="fullscreenBackgroundColor">@color/light_blue_600</item>
+        <item name="fullscreenTextColor">@color/light_blue_A200</item>
+    </style>
+</resources>

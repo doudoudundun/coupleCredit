@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    液态底部导航栏（带中央熔核）的尺寸与色板。
+    BC 底衬 / 描边色沿用 liquid_glass.xml 里的 lg_* 资源，此处只补本控件独有的部分。
+-->
+<resources>
+
+    <!-- ============ 尺寸 ============ -->
+    <!-- 胶囊本体高度（原厂 os_liquid_fob_height 的 60dp） -->
+    <dimen name="lbar_height">60dp</dimen>
+    <dimen name="lbar_radius">30dp</dimen>
+    <dimen name="lbar_max_width">320dp</dimen>
+    <dimen name="lbar_side_margin">20dp</dimen>
+    <dimen name="lbar_stroke_width">0.8dp</dimen>
+
+    <!--
+      熔核直径对齐原厂 os_liquid_fob_default_height = 60dp（= 胶囊高度），只多给 2dp 让圆周
+      不被胶囊的圆角切平。原厂熔核本来就不鼓出胶囊：它是"液体被顶起来的一小块"，
+      不是一颗挂在底栏上的大按钮。之前做 76dp 宽、上下鼓 8dp，在 1080px 屏上就是
+      一颗比胶囊还高的球，视觉重量压过了四个图标。
+    -->
+    <dimen name="lbar_core_diameter">52dp</dimen>
+    <!-- 编辑态缩到比胶囊矮，鼓包消失，+ 号沉进去 -->
+    <dimen name="lbar_core_diameter_edit">42dp</dimen>
+    <dimen name="lbar_core_icon_stroke">2.4dp</dimen>
+    <!--
+      熔核投影：珠子要"浮"在胶囊上方，全靠这一圈落在胶囊上的接触阴影。
+      偏移给得很小（2.5dp），否则会变成一颗掉在碗里的铅球。
+    -->
+    <dimen name="lbar_core_shadow_dy">2.5dp</dimen>
+
+    <dimen name="lbar_icon_size">22dp</dimen>
+    <dimen name="lbar_label_size">10sp</dimen>
+    <dimen name="lbar_label_gap">3dp</dimen>
+
+    <dimen name="lbar_indicator_inset">7dp</dimen>
+    <dimen name="lbar_indicator_radius">22dp</dimen>
+
+    <dimen name="lbar_shadow_elevation">8dp</dimen>
+    <!-- 胶囊距屏幕底边的基础间距；实际值再叠加系统导航栏 inset -->
+    <dimen name="lbar_bottom_margin">10dp</dimen>
+    <dimen name="lbar_drag_lift">10dp</dimen>
+    <dimen name="lbar_drag_shadow_dy">7dp</dimen>
+
+    <!-- 编辑态空槽虚线框 -->
+    <dimen name="lbar_dash_width">1.5dp</dimen>
+    <dimen name="lbar_dash_len">4dp</dimen>
+    <dimen name="lbar_dash_gap">4dp</dimen>
+    <dimen name="lbar_empty_plus_arm">5dp</dimen>
+
+    <!-- 编辑态"可拖拽"把手小圆点 -->
+    <dimen name="lbar_grip_dot">3.5dp</dimen>
+    <!-- 把手相对图标顶边的额外上移量 -->
+    <dimen name="lbar_grip_offset">16dp</dimen>
+
+    <!-- ============ 颜色 ============ -->
+    <!-- 熔核里的 + / ×：核改成实心品牌绿之后，符号必须是白的才有对比 -->
+    <color name="lbar_core_icon">#FFFFFFFF</color>
+    <!--
+      熔核本体：实心品牌绿。
+      原厂做法是"核与胶囊同色（白）"，靠 20 段白色描边把鼓包勾出来；
+      但那套描边只在彩色模糊背景上有对比，本项目的页面是 #F5F7FA 纯浅色，
+      白核 + 白描边 = 完全消失，只剩一根孤零零的绿十字。
+      所以这里把核做成实心品牌绿：鼓包自然变成一颗"珠子"，也不必依赖背景。
+    -->
+    <color name="lbar_core_fill_light">#FF07C160</color>
+    <color name="lbar_core_fill_night">#FF0FA968</color>
+    <!-- 珠身顶部的亮面，往下过渡到 fill：没有这点明度差，珠子就是一块平色片 -->
+    <color name="lbar_core_top_light">#FF2BD57E</color>
+    <color name="lbar_core_top_night">#FF1FC27C</color>
+    <!-- 左上受光，低对比投影只露在核的右下方。 -->
+    <color name="lbar_core_shadow_light">#2423382D</color>
+    <color name="lbar_core_shadow_night">#26000000</color>
+    <!-- 不透明浅薄荷绿托住选中项，避免页面内容透进高亮底色。 -->
+    <color name="lbar_indicator_light">#FFE4F6EB</color>
+    <color name="lbar_indicator_night">#FF1D3529</color>
+    <!-- 编辑闲置态更柔和；拾起态加深一档，仍沿用同一薄荷绿。 -->
+    <color name="lbar_indicator_edit_light">#FFEFF8F2</color>
+    <color name="lbar_indicator_edit_night">#FF1D2D25</color>
+    <color name="lbar_drag_indicator_light">#FFD5F1E0</color>
+    <color name="lbar_drag_indicator_night">#FF244C36</color>
+    <!-- 落点只留一条轻轮廓，视觉焦点仍在被拾起项。 -->
+    <color name="lbar_drop_hint_light">#3007C160</color>
+    <color name="lbar_drop_hint_night">#4160AA7F</color>
+    <!-- 编辑态空槽提示 -->
+    <color name="lbar_empty_hint">#59000000</color>
+
+    <declare-styleable name="LiquidBottomBar">
+        <attr name="lbMixLevel" format="enum">
+            <enum name="clear2" value="1" />
+            <enum name="small" value="2" />
+            <enum name="middle" value="3" />
+            <enum name="big" value="4" />
+        </attr>
+        <attr name="lbShowOutline" format="boolean" />
+        <attr name="lbBcColor" format="color" />
+        <attr name="lbSelectedColor" format="color" />
+        <attr name="lbUnselectedColor" format="color" />
+    </declare-styleable>
+
+</resources>

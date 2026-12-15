@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">couplecredit</string>
+    <string name="head">首页</string>
+    <string name="second_page">记账</string>
+    <string name="third_page">报表</string>
+    <string name="forth_page">我</string>
+    <string name="inventory">物资</string>
+    <string name="recipe">菜谱</string>
+    <string name="todo">待办</string>
+    <string name="title_activity_categories_bill_display">CategoriesBillDisplayActivity</string>
+    <string name="dummy_button">Dummy Button</string>
+    <string name="dummy_content">DUMMY\nCONTENT</string>
+</resources>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    液态玻璃底衬（Liquid Base Color）调色板。
+    数值全部取自 Transsion widgetslib 的 os_liquid_* 资源，见 docs/liquid-bottom-nav-逆向分析.md。
+    命名约定：lg_ = liquid glass。
+-->
+<resources>
+
+    <!-- ============ 底衬色 BC（Base Color / 背衬），按 mixLevel 分档 ============ -->
+    <!-- level 1 = CLEAR2：最透，白 8%；底部导航栏使用 MIDDLE，不能用此档代替 BC 填充 -->
+    <color name="lg_bc_clear2_light">#14FFFFFF</color>
+    <color name="lg_bc_clear2_night">#4C666666</color>
+
+    <!-- level 2 = SMALL：白 90% -->
+    <color name="lg_bc_small_light">#E6FFFFFF</color>
+    <color name="lg_bc_small_night">#D8252525</color>
+
+    <!-- level 3 = MIDDLE：白 95% -->
+    <color name="lg_bc_middle_light">#F2FFFFFF</color>
+    <color name="lg_bc_middle_night">#F2252525</color>
+
+    <!-- level 4 = BIG：纯白 / 近黑 -->
+    <color name="lg_bc_big_light">#FFFFFFFF</color>
+    <color name="lg_bc_big_night">#FF252525</color>
+
+    <!-- 描边基色：所有峰值都是这个白色的不同 alpha -->
+    <color name="lg_outline_base">#FFFFFFFF</color>
+
+    <!-- 选中指示器底（os_liquid_fob_indicator_color） -->
+    <color name="lg_indicator_light">#1A4D4D4D</color>
+    <color name="lg_indicator_night">#1EFFFFFF</color>
+
+    <!-- 按压反馈填充（os_liquid_bottomtoolbar_press_color） -->
+    <color name="lg_press_light">#14000000</color>
+    <color name="lg_press_night">#1EFFFFFF</color>
+
+    <!-- 阴影（LEGACY_DEFAULT_SHADOW_COLOR = 0x14000000） -->
+    <color name="lg_shadow_light">#14000000</color>
+    <color name="lg_shadow_night">#33000000</color>
+
+    <!-- ============ Apple Liquid Glass 规范色板（保留品牌绿 #07C160） ============ -->
+    <color name="lg_canvas_white">#FFFFFFFF</color>
+    <color name="lg_canvas_gray">#FFEFEFF4</color>
+    <color name="lg_underlay_tint">#FFE5E5EA</color>
+
+    <color name="lg_accent">@color/brand_green</color>
+    <color name="lg_accent_pressed">#FF06AD56</color>
+    <color name="lg_text_primary">#FF1D1D1F</color>
+    <color name="lg_text_secondary">#FF86868B</color>
+    <color name="lg_text_primary_night">#FFF5F5F7</color>
+    <color name="lg_text_secondary_night">#FF98989D</color>
+
+    <!-- 玻璃表面基底与菲涅尔内高光 -->
+    <color name="lg_glass_fill_light">#CCFFFFFF</color>
+    <color name="lg_glass_fill_clear_light">#73FFFFFF</color>
+    <color name="lg_glass_fill_night">#B82A2A2E</color>
+    <color name="lg_glass_rim_highlight_light">#D9FFFFFF</color>
+    <color name="lg_glass_rim_highlight_night">#59FFFFFF</color>
+    <color name="lg_glass_outer_hairline_light">#141D1D1F</color>
+    <color name="lg_glass_outer_hairline_night">#24FFFFFF</color>
+
+    <!-- 分段控制器 / 开关轨道与悬浮指示胶囊 -->
+    <color name="lg_track_fill_light">#DDE8E8EE</color>
+    <color name="lg_track_fill_night">#A62C2C30</color>
+    <color name="lg_indicator_pill_light">#F2FFFFFF</color>
+    <color name="lg_indicator_pill_night">#D83A3A3E</color>
+
+    <!-- 柔和接触阴影（API 28+ outline shadow tint） -->
+    <color name="lg_shadow_ambient_light">#14000000</color>
+    <color name="lg_shadow_spot_light">#1C000000</color>
+    <color name="lg_shadow_ambient_night">#33000000</color>
+    <color name="lg_shadow_spot_night">#40000000</color>
+
+    <!-- ============ 尺寸 ============ -->
+    <dimen name="lg_bar_height">60dp</dimen>
+    <dimen name="lg_bar_radius">30dp</dimen>
+    <dimen name="lg_bar_max_width">320dp</dimen>
+    <dimen name="lg_bar_padding">4dp</dimen>
+    <dimen name="lg_item_height">60dp</dimen>
+    <dimen name="lg_item_icon_size">24dp</dimen>
+    <dimen name="lg_item_text_size">10sp</dimen>
+    <dimen name="lg_item_padding_top">10dp</dimen>
+    <dimen name="lg_indicator_inset">6dp</dimen>
+    <dimen name="lg_indicator_radius">30dp</dimen>
+    <dimen name="lg_stroke_width">2dp</dimen>
+    <dimen name="lg_shadow_dy">8dp</dimen>
+    <dimen name="lg_shadow_radius">16dp</dimen>
+
+    <!-- Apple Liquid Glass 三档标准高度与几何规范 -->
+    <dimen name="lg_height_compact">32dp</dimen>
+    <dimen name="lg_height_regular">40dp</dimen>
+    <dimen name="lg_height_prominent">48dp</dimen>
+    <dimen name="lg_min_gap">8dp</dimen>
+    <dimen name="lg_padding_h_compact">12dp</dimen>
+    <dimen name="lg_padding_h_regular">16dp</dimen>
+    <dimen name="lg_padding_h_prominent">20dp</dimen>
+    <dimen name="lg_radius_pill">9999dp</dimen>
+    <dimen name="lg_radius_card">24dp</dimen>
+    <dimen name="lg_rim_stroke_width">1dp</dimen>
+    <dimen name="lg_elevation_rest">8dp</dimen>
+    <dimen name="lg_elevation_pressed">2dp</dimen>
+    <dimen name="lg_toggle_width">64dp</dimen>
+    <dimen name="lg_toggle_height">38dp</dimen>
+    <dimen name="lg_segmented_inset">3dp</dimen>
+
+    <!-- 共享自定义属性（供多个液态控件复用，避免重复定义 format） -->
+    <attr name="lgAccentColor" format="color" />
+    <attr name="lgIndicatorMode" format="enum">
+        <enum name="glass" value="0" />
+        <enum name="accent" value="1" />
+    </attr>
+
+    <declare-styleable name="LiquidGlassBar">
+        <attr name="lgMixLevel" format="enum">
+            <enum name="clear2" value="1" />
+            <enum name="small" value="2" />
+            <enum name="middle" value="3" />
+            <enum name="big" value="4" />
+        </attr>
+        <attr name="lgCornerRadius" format="dimension" />
+        <attr name="lgShowShadow" format="boolean" />
+        <attr name="lgShowOutline" format="boolean" />
+        <attr name="lgBcColor" format="color" />
+        <attr name="lgSelectedColor" format="color" />
+        <attr name="lgUnselectedColor" format="color" />
+        <attr name="lgIndicatorColor" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="LiquidButton">
+        <attr name="lgGlassStyle" format="enum">
+            <enum name="auto" value="0" />
+            <enum name="accent" value="1" />
+            <enum name="frosted" value="2" />
+            <enum name="outlined" value="3" />
+        </attr>
+        <attr name="lgSizeTier" format="enum">
+            <enum name="auto" value="0" />
+            <enum name="compact" value="1" />
+            <enum name="regular" value="2" />
+            <enum name="prominent" value="3" />
+        </attr>
+        <attr name="lgGlassEnabled" format="boolean" />
+        <attr name="lgAccentColor" />
+    </declare-styleable>
+
+    <declare-styleable name="LiquidSegmentedControl">
+        <attr name="lgAccentColor" />
+        <attr name="lgIndicatorMode" />
+        <attr name="lgTrackColor" format="color" />
+        <attr name="lgSelectedTextColor" format="color" />
+        <attr name="lgUnselectedTextColor" format="color" />
+        <attr name="lgSegmentTextSize" format="dimension" />
+    </declare-styleable>
+
+    <declare-styleable name="LiquidToggle">
+        <attr name="lgAccentColor" />
+        <attr name="lgTrackOffColor" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="LiquidTabLayout">
+        <attr name="lgAccentColor" />
+        <attr name="lgIndicatorMode" />
+    </declare-styleable>
+
+</resources>

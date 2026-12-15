@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/food_ai_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/food_nosh_page" android:orientation="vertical">
+    <LinearLayout android:id="@+id/food_ai_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
+        android:background="@android:color/white" android:gravity="center_vertical" android:orientation="horizontal"
+        android:paddingStart="16dp" android:paddingEnd="16dp">
+        <ImageButton android:id="@+id/btn_food_ai_back" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="返回"
+            android:padding="12dp" android:src="@drawable/ic_arrow_back" app:tint="@color/food_nosh_ink" />
+        <TextView android:id="@+id/tv_food_nosh_header" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:text="拍照记热量"
+            android:textColor="@color/food_nosh_ink" android:textSize="18sp" android:textStyle="bold" />
+        <View android:layout_width="48dp" android:layout_height="1dp" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/section_food_ai_entry" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/food_nosh_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="拍一张，自动认出这顿饭" android:textColor="@color/food_nosh_ink" android:textSize="17sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="3dp" android:text="先识别成草稿，确认份量后才记录。识别可能需要几十秒，菜多时更久，也可以退出。"
+                    android:textColor="@color/food_nosh_muted" android:textSize="13sp" />
+                <TextView android:id="@+id/btn_food_ai_camera" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:layout_marginTop="16dp" android:background="@drawable/food_nosh_primary"
+                    android:gravity="center" android:padding="10dp" android:text="拍照识别" android:textColor="@android:color/white" android:textSize="15sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/btn_food_ai_gallery" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:minHeight="48dp" android:layout_marginEnd="5dp" android:background="@drawable/food_nosh_outline"
+                        android:gravity="center" android:padding="8dp" android:text="从相册选择" android:textColor="@color/food_nosh_accent" android:textSize="14sp" />
+                    <TextView android:id="@+id/btn_food_ai_voice" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:minHeight="48dp" android:layout_marginStart="5dp" android:background="@drawable/food_nosh_outline"
+                        android:gravity="center" android:padding="8dp" android:text="语音描述" android:textColor="@color/food_nosh_accent" android:textSize="14sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/btn_food_ai_text" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:layout_marginTop="10dp" android:background="@drawable/food_nosh_outline"
+                    android:gravity="center" android:padding="8dp" android:text="文字描述（如「两个鸡蛋一碗米饭」）"
+                    android:textColor="@color/food_nosh_accent" android:textSize="14sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:background="@drawable/food_nosh_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="补充说明（可选）" android:textColor="@color/food_nosh_ink" android:textSize="13sp" />
+                <EditText android:id="@+id/et_food_ai_note" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:background="@drawable/food_nosh_cream_card"
+                    android:hint="例如：少油、两人份、米饭半碗" android:inputType="text" android:maxLength="200" android:minHeight="48dp"
+                    android:padding="12dp" android:textColor="@color/food_nosh_ink" android:textColorHint="@color/food_nosh_muted" android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <ScrollView android:id="@+id/section_food_ai_loading" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:background="@android:color/white" android:fillViewport="true"
+        android:scrollbars="none" android:visibility="gone">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:id="@+id/food_scan_recognition" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingStart="13dp" android:paddingEnd="13dp">
+                <FrameLayout android:id="@+id/food_scan_photo_frame" android:layout_width="match_parent" android:layout_height="451dp">
+                    <com.example.couplecredit.widget.FoodScanView android:id="@+id/food_ai_scan"
+                        android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:importantForAccessibility="no" />
+                    <LinearLayout android:id="@+id/food_scan_ai_pill" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_gravity="top|start" android:layout_marginStart="12dp" android:layout_marginTop="18dp"
+                        android:background="@drawable/food_scan_ai_pill" android:gravity="center_vertical" android:orientation="horizontal"
+                        android:paddingStart="11dp" android:paddingTop="6dp" android:paddingEnd="13dp" android:paddingBottom="6dp">
+                        <ImageView android:layout_width="18dp" android:layout_height="18dp"
+                            android:importantForAccessibility="no" android:src="@drawable/food_scan_sparkle" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                            android:includeFontPadding="false" android:text="AI 识别中" android:textColor="#101B22" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/food_scan_analysis_pill" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|start" android:layout_marginStart="12dp" android:layout_marginBottom="17dp"
+                        android:background="@drawable/food_scan_analysis_pill" android:gravity="center_vertical" android:orientation="horizontal"
+                        android:paddingStart="10dp" android:paddingTop="5dp" android:paddingEnd="13dp" android:paddingBottom="5dp">
+                        <ImageView android:layout_width="19dp" android:layout_height="19dp"
+                            android:importantForAccessibility="no" android:src="@drawable/food_scan_activity" />
+                        <TextView android:id="@+id/tv_food_scan_overlay_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                            android:includeFontPadding="false" android:text="正在分析食物特征" android:textColor="#FFFFFF" android:textSize="11sp" />
+                    </LinearLayout>
+                </FrameLayout>
+                <LinearLayout android:id="@+id/food_scan_details" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingTop="18dp" android:paddingBottom="10dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView android:id="@+id/tv_food_scan_headline" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:accessibilityLiveRegion="polite" android:includeFontPadding="false" android:text="正在读懂这一餐"
+                            android:textColor="#071321" android:textSize="23sp" android:textStyle="bold" />
+                        <View android:layout_width="7dp" android:layout_height="7dp" android:layout_marginStart="10dp"
+                            android:background="@drawable/food_scan_dot" android:importantForAccessibility="no" />
+                        <View android:layout_width="7dp" android:layout_height="7dp" android:layout_marginStart="4dp"
+                            android:alpha="0.72" android:background="@drawable/food_scan_dot" android:importantForAccessibility="no" />
+                        <View android:layout_width="7dp" android:layout_height="7dp" android:layout_marginStart="4dp"
+                            android:alpha="0.38" android:background="@drawable/food_scan_dot" android:importantForAccessibility="no" />
+                    </LinearLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp" android:layout_marginTop="4dp" android:includeFontPadding="false"
+                        android:text="识别食物，分析份量与热量" android:textColor="#74818E" android:textSize="14sp" />
+                    <LinearLayout android:id="@+id/food_scan_chips" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp" android:layout_marginTop="8dp" android:layout_marginEnd="5dp" android:orientation="horizontal">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="30dp"
+                            android:background="@drawable/food_scan_chip" android:gravity="center" android:orientation="horizontal" android:paddingTop="5dp" android:paddingBottom="5dp">
+                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" android:src="@drawable/food_scan_leaf" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                                android:includeFontPadding="false" android:text="食物种类" android:textColor="#184A3F" android:textSize="11sp" />
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:minHeight="30dp"
+                            android:background="@drawable/food_scan_chip" android:gravity="center" android:orientation="horizontal" android:paddingTop="5dp" android:paddingBottom="5dp">
+                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" android:src="@drawable/food_scan_scale" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                                android:includeFontPadding="false" android:text="份量估算" android:textColor="#184A3F" android:textSize="11sp" />
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:minHeight="30dp"
+                            android:background="@drawable/food_scan_chip" android:gravity="center" android:orientation="horizontal" android:paddingTop="5dp" android:paddingBottom="5dp">
+                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" android:src="@drawable/food_scan_flame" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                                android:includeFontPadding="false" android:text="热量分析" android:textColor="#184A3F" android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/food_scan_stepper" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" android:background="@drawable/food_scan_stepper" android:orientation="vertical"
+                        android:paddingTop="8dp" android:paddingBottom="8dp">
+                        <com.example.couplecredit.widget.FoodScanProgressView android:id="@+id/food_scan_progress"
+                            android:layout_width="match_parent" android:layout_height="28dp" android:importantForAccessibility="no" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" android:orientation="horizontal">
+                            <TextView android:id="@+id/tv_food_scan_ready" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                                android:gravity="center" android:includeFontPadding="false" android:text="准备照片" android:textColor="#007D4D" android:textSize="12sp" />
+                            <TextView android:id="@+id/tv_food_scan_analyzing" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                                android:gravity="center" android:includeFontPadding="false" android:text="等待分析" android:textColor="#818E9C" android:textSize="12sp" />
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                                android:gravity="center" android:includeFontPadding="false" android:text="确认记录" android:textColor="#818E9C" android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/food_scan_privacy_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:gravity="center" android:orientation="horizontal">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" android:src="@drawable/food_scan_shield" />
+                        <TextView android:id="@+id/tv_food_scan_privacy" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp" android:includeFontPadding="false" android:text="确认后才会记录" android:textColor="#173936" android:textSize="12sp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_food_scan_disclaimer" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp" android:gravity="center" android:includeFontPadding="false"
+                        android:text="AI 估算仅供参考，可调整份量" android:textColor="#818E9C" android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/food_scan_saving" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:orientation="vertical" android:padding="20dp" android:visibility="gone">
+                <ProgressBar android:id="@+id/food_ai_save_progress" style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="120dp" android:layout_height="4dp" android:indeterminate="true"
+                    android:indeterminateTint="@color/food_nosh_accent" android:visibility="gone" />
+                <TextView android:id="@+id/tv_food_ai_loading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp" android:gravity="center" android:includeFontPadding="false"
+                    android:accessibilityLiveRegion="polite" android:text="保存中…"
+                    android:textColor="@color/food_nosh_ink" android:textSize="20sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tv_food_ai_loading_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:gravity="center" android:lineSpacingExtra="4dp"
+                    android:text="正在写入今日记录" android:textColor="@color/food_nosh_muted" android:textSize="13sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+    <LinearLayout android:id="@+id/section_food_ai_error" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:padding="32dp" android:visibility="gone">
+        <TextView android:id="@+id/tv_food_ai_error" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:lineSpacingExtra="3dp" android:text="识别失败" android:textColor="@color/food_nosh_ink" android:textSize="14sp" />
+        <TextView android:id="@+id/btn_food_ai_retry" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:layout_marginTop="20dp" android:background="@drawable/food_nosh_primary"
+            android:gravity="center" android:padding="8dp" android:text="重试" android:textColor="@android:color/white" android:textSize="15sp" />
+        <TextView android:id="@+id/btn_food_ai_manual" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:layout_marginTop="10dp" android:background="@drawable/food_nosh_outline"
+            android:gravity="center" android:padding="8dp" android:text="切到手动输入" android:textColor="@color/food_nosh_accent" android:textSize="15sp" />
+    </LinearLayout>
+    <ScrollView android:id="@+id/section_food_ai_confirm" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
+            <LinearLayout android:id="@+id/food_nosh_date_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:orientation="horizontal" android:paddingBottom="12dp">
+                <TextView android:id="@+id/tv_food_nosh_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="今天" android:textColor="@color/food_nosh_ink" android:textSize="14sp" />
+                <TextView android:id="@+id/tv_food_nosh_estimate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp" android:background="@drawable/food_nosh_chip_default"
+                    android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp"
+                    android:text="AI 估算" android:textColor="@color/food_nosh_accent" android:textSize="12sp" />
+                <TextView android:id="@+id/tv_food_ai_badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp" android:text="候选" android:textColor="@color/food_nosh_accent"
+                    android:textSize="12sp" android:visibility="gone" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/food_nosh_visual_controls" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="end" android:orientation="horizontal" android:visibility="gone">
+                <TextView android:id="@+id/btn_food_nosh_photo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minWidth="70dp" android:minHeight="48dp" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:text="原图" android:textSize="13sp" />
+                <TextView android:id="@+id/btn_food_nosh_cutout" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minWidth="70dp" android:minHeight="48dp" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:text="抠图" android:textSize="13sp" />
+            </LinearLayout>
+            <com.example.couplecredit.widget.FoodAnnotationView android:id="@+id/food_ai_annotation"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+            <LinearLayout android:id="@+id/food_nosh_visual_status_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:background="@drawable/food_nosh_cream_card" android:gravity="center_vertical"
+                android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="8dp" android:visibility="gone">
+                <TextView android:id="@+id/tv_food_ai_visual_status" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:lineSpacingExtra="2dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+                    android:text="标记状态" android:textColor="@color/food_nosh_ink" android:textSize="12sp" android:visibility="gone" />
+                <TextView android:id="@+id/btn_food_ai_locate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp"
+                    android:text="调整标记" android:textColor="@color/food_nosh_accent" android:textSize="13sp" android:visibility="gone" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:background="@drawable/food_nosh_card" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="这一餐的热量" android:textColor="@color/food_nosh_muted" android:textSize="13sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:orientation="horizontal">
+                    <TextView android:id="@+id/tv_food_ai_total" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0" android:textColor="@color/food_nosh_ink" android:textSize="34sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp"
+                        android:layout_marginBottom="5dp" android:text="kcal" android:textColor="@color/food_nosh_muted" android:textSize="15sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/tv_food_ai_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="确认份量后再记录" android:textColor="@color/food_nosh_muted" android:textSize="12sp" />
+                <LinearLayout android:id="@+id/ll_food_ai_candidates" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:orientation="vertical" android:visibility="gone">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="营养库候选（点选替换）" android:textColor="@color/food_nosh_muted" android:textSize="12sp" />
+                    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:fillViewport="false">
+                        <LinearLayout android:id="@+id/ll_food_ai_candidate_items" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal" />
+                    </HorizontalScrollView>
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:background="@drawable/food_nosh_card" android:orientation="horizontal" android:padding="12dp">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="蛋白质" android:textColor="@color/food_nosh_ink" android:textSize="12sp" />
+                    <TextView android:id="@+id/tv_food_ai_macros" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:gravity="center" android:text="待补" android:textColor="@color/food_nosh_accent" android:textSize="16sp" />
+                    <TextView android:id="@+id/tv_food_nosh_protein_missing" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:gravity="center" android:text="待补" android:textColor="@color/food_nosh_accent" android:textSize="16sp" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="碳水" android:textColor="@color/food_nosh_ink" android:textSize="12sp" />
+                    <TextView android:id="@+id/tv_food_nosh_carb" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:gravity="center" android:text="待补" android:textColor="@color/food_nosh_accent" android:textSize="16sp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="脂肪" android:textColor="@color/food_nosh_ink" android:textSize="12sp" />
+                    <TextView android:id="@+id/tv_food_nosh_fat" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" android:gravity="center" android:text="待补" android:textColor="@color/food_nosh_accent" android:textSize="16sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:background="@drawable/food_nosh_card" android:orientation="vertical" android:padding="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="食物清单" android:textColor="@color/food_nosh_ink" android:textSize="18sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btn_food_ai_add" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:minHeight="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp"
+                        android:text="+ 添加食物" android:textColor="@color/food_nosh_accent" android:textSize="14sp" />
+                </LinearLayout>
+                <view class="com.example.couplecredit.activity.FoodAiActivity$ExpandedFoodList"
+                    android:id="@+id/rv_food_ai_items" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:clipToPadding="false" android:nestedScrollingEnabled="false"
+                    tools:viewBindingType="androidx.recyclerview.widget.RecyclerView" />
+                <TextView android:id="@+id/tv_food_ai_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center" android:padding="24dp" android:text="没有识别到食物，可手动添加"
+                    android:textColor="@color/food_nosh_muted" android:textSize="13sp" android:visibility="gone" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+                    android:text="用餐方式" android:textColor="@color/food_nosh_muted" android:textSize="13sp" />
+                <TextView android:id="@+id/btn_food_ai_type_eat_out" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="外食" android:textSize="13sp" />
+                <TextView android:id="@+id/btn_food_ai_type_cook" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:layout_marginStart="8dp" android:gravity="center"
+                    android:paddingStart="14dp" android:paddingEnd="14dp" android:text="下厨" android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout android:id="@+id/food_nosh_footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@android:color/white" android:orientation="vertical"
+        android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="10dp" android:visibility="gone">
+        <TextView android:id="@+id/btn_food_ai_save" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="52dp" android:background="@drawable/food_nosh_primary" android:gravity="center" android:padding="10dp"
+            android:text="确认并记录" android:textColor="@android:color/white" android:textSize="16sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

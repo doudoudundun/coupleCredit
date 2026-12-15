@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@android:color/white"
+    android:padding="10dp">
+
+    <!-- 操作按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp">
+        
+        <Button
+            android:id="@+id/btn_edit"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="修改"
+            android:textSize="14sp" />
+            
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+            
+        <Button
+            android:id="@+id/btn_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="删除"
+            android:textSize="14sp" />
+            
+        <!-- 确认和取消图标按钮，初始隐藏 -->
+        <ImageButton
+            android:id="@+id/btn_confirm"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_confirm"
+            android:scaleType="fitCenter"
+            android:padding="2dp"
+            android:visibility="gone"
+            android:contentDescription="确认" />
+            
+        <ImageButton
+            android:id="@+id/btn_cancel"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_cancel"
+            android:scaleType="fitCenter"
+            android:padding="2dp"
+            android:visibility="gone"
+            android:contentDescription="取消" />
+    </LinearLayout>
+
+    <!-- 分类卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/rounded_card_background"
+        android:elevation="2dp"
+        android:padding="12dp"
+        android:layout_marginBottom="8dp">
+        
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="分类"
+            android:textSize="16sp"
+            android:textColor="@color/income_orange"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            
+            <ImageView
+                android:id="@+id/iv_category_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@color/brand_green"
+                android:layout_marginEnd="12dp" />
+            
+            <TextView
+                android:id="@+id/tv_category_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="支出-交通"
+                android:textSize="16sp"
+                android:textColor="@color/text_body" />
+
+            <Spinner
+                android:id="@+id/spinner_bill_category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 账单详情卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/rounded_card_background"
+        android:elevation="2dp"
+        android:padding="12dp">
+        
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="账单"
+            android:textSize="16sp"
+            android:textColor="@color/income_orange"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <!-- 金额 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="12dp">
+            
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="金额"
+                android:textSize="16sp"
+                android:textColor="@color/text_muted" />
+            
+            <TextView
+                android:id="@+id/tv_fare"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="¥1.00"
+                android:textSize="18sp"
+                android:textColor="@color/bill_blue"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_fare"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1.00"
+                android:textSize="18sp"
+                android:textColor="@color/bill_blue"
+                android:textStyle="bold"
+                android:background="@android:color/transparent"
+                android:inputType="numberDecimal"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 日期 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="日期"
+                android:textSize="16sp"
+                android:textColor="@color/text_muted" />
+            
+            <TextView
+                android:id="@+id/tv_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2025-08-14"
+                android:textSize="16sp"
+                android:textColor="@color/text_body" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- 备注卡片 -->
+    <LinearLayout
+        android:id="@+id/ll_note_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/rounded_card_background"
+        android:elevation="2dp"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="备注"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tv_note_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text_body"
+            android:textSize="16sp"
+            android:lineSpacingExtra="4dp" />
+            
+        <EditText
+            android:id="@+id/et_note_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text_body"
+            android:textSize="16sp"
+            android:background="@android:color/transparent"
+            android:hint="请输入备注"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- 账单图片：查看态只读预览，编辑态可增删（照片/小票各最多4张） -->
+    <com.example.couplecredit.view.BillImageStripView
+        android:id="@+id/bill_image_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+</LinearLayout>

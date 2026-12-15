@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/diary_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/diary_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_diary_soft"
+                android:contentDescription="返回共同小记"
+                android:padding="14dp"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/diary_text" />
+
+            <TextView
+                style="@style/Diary.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="写小记" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Diary.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="▢ 已存本机草稿 · 仅你可见"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/btn_occurred_date"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_diary_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="经历日期"
+                android:textColor="@color/diary_muted"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2026.10.28"
+                android:textColor="@color/diary_text"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="@color/diary_muted"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Diary.Section"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="今天的心情" />
+
+            <TextView
+                style="@style/Diary.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="选一个就好" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_happy"
+                style="@style/Diary.Mood"
+                android:text="☺ 开心" />
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_calm"
+                style="@style/Diary.Mood"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_diary_selected"
+                android:text="～ 平静"
+                android:textColor="#54785F" />
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_moved"
+                style="@style/Diary.Mood"
+                android:layout_marginStart="8dp"
+                android:text="♡ 感动" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_tired"
+                style="@style/Diary.Mood"
+                android:text="☾ 疲惫" />
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_sad"
+                style="@style/Diary.Mood"
+                android:layout_marginStart="8dp"
+                android:text="· 低落" />
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_mood_complex"
+                style="@style/Diary.Mood"
+                android:layout_marginStart="8dp"
+                android:text="≈ 复杂" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Diary.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Diary.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="把今天，留给以后的我们"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/et_diary_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@android:color/transparent"
+                android:gravity="top"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLength="5000"
+                android:minHeight="132dp"
+                android:padding="0dp"
+                android:text="绕远路回家，刚好赶上了今天的落日。\n你说晚风很舒服，我也放慢了脚步。\n想把这样平凡又温柔的一天，\n好好留给以后的我们。"
+                android:textColor="@color/diary_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tv_body_count"
+                style="@style/Diary.Meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="end"
+                android:text="56 / 5000" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Diary.Section"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="留下几个画面" />
+
+            <TextView
+                style="@style/Diary.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3 / 9" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Diary.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="有些瞬间，照片也记得" />
+
+        <LinearLayout
+            style="@style/Diary.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="76dp"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_diary_card"
+                    android:clipToOutline="true"
+                    android:contentDescription="已上传的落日图片"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/diary_photo_sunset" />
+
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_diary_card"
+                    android:clipToOutline="true"
+                    android:contentDescription="上传中的热茶图片"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/diary_photo_tea" />
+
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_diary_card"
+                    android:clipToOutline="true"
+                    android:contentDescription="上传失败的客厅图片"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/diary_photo_room" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Diary.Meta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="✓ 已上传"
+                    android:textColor="#739478" />
+
+                <TextView
+                    style="@style/Diary.Meta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="◌ 上传中 62%"
+                    android:textColor="#82917F" />
+
+                <TextView
+                    android:id="@+id/btn_retry_image"
+                    style="@style/Diary.Meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:paddingStart="4dp"
+                    android:text="上传失败 ↻ 重试"
+                    android:textColor="#AA8070" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+                android:id="@+id/btn_add_photo"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_diary_dashed"
+                android:text="＋ 添加图片   还可选 6 张"
+                android:textAllCaps="false"
+                android:textColor="#71856F"
+                android:textSize="15sp"
+                android:stateListAnimator="@null" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Diary.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="长按拖动图片调整顺序，第一张将作为封面" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
+            android:padding="0dp"
+            android:id="@+id/btn_preview_publish"
+            style="@style/Diary.Action.Primary"
+            android:layout_marginTop="24dp"
+            android:text="预览并发布" />
+
+        <TextView
+            style="@style/Diary.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="发布后仅你们两人可见"
+            android:textSize="13sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

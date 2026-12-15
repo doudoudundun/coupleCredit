@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="CustomDialogStyle" parent="Theme.AppCompat.Light.Dialog">
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:windowFrame">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:colorAccent">@color/primary_color</item>
+        <item name="colorAccent">@color/primary_color</item>
+        <item name="android:textColorPrimary">#333333</item>
+        <item name="android:buttonBarButtonStyle">@style/DialogButtonStyle</item>
+    </style>
+
+    <style name="DialogButtonStyle" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/primary_color</item>
+    </style>
+
+    <style name="SegmentTabTextStyle" parent="TextAppearance.Design.Tab">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/segment_tab_text</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <!-- ===== 统一文字样式梯度 ===== -->
+    <style name="Text.Title.Large" parent="">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_title</item>
+    </style>
+
+    <style name="Text.Title.Medium" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_title</item>
+    </style>
+
+    <style name="Text.Body" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_body</item>
+    </style>
+
+    <style name="Text.Caption" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_muted</item>
+    </style>
+
+    <style name="Text.Amount" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_title</item>
+    </style>
+
+    <!-- ===== Apple Liquid Glass 全局控件样式（保留品牌绿 #07C160） ===== -->
+    <style name="ShapeAppearance.Couplecredit.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="ShapeAppearance.Couplecredit.GlassCard" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/lg_radius_card</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidButton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/lg_height_prominent</item>
+        <item name="android:paddingStart">@dimen/lg_padding_h_prominent</item>
+        <item name="android:paddingEnd">@dimen/lg_padding_h_prominent</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="cornerRadius">@dimen/lg_radius_pill</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/brand_green</item>
+        <item name="rippleColor">@android:color/transparent</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidButton.Regular" parent="Widget.Couplecredit.LiquidButton">
+        <item name="android:minHeight">@dimen/lg_height_regular</item>
+        <item name="android:paddingStart">@dimen/lg_padding_h_regular</item>
+        <item name="android:paddingEnd">@dimen/lg_padding_h_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lgSizeTier">regular</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidButton.Compact" parent="Widget.Couplecredit.LiquidButton">
+        <item name="android:minHeight">@dimen/lg_height_compact</item>
+        <item name="android:paddingStart">@dimen/lg_padding_h_compact</item>
+        <item name="android:paddingEnd">@dimen/lg_padding_h_compact</item>
+        <item name="android:textSize">13sp</item>
+        <item name="lgSizeTier">compact</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidButton.Frosted" parent="Widget.Couplecredit.LiquidButton">
+        <item name="android:textColor">@color/lg_text_primary</item>
+        <item name="lgGlassStyle">frosted</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidButton.Outlined" parent="Widget.Couplecredit.LiquidButton">
+        <item name="android:textColor">@color/brand_green</item>
+        <item name="lgGlassStyle">outlined</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidFab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/brand_green</item>
+        <item name="tint">@color/white</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Couplecredit.Pill</item>
+        <item name="elevation">@dimen/lg_elevation_rest</item>
+        <item name="pressedTranslationZ">0dp</item>
+        <item name="rippleColor">@android:color/transparent</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidTabLayout" parent="Widget.Material3.TabLayout">
+        <item name="tabIndicatorHeight">0dp</item>
+        <item name="tabRippleColor">@android:color/transparent</item>
+        <item name="tabSelectedTextColor">@color/brand_green</item>
+        <item name="tabTextColor">@color/lg_text_secondary</item>
+        <item name="tabTextAppearance">@style/SegmentTabTextStyle</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidToggle" parent="">
+        <item name="android:minWidth">@dimen/lg_toggle_width</item>
+        <item name="android:minHeight">@dimen/lg_toggle_height</item>
+        <item name="lgAccentColor">@color/brand_green</item>
+    </style>
+
+</resources>

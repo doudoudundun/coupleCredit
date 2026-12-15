@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="auto_bill_store.xml" />
+    <exclude domain="sharedpref" path="user_prefs.xml" />
+    <exclude domain="sharedpref" path="data_local_cache.xml" />
+    <exclude domain="sharedpref" path="accounts_list_cache.xml" />
+    <exclude domain="sharedpref" path="api_config.xml" />
+</full-backup-content>
