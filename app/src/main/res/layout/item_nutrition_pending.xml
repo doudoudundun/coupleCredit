@@ -2,10 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_card_white"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/report_redesign_card"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,15 +22,20 @@
             android:maxLines="1"
             android:text="炒花菜"
             android:textColor="@color/text_title"
-            android:textSize="15sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_pending_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_my_chip_neutral"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
             android:text="10/26"
-            android:textColor="@color/text_disabled"
+            android:textColor="@color/text_muted"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -38,16 +43,17 @@
         android:id="@+id/tv_pending_kcal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:text="每 100g · 61 kcal"
-        android:textColor="@color/text_body"
-        android:textSize="13sp" />
+        android:textColor="@color/brand_green_deep"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tv_pending_macros"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="4dp"
         android:text="蛋白 2.1g  脂肪 3.4g  碳水 4.2g"
         android:textColor="@color/text_muted"
         android:textSize="12sp" />
@@ -55,31 +61,33 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/btn_pending_edit"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/button_outline_background"
+            android:background="@drawable/bg_diary_outline_button"
             android:gravity="center"
             android:text="数值不对，改一下"
             android:textColor="@color/text_body"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btn_pending_approve"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:background="@drawable/button_background"
+            android:background="@drawable/bg_diary_button"
             android:gravity="center"
             android:text="通过"
             android:textColor="@android:color/white"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

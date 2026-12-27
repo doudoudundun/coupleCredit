@@ -13,7 +13,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiClient;
+import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 public class ChangePasswordActivity extends AppCompatActivity {
     
@@ -27,6 +29,12 @@ public class ChangePasswordActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_change_password);
+        SystemBarUtils.apply(this, findViewById(R.id.change_password_root), true);
+        View backBtn = findViewById(R.id.btn_change_password_back);
+        if (backBtn != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(backBtn, 19f, 0xFF07C160);
+            backBtn.setOnClickListener(v -> finish());
+        }
         
         // 使用UserInfoManager获取当前用户名
         username = UserInfoManager.getCurrentUsername(this);

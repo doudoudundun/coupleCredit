@@ -9,7 +9,6 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@android:color/white"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -17,12 +16,13 @@
 
         <ImageButton
             android:id="@+id/btn_nutrition_review_back"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_top_back_circle"
             android:contentDescription="返回"
-            android:padding="6dp"
-            android:src="@drawable/ic_arrow_back" />
+            android:padding="8dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/text_title" />
 
         <TextView
             android:layout_width="0dp"
@@ -37,26 +37,36 @@
         <TextView
             android:id="@+id/btn_nutrition_review_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:padding="6dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_diary_outline_button"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="刷新"
-            android:textColor="@color/brand_green"
-            android:textSize="14sp" />
+            android:textColor="@color/brand_green_deep"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        android:lineSpacingExtra="2dp"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="12dp"
-        android:text="AI 识别时库里没有的食物会自动入库到这里。热量写错会影响所有人的统计，确认后再点「通过」。"
-        android:textColor="@color/text_muted"
-        android:textSize="12sp" />
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_fin_kpi_tile"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="3dp"
+            android:text="AI 识别时库里没有的食物会自动入库到这里。热量写错会影响所有人的统计，确认后再点「通过」。"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -68,7 +78,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:padding="12dp" />
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp" />
 
         <TextView
             android:id="@+id/tv_nutrition_review_empty"
@@ -76,9 +89,17 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
+            android:padding="24dp"
             android:text="没有待审核的食物"
             android:textColor="@color/text_muted"
             android:textSize="14sp"
+            android:visibility="gone" />
+
+        <com.example.couplecredit.widget.liquid.CeramicSkeletonView
+            android:id="@+id/skeleton_nutrition_review"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:visibility="gone" />
 
         <ProgressBar

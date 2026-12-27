@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 public class RecommendAdapter extends RecyclerView.Adapter<RecommendAdapter.ViewHolder> {
@@ -38,10 +40,31 @@ public class RecommendAdapter extends RecyclerView.Adapter<RecommendAdapter.View
     }
 
     public void setData(List<AuthApiModels.RecommendRecipeItem> newItems) {
+        List<AuthApiModels.RecommendRecipeItem> oldList = new ArrayList<>(items);
+        List<AuthApiModels.RecommendRecipeItem> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).recipeId == nextList.get(newPos).recipeId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                AuthApiModels.RecommendRecipeItem a = oldList.get(oldPos);
+                AuthApiModels.RecommendRecipeItem b = nextList.get(newPos);
+                int am = a.matchInfo != null ? a.matchInfo.matched : -1;
+                int bm = b.matchInfo != null ? b.matchInfo.matched : -1;
+                int at = a.matchInfo != null ? a.matchInfo.total : -1;
+                int bt = b.matchInfo != null ? b.matchInfo.total : -1;
+                return am == bm && at == bt
+                        && Objects.equals(a.title, b.title)
+                        && Objects.equals(a.imageUrl, b.imageUrl)
+                        && Objects.equals(a.totalCalories, b.totalCalories)
+                        && Objects.equals(a.calorieSource, b.calorieSource);
+            }
+        });
         items.clear();
-        items.addAll(newItems);
-        placeholderHeights.clear();
-        notifyDataSetChanged();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull

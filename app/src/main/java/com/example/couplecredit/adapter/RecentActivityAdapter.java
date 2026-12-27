@@ -8,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -15,8 +16,10 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.fragment.InventoryFragment.InventoryItem;
 
-import java.util.Locale;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 public class RecentActivityAdapter extends RecyclerView.Adapter<RecentActivityAdapter.ViewHolder> {
 
@@ -25,12 +28,14 @@ public class RecentActivityAdapter extends RecyclerView.Adapter<RecentActivityAd
     }
 
     private final Context context;
-    private List<InventoryItem> items;
+    private final List<InventoryItem> items = new ArrayList<>();
     private OnItemClickListener clickListener;
 
     public RecentActivityAdapter(Context context, List<InventoryItem> items) {
         this.context = context;
-        this.items = items;
+        if (items != null) {
+            this.items.addAll(items);
+        }
     }
 
     public void setOnItemClickListener(OnItemClickListener listener) {
@@ -38,8 +43,29 @@ public class RecentActivityAdapter extends RecyclerView.Adapter<RecentActivityAd
     }
 
     public void updateData(List<InventoryItem> newItems) {
-        this.items = newItems;
-        notifyDataSetChanged();
+        List<InventoryItem> oldList = new ArrayList<>(items);
+        List<InventoryItem> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).id == nextList.get(newPos).id;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                InventoryItem a = oldList.get(oldPos);
+                InventoryItem b = nextList.get(newPos);
+                return Double.compare(a.quantity, b.quantity) == 0
+                        && Objects.equals(a.name, b.name)
+                        && Objects.equals(a.category, b.category)
+                        && Objects.equals(a.unit, b.unit)
+                        && Objects.equals(a.imageUrl, b.imageUrl)
+                        && Objects.equals(a.lastActionLabel, b.lastActionLabel)
+                        && Objects.equals(a.updatedAt, b.updatedAt);
+            }
+        });
+        items.clear();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull

@@ -1,84 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/goal_invite_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp"
-    android:gravity="center_horizontal"
-    android:background="@color/bg_page">
+    android:background="@color/bg_page"
+    android:orientation="vertical">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="共同空间邀请"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_body"
-        android:gravity="center"
-        android:layout_marginTop="48dp"
-        android:layout_marginBottom="32dp" />
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
-    <androidx.cardview.widget.CardView
+        <ImageButton
+            android:id="@+id/btn_goal_invite_back"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_top_back_circle"
+            android:contentDescription="返回"
+            android:padding="8dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/text_title" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="共同空间邀请"
+            android:textColor="@color/text_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="38dp"
+            android:layout_height="38dp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
-        app:cardCornerRadius="12dp"
-        android:elevation="4dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/bg_couple_hero_card"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:padding="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_soft_rose_pill"
+                android:paddingStart="12dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="4dp"
+                android:text="双人空间"
+                android:textColor="@color/couple_pink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_inviter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="对方 邀请你共建"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_body"
+                android:layout_marginTop="14dp"
                 android:gravity="center"
-                android:layout_marginBottom="8dp" />
+                android:text="对方 邀请你共建"
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_invite_goal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="共同目标加载占位"
-                android:textSize="14sp"
-                android:textColor="@color/text_muted"
+                android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:layout_marginBottom="8dp" />
+                android:text="共同目标加载占位"
+                android:textColor="@color/text_body"
+                android:textSize="14sp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
                 android:text="接受后将建立共同空间，目标与小记仅两人可见"
-                android:textSize="12sp"
-                android:textColor="@color/text_disabled"
-                android:gravity="center" />
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
 
-    <Button
-        android:id="@+id/btn_accept_invite"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="接受邀请"
-        android:textSize="16sp"
-        android:textColor="@color/white"
-        android:background="@color/couple_pink"
-        android:layout_marginBottom="12dp" />
+        <com.example.couplecredit.widget.liquid.LiquidButton
+            android:id="@+id/btn_accept_invite"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/lg_height_prominent"
+            android:layout_marginBottom="12dp"
+            android:text="接受邀请"
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-    <Button
-        android:id="@+id/btn_decline_invite"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="婉拒"
-        android:textSize="16sp"
-        android:textColor="@color/text_body"
-        android:background="@color/border_light" />
+        <Button
+            android:id="@+id/btn_decline_invite"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_diary_outline_button"
+            android:text="婉拒"
+            android:textAllCaps="false"
+            android:textColor="@color/text_body"
+            android:textSize="15sp" />
+    </LinearLayout>
 </LinearLayout>

@@ -8,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.model.BillBean;
@@ -19,9 +20,12 @@ import com.example.couplecredit.utils.UserInfoManager;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     
@@ -29,7 +33,7 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int TYPE_BILL_ITEM = 1;
     private static final int MAX_ROW_POOL_SIZE = 32;
     
-    private List<Object> items; // 混合数据：Map<String, List<BillBean>>(日期组) 
+    private final List<Object> items = new ArrayList<>(); // 混合数据：Map<String, List<BillBean>>(日期组) 
     private Context context;
     private final LayoutInflater inflater;
     private final float density;
@@ -65,11 +69,86 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.dividerHeightPx = Math.max(1, Math.round(0.5f * density));
         this.dividerStartMarginPx = Math.round(68f * density);
         this.dividerEndMarginPx = Math.round(16f * density);
-        this.items = items;
+        this.items.addAll(snapshotItems(items));
         this.mListener = listener;
         
         // 获取当前用户信息
         loadCurrentUserInfo();
+    }
+
+    public void submitItems(List<Object> newItems) {
+        List<Object> oldList = new ArrayList<>(items);
+        List<Object> nextList = snapshotItems(newItems);
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(extractGroupKey(oldList.get(oldPos)), extractGroupKey(nextList.get(newPos)));
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                return sameDateGroup(oldList.get(oldPos), nextList.get(newPos));
+            }
+        });
+        items.clear();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> snapshotItems(List<Object> source) {
+        List<Object> copy = new ArrayList<>();
+        if (source == null) return copy;
+        for (Object obj : source) {
+            if (obj instanceof Map) {
+                Map<String, List<BillBean>> map = (Map<String, List<BillBean>>) obj;
+                Map<String, List<BillBean>> cloned = new LinkedHashMap<>();
+                for (Map.Entry<String, List<BillBean>> e : map.entrySet()) {
+                    cloned.put(e.getKey(), e.getValue() != null ? new ArrayList<>(e.getValue()) : Collections.emptyList());
+                }
+                copy.add(cloned);
+            } else {
+                copy.add(obj);
+            }
+        }
+        return copy;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String extractGroupKey(Object obj) {
+        if (obj instanceof Map) {
+            Map<String, List<BillBean>> map = (Map<String, List<BillBean>>) obj;
+            if (!map.isEmpty()) return map.keySet().iterator().next();
+        }
+        return obj != null ? obj.toString() : "";
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean sameDateGroup(Object a, Object b) {
+        if (!(a instanceof Map) || !(b instanceof Map)) return Objects.equals(a, b);
+        Map<String, List<BillBean>> ma = (Map<String, List<BillBean>>) a;
+        Map<String, List<BillBean>> mb = (Map<String, List<BillBean>>) b;
+        if (ma.size() != mb.size()) return false;
+        for (Map.Entry<String, List<BillBean>> entry : ma.entrySet()) {
+            List<BillBean> listA = entry.getValue();
+            List<BillBean> listB = mb.get(entry.getKey());
+            if (listA == null || listB == null || listA.size() != listB.size()) return false;
+            for (int i = 0; i < listA.size(); i++) {
+                BillBean ba = listA.get(i);
+                BillBean bb = listB.get(i);
+                if (ba.getBillId() != bb.getBillId()
+                        || Double.compare(ba.getFare(), bb.getFare()) != 0
+                        || ba.getIncomeType() != bb.getIncomeType()
+                        || ba.getOwner() != bb.getOwner()
+                        || ba.getIsHelp() != bb.getIsHelp()
+                        || ba.getIconResId() != bb.getIconResId()
+                        || ba.getImageCount() != bb.getImageCount()
+                        || !Objects.equals(ba.getTitle(), bb.getTitle())
+                        || !Objects.equals(ba.getCategoryName(), bb.getCategoryName())) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
     
     private void loadCurrentUserInfo() {

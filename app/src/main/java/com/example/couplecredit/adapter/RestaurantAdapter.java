@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -14,9 +15,11 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.RestaurantFormatUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class RestaurantAdapter extends RecyclerView.Adapter<RestaurantAdapter.ViewHolder> {
 
@@ -34,15 +37,35 @@ public class RestaurantAdapter extends RecyclerView.Adapter<RestaurantAdapter.Vi
     }
 
     public void setData(List<AuthApiModels.RestaurantItemData> newItems) {
+        List<AuthApiModels.RestaurantItemData> oldList = new ArrayList<>(items);
+        List<AuthApiModels.RestaurantItemData> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).restaurantId == nextList.get(newPos).restaurantId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                AuthApiModels.RestaurantItemData a = oldList.get(oldPos);
+                AuthApiModels.RestaurantItemData b = nextList.get(newPos);
+                return Objects.equals(a.name, b.name)
+                        && Objects.equals(a.category, b.category)
+                        && Objects.equals(a.avgCost, b.avgCost)
+                        && Objects.equals(a.distance, b.distance)
+                        && Objects.equals(a.address, b.address)
+                        && Objects.equals(a.imageUrl, b.imageUrl);
+            }
+        });
         items.clear();
-        if (newItems != null) items.addAll(newItems);
-        notifyDataSetChanged();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_restaurant, parent, false);
+        LiquidWaterRippleDrawable.attachTapRipple(view, 18f, 0xFF07C160);
         return new ViewHolder(view);
     }
 

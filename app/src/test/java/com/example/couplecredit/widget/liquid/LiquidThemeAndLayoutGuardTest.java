@@ -486,6 +486,54 @@ public class LiquidThemeAndLayoutGuardTest {
                         && loginJava.contains("LiquidWaterRippleDrawable")
                         && registerJava.contains("SystemBarUtils.apply(")
                         && registerJava.contains("LiquidWaterRippleDrawable"));
+
+        // Optimization A+B: unified Silk activity transitions, residual Silk & Ceramic pages, DiffUtil & skeleton
+        String themesXml = read("src/main/res/values/themes.xml");
+        String stylesXml = read("src/main/res/values/styles.xml");
+        assertTrue("App theme must apply unified SilkActivity windowAnimationStyle",
+                themesXml.contains("@style/Animation.Couplecredit.SilkActivity")
+                        && stylesXml.contains("@anim/silk_activity_open_enter")
+                        && stylesXml.contains("@anim/silk_activity_close_exit"));
+
+        for (String residualLayout : new String[]{
+                "src/main/res/layout/activity_change_password.xml",
+                "src/main/res/layout/activity_nutrition_review.xml",
+                "src/main/res/layout/activity_goal_edit.xml",
+                "src/main/res/layout/activity_goal_invite.xml",
+                "src/main/res/layout/activity_auto_bill_settings.xml",
+                "src/main/res/layout/layout_recipe_recommend.xml",
+                "src/main/res/layout/item_restaurant.xml"
+        }) {
+            String xml = read(residualLayout);
+            assertTrue(residualLayout + " must not retain solid @android:color/white background",
+                    !xml.contains("android:background=\"@android:color/white\"")
+                            && !xml.contains("app:cardBackgroundColor=\"@android:color/white\""));
+        }
+
+        for (String diffAdapter : new String[]{
+                "src/main/java/com/example/couplecredit/adapter/BillAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/TodoAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/InventoryAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/RecentActivityAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/RecipeAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/RecommendAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/SharedPlanAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/AssetAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/AccountAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/BeadBlueprintAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/BeadBlueprintColorAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/RestaurantAdapter.java"
+        }) {
+            String adapterSrc = read(diffAdapter);
+            assertTrue(diffAdapter + " must use DiffUtil for incremental list updates",
+                    adapterSrc.contains("DiffUtil.calculateDiff"));
+        }
+
+        String skeletonSrc = read("src/main/java/com/example/couplecredit/widget/liquid/CeramicSkeletonView.java");
+        String reviewLayout = read("src/main/res/layout/activity_nutrition_review.xml");
+        assertTrue("CeramicSkeletonView must exist and be wired into review loading state",
+                skeletonSrc.contains("class CeramicSkeletonView")
+                        && reviewLayout.contains("CeramicSkeletonView"));
     }
 
     private static String read(String path) throws Exception {

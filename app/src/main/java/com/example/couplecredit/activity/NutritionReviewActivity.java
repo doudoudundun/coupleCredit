@@ -13,6 +13,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,6 +23,9 @@ import com.example.couplecredit.api.FoodVisionModels;
 import com.example.couplecredit.api.NutritionAdminApi;
 import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+
+import java.util.Objects;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +45,7 @@ public class NutritionReviewActivity extends AppCompatActivity {
     private RecyclerView rvPending;
     private TextView tvEmpty;
     private ProgressBar progress;
+    private View skeletonView;
     private PendingAdapter adapter;
     private final List<FoodVisionModels.NutritionPendingItem> items = new ArrayList<>();
 
@@ -53,27 +58,36 @@ public class NutritionReviewActivity extends AppCompatActivity {
         rvPending = findViewById(R.id.rv_nutrition_pending);
         tvEmpty = findViewById(R.id.tv_nutrition_review_empty);
         progress = findViewById(R.id.progress_nutrition_review);
+        skeletonView = findViewById(R.id.skeleton_nutrition_review);
 
         rvPending.setLayoutManager(new LinearLayoutManager(this));
         adapter = new PendingAdapter();
         rvPending.setAdapter(adapter);
 
-        findViewById(R.id.btn_nutrition_review_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_nutrition_review_refresh).setOnClickListener(v -> loadPending());
+        View btnBack = findViewById(R.id.btn_nutrition_review_back);
+        View btnRefresh = findViewById(R.id.btn_nutrition_review_refresh);
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnRefresh, 999f, 0xFF07C160);
+        btnBack.setOnClickListener(v -> finish());
+        btnRefresh.setOnClickListener(v -> loadPending());
         loadPending();
     }
 
     private void loadPending() {
-        progress.setVisibility(View.VISIBLE);
+        if (skeletonView != null && items.isEmpty()) {
+            skeletonView.setVisibility(View.VISIBLE);
+            progress.setVisibility(View.GONE);
+        } else {
+            progress.setVisibility(View.VISIBLE);
+        }
         tvEmpty.setVisibility(View.GONE);
         NutritionAdminApi.pending(this, new NutritionAdminApi.PendingCallback() {
             @Override
             public void onSuccess(List<FoodVisionModels.NutritionPendingItem> result) {
                 runOnUiThread(() -> {
                     progress.setVisibility(View.GONE);
-                    items.clear();
-                    if (result != null) items.addAll(result);
-                    adapter.notifyDataSetChanged();
+                    if (skeletonView != null) skeletonView.setVisibility(View.GONE);
+                    submitItems(result);
                     updateEmpty("没有待审核的食物");
                 });
             }
@@ -82,12 +96,36 @@ public class NutritionReviewActivity extends AppCompatActivity {
             public void onError(ApiError error) {
                 runOnUiThread(() -> {
                     progress.setVisibility(View.GONE);
-                    items.clear();
-                    adapter.notifyDataSetChanged();
+                    if (skeletonView != null) skeletonView.setVisibility(View.GONE);
+                    submitItems(null);
                     updateEmpty(permissionMessage(error));
                 });
             }
         });
+    }
+
+    private void submitItems(List<FoodVisionModels.NutritionPendingItem> nextList) {
+        List<FoodVisionModels.NutritionPendingItem> oldList = new ArrayList<>(items);
+        List<FoodVisionModels.NutritionPendingItem> updated = nextList != null ? new ArrayList<>(nextList) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return updated.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).id, updated.get(newPos).id);
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                FoodVisionModels.NutritionPendingItem a = oldList.get(oldPos);
+                FoodVisionModels.NutritionPendingItem b = updated.get(newPos);
+                return Objects.equals(a.name, b.name)
+                        && Objects.equals(a.caloriesPer100g, b.caloriesPer100g)
+                        && Objects.equals(a.proteinPer100g, b.proteinPer100g)
+                        && Objects.equals(a.fatPer100g, b.fatPer100g)
+                        && Objects.equals(a.carbPer100g, b.carbPer100g);
+            }
+        });
+        items.clear();
+        items.addAll(updated);
+        diff.dispatchUpdatesTo(adapter);
     }
 
     /** 把权限类错误翻译成能指导下一步的文案，而不是「请求失败」 */
@@ -253,6 +291,8 @@ public class NutritionReviewActivity extends AppCompatActivity {
                 tvMacros = itemView.findViewById(R.id.tv_pending_macros);
                 btnApprove = itemView.findViewById(R.id.btn_pending_approve);
                 btnEdit = itemView.findViewById(R.id.btn_pending_edit);
+                LiquidWaterRippleDrawable.attachTapRipple(btnApprove, 999f, 0xFFFFFFFF);
+                LiquidWaterRippleDrawable.attachTapRipple(btnEdit, 999f, 0xFF07C160);
             }
         }
     }

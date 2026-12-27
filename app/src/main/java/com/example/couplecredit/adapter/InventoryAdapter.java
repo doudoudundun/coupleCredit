@@ -17,6 +17,7 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -28,10 +29,12 @@ import com.example.couplecredit.view.InventoryDeckGeometry;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.ViewHolder> {
 
@@ -43,18 +46,47 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
     }
 
     private final Context context;
-    private List<InventoryItem> items;
+    private final List<InventoryItem> items = new ArrayList<>();
     private final InventoryActionListener actionListener;
 
     public InventoryAdapter(Context context, List<InventoryItem> items, InventoryActionListener actionListener) {
         this.context = context;
-        this.items = items;
+        if (items != null) {
+            this.items.addAll(items);
+        }
         this.actionListener = actionListener;
     }
 
     public void updateData(List<InventoryItem> newItems) {
-        this.items = newItems;
-        notifyDataSetChanged();
+        List<InventoryItem> oldList = new ArrayList<>(items);
+        List<InventoryItem> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).id == nextList.get(newPos).id;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                InventoryItem a = oldList.get(oldPos);
+                InventoryItem b = nextList.get(newPos);
+                return Double.compare(a.quantity, b.quantity) == 0
+                        && Double.compare(a.threshold, b.threshold) == 0
+                        && a.isExpired == b.isExpired
+                        && a.isExpiring == b.isExpiring
+                        && a.isLowStock == b.isLowStock
+                        && Objects.equals(a.name, b.name)
+                        && Objects.equals(a.category, b.category)
+                        && Objects.equals(a.unit, b.unit)
+                        && Objects.equals(a.imageUrl, b.imageUrl)
+                        && Objects.equals(a.expirationDate, b.expirationDate)
+                        && Objects.equals(a.lastConsumedAt, b.lastConsumedAt)
+                        && Objects.equals(a.updatedAt, b.updatedAt)
+                        && Objects.equals(a.lastActionLabel, b.lastActionLabel);
+            }
+        });
+        items.clear();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull

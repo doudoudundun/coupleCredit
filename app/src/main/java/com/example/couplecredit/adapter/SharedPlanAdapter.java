@@ -8,13 +8,17 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiModels;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class SharedPlanAdapter extends RecyclerView.Adapter<SharedPlanAdapter.ViewHolder> {
 
@@ -23,24 +27,48 @@ public class SharedPlanAdapter extends RecyclerView.Adapter<SharedPlanAdapter.Vi
         void onDelete(AuthApiModels.SharedPlanData item);
     }
 
-    private List<AuthApiModels.SharedPlanData> items;
+    private final List<AuthApiModels.SharedPlanData> items = new ArrayList<>();
     private final SharedPlanActionListener listener;
 
     public SharedPlanAdapter(List<AuthApiModels.SharedPlanData> items, SharedPlanActionListener listener) {
-        this.items = items;
+        if (items != null) {
+            this.items.addAll(items);
+        }
         this.listener = listener;
     }
 
     public void updateData(List<AuthApiModels.SharedPlanData> newItems) {
-        this.items = newItems;
-        notifyDataSetChanged();
+        List<AuthApiModels.SharedPlanData> oldList = new ArrayList<>(items);
+        List<AuthApiModels.SharedPlanData> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).planId == nextList.get(newPos).planId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                AuthApiModels.SharedPlanData a = oldList.get(oldPos);
+                AuthApiModels.SharedPlanData b = nextList.get(newPos);
+                return Double.compare(a.currentBalance, b.currentBalance) == 0
+                        && Double.compare(a.initialAmount, b.initialAmount) == 0
+                        && Objects.equals(a.name, b.name)
+                        && Objects.equals(a.visibility, b.visibility)
+                        && Objects.equals(a.updatedAt, b.updatedAt);
+            }
+        });
+        items.clear();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_shared_plan, parent, false);
-        return new ViewHolder(view);
+        ViewHolder holder = new ViewHolder(view);
+        LiquidWaterRippleDrawable.attachTapRipple(holder.btnAddMoney, 999f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(holder.btnDelete, 18f, 0xFF6B726D);
+        return holder;
     }
 
     @Override

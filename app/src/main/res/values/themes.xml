@@ -14,6 +14,7 @@
         <item name="colorSecondaryContainer">@color/module_green</item>
         <item name="colorOnSecondaryContainer">@color/text_title</item>
         <item name="android:windowBackground">@color/bg_page</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Couplecredit.SilkActivity</item>
 
         <!-- 全局液态玻璃悬浮控件样式 -->
         <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>

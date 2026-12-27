@@ -31,6 +31,8 @@ import com.example.couplecredit.autobill.AutoBillLocalStore;
 import com.example.couplecredit.autobill.PaymentNotificationListenerService;
 import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.DataRefreshBus;
+import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -79,11 +81,19 @@ public class AutoBillSettingsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_auto_bill_settings);
+        SystemBarUtils.apply(this, findViewById(R.id.auto_bill_root), true);
         store = AutoBillLocalStore.from(this);
         deviceProfile = PaymentNotificationListenerService.detectCurrentDeviceProfile();
         BillCategoryCatalog.preload(this);
 
         initViews();
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.iv_auto_bill_back), 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.iv_auto_bill_refresh), 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.btn_battery), 999f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.btn_autostart), 999f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.btn_app_details), 999f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.btn_copy_logs), 999f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(findViewById(R.id.btn_clear_logs), 999f, 0xFFC94A3F);
         applyDeviceProfile();
         setupListeners();
         refreshAll();

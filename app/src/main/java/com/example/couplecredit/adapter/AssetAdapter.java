@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -16,8 +17,10 @@ import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.AssetImageDisplay;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> {
 
@@ -25,17 +28,41 @@ public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> 
         void onAssetClick(AuthApiModels.AssetItemData asset);
     }
 
-    private List<AuthApiModels.AssetItemData> assets;
+    private final List<AuthApiModels.AssetItemData> assets = new ArrayList<>();
     private final OnAssetClickListener listener;
 
     public AssetAdapter(List<AuthApiModels.AssetItemData> assets, OnAssetClickListener listener) {
-        this.assets = assets;
+        if (assets != null) {
+            this.assets.addAll(assets);
+        }
         this.listener = listener;
     }
 
     public void updateData(List<AuthApiModels.AssetItemData> newAssets) {
-        this.assets = newAssets;
-        notifyDataSetChanged();
+        List<AuthApiModels.AssetItemData> oldList = new ArrayList<>(assets);
+        List<AuthApiModels.AssetItemData> nextList = newAssets != null ? new ArrayList<>(newAssets) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).assetId == nextList.get(newPos).assetId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                AuthApiModels.AssetItemData a = oldList.get(oldPos);
+                AuthApiModels.AssetItemData b = nextList.get(newPos);
+                return a.holdDays == b.holdDays
+                        && Double.compare(a.dailyCost, b.dailyCost) == 0
+                        && Objects.equals(a.name, b.name)
+                        && Objects.equals(a.status, b.status)
+                        && Objects.equals(a.imageUrl, b.imageUrl)
+                        && Objects.equals(a.currentValue, b.currentValue)
+                        && Objects.equals(a.purchasePrice, b.purchasePrice)
+                        && Objects.equals(a.updatedAt, b.updatedAt);
+            }
+        });
+        assets.clear();
+        assets.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull

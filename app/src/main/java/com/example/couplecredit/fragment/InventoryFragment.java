@@ -1420,7 +1420,17 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
             try {
                 double amount = Double.parseDouble(amountStr);
                 dialog.dismiss();
-                InventoryUtils.consumeInventory(requireContext(), item.id, amount, new ToastMutationCallback("消耗记录成功"));
+                final double prevQuantity = item.quantity;
+                final String prevAction = item.lastActionLabel;
+                item.quantity = Math.max(0d, prevQuantity - amount);
+                item.lastActionLabel = "消耗";
+                applyFilters();
+                InventoryUtils.consumeInventory(requireContext(), item.id, amount,
+                        new ToastMutationCallback("消耗记录成功", () -> {
+                            item.quantity = prevQuantity;
+                            item.lastActionLabel = prevAction;
+                            applyFilters();
+                        }));
             } catch (NumberFormatException e) {
                 Toast.makeText(getContext(), "数量格式不正确", Toast.LENGTH_SHORT).show();
             }
@@ -1457,7 +1467,17 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
             try {
                 double amount = Double.parseDouble(amountStr);
                 dialog.dismiss();
-                InventoryUtils.replenishInventory(requireContext(), item.id, amount, new ToastMutationCallback("补货成功"));
+                final double prevQuantity = item.quantity;
+                final String prevAction = item.lastActionLabel;
+                item.quantity = prevQuantity + amount;
+                item.lastActionLabel = "补货";
+                applyFilters();
+                InventoryUtils.replenishInventory(requireContext(), item.id, amount,
+                        new ToastMutationCallback("补货成功", () -> {
+                            item.quantity = prevQuantity;
+                            item.lastActionLabel = prevAction;
+                            applyFilters();
+                        }));
             } catch (NumberFormatException e) {
                 Toast.makeText(getContext(), "数量格式不正确", Toast.LENGTH_SHORT).show();
             }
@@ -1861,9 +1881,16 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
 
     private class ToastMutationCallback implements InventoryUtils.InventoryMutationCallback {
         private final String successMessage;
+        @Nullable
+        private final Runnable rollbackAction;
 
         ToastMutationCallback(String successMessage) {
+            this(successMessage, null);
+        }
+
+        ToastMutationCallback(String successMessage, @Nullable Runnable rollbackAction) {
             this.successMessage = successMessage;
+            this.rollbackAction = rollbackAction;
         }
 
         @Override
@@ -1882,7 +1909,12 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
             if (!isAdded()) {
                 return;
             }
-            requireActivity().runOnUiThread(() -> Toast.makeText(getContext(), error, Toast.LENGTH_SHORT).show());
+            requireActivity().runOnUiThread(() -> {
+                if (rollbackAction != null) {
+                    rollbackAction.run();
+                }
+                Toast.makeText(getContext(), error, Toast.LENGTH_SHORT).show();
+            });
         }
     }
 }

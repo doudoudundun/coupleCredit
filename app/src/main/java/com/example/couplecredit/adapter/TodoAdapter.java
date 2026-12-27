@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -60,47 +61,28 @@ public class TodoAdapter extends RecyclerView.Adapter<TodoAdapter.TodoHolder> {
 
     public void submitList(List<AuthApiModels.TodoItemData> newItems) {
         List<AuthApiModels.TodoItemData> oldItems = new ArrayList<>(items);
+        List<AuthApiModels.TodoItemData> nextItems = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
         Set<Integer> newIds = new HashSet<>();
-        for (AuthApiModels.TodoItemData item : newItems) {
+        for (AuthApiModels.TodoItemData item : nextItems) {
             newIds.add(item.todoId);
         }
         expandedTodoIds.retainAll(newIds);
         completedTodoIds.retainAll(newIds);
         animatingReopenIds.retainAll(newIds);
 
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldItems.size(); }
+            @Override public int getNewListSize() { return nextItems.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldItems.get(oldPos).todoId == nextItems.get(newPos).todoId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                return sameContent(oldItems.get(oldPos), nextItems.get(newPos));
+            }
+        });
         items.clear();
-        items.addAll(newItems);
-
-        if (oldItems.isEmpty()) {
-            notifyDataSetChanged();
-            return;
-        }
-
-        int commonCount = Math.min(oldItems.size(), newItems.size());
-        for (int i = 0; i < commonCount; i++) {
-            if (oldItems.get(i).todoId != newItems.get(i).todoId) {
-                notifyDataSetChanged();
-                return;
-            }
-        }
-
-        if (oldItems.size() > newItems.size()) {
-            for (int i = oldItems.size() - 1; i >= newItems.size(); i--) {
-                notifyItemRemoved(i);
-            }
-        } else if (newItems.size() > oldItems.size()) {
-            for (int i = oldItems.size(); i < newItems.size(); i++) {
-                notifyItemInserted(i);
-            }
-        }
-
-        for (int i = 0; i < commonCount; i++) {
-            AuthApiModels.TodoItemData oldItem = oldItems.get(i);
-            AuthApiModels.TodoItemData newItem = newItems.get(i);
-            if (!sameContent(oldItem, newItem)) {
-                notifyItemChanged(i);
-            }
-        }
+        items.addAll(nextItems);
+        diff.dispatchUpdatesTo(this);
     }
 
     public void animateStatusChange(AuthApiModels.TodoItemData item) {

@@ -1,49 +1,328 @@
-<?xml version='1.0' encoding='utf-8'?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg_page" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp">
-        <ImageButton android:id="@+id/iv_auto_bill_back" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="返回" android:padding="6dp" android:src="@drawable/ic_arrow_back" android:tint="@color/text_title" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="自动记账" android:textColor="@color/text_title" android:textSize="18sp" android:textStyle="bold" />
-        <ImageButton android:id="@+id/iv_auto_bill_refresh" android:layout_width="36dp" android:layout_height="36dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="刷新" android:padding="6dp" android:src="@drawable/ic_refresh" android:tint="@color/text_title" />
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/auto_bill_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_page"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/iv_auto_bill_back"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_top_back_circle"
+            android:contentDescription="返回"
+            android:padding="8dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/text_title" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="自动记账"
+            android:textColor="@color/text_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/iv_auto_bill_refresh"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_refresh_circle"
+            android:contentDescription="刷新"
+            android:padding="8dp"
+            android:src="@drawable/ic_refresh"
+            android:tint="@color/text_title" />
     </LinearLayout>
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:background="@drawable/report_redesign_card" android:orientation="vertical" android:padding="16dp">
-                <TextView android:id="@+id/tv_permission_section_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="安卓通知监听权限体检" android:textColor="@color/text_title" android:textSize="16sp" android:textStyle="bold" />
-                <TextView android:id="@+id/tv_status_listener" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="通知使用权: 检测中…" android:textColor="@color/text_body" android:textSize="14sp" />
-                <TextView android:id="@+id/tv_status_battery" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="后台省电无限制: 检测中…" android:textColor="@color/text_body" android:textSize="14sp" />
-                <TextView android:id="@+id/tv_status_notif" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="通知提醒权限: 检测中…" android:textColor="@color/text_body" android:textSize="14sp" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical">
-                    <Button android:id="@+id/btn_open_listener" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="去开启通知使用权" />
-                    <Button android:id="@+id/btn_battery" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="去设置省电无限制" />
-                    <Button android:id="@+id/btn_autostart" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="去设置自启动 / 后台运行" />
-                    <Button android:id="@+id/btn_app_details" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="去解锁受限制设置（应用详情）" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/report_redesign_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tv_permission_section_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="安卓通知监听权限体检"
+                    android:textColor="@color/text_title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_fin_kpi_tile"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tv_status_listener"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="通知使用权: 检测中…"
+                        android:textColor="@color/text_body"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_status_battery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="后台省电无限制: 检测中…"
+                        android:textColor="@color/text_body"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_status_notif"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="通知提醒权限: 检测中…"
+                        android:textColor="@color/text_body"
+                        android:textSize="13sp" />
                 </LinearLayout>
-                <TextView android:id="@+id/tv_permission_guide" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp" android:text="3 步指引：\n① 应用信息 → 右上角更多/底部 → 允许受限制的设置\n② 开启「通知使用权（设备与应用通知）」\n③ 自启动 + 省电策略无限制 + 多任务卡片加锁" android:textColor="@color/text_muted" android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <com.example.couplecredit.widget.liquid.LiquidButton
+                        android:id="@+id/btn_open_listener"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/lg_height_regular"
+                        android:text="去开启通知使用权" />
+
+                    <Button
+                        android:id="@+id/btn_battery"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_diary_outline_button"
+                        android:text="去设置省电无限制"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btn_autostart"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_diary_outline_button"
+                        android:text="去设置自启动 / 后台运行"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btn_app_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_diary_outline_button"
+                        android:text="去解锁受限制设置（应用详情）"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_permission_guide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="3 步指引：\n① 应用信息 → 右上角更多/底部 → 允许受限制的设置\n② 开启「通知使用权（设备与应用通知）」\n③ 自启动 + 省电策略无限制 + 多任务卡片加锁"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:background="@drawable/report_redesign_card" android:orientation="vertical" android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="监听开关" android:textColor="@color/text_title" android:textSize="16sp" android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="开启微信/支付宝通知监听" android:textColor="@color/text_body" android:textSize="15sp" />
-                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_enabled" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/report_redesign_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="监听开关"
+                    android:textColor="@color/text_title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="开启微信/支付宝通知监听"
+                        android:textColor="@color/text_body"
+                        android:textSize="15sp" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch_enabled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="仅探针模式（只记日志，不生成草稿）" android:textColor="@color/text_body" android:textSize="15sp" />
-                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_probe_only" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="仅探针模式（只记日志，不生成草稿）"
+                        android:textColor="@color/text_body"
+                        android:textSize="15sp" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch_probe_only"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:background="@drawable/report_redesign_card" android:orientation="vertical" android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="待确认账单草稿（本机存储）" android:textColor="@color/text_title" android:textSize="16sp" android:textStyle="bold" />
-                <TextView android:id="@+id/tv_drafts_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="暂无待确认草稿。开启监听后，微信/支付宝付款通知会暂存在本机，确认后直接写入正式账单。" android:textColor="@color/text_muted" android:textSize="13sp" />
-                <LinearLayout android:id="@+id/ll_drafts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/report_redesign_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="待确认账单草稿（本机存储）"
+                    android:textColor="@color/text_title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_drafts_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="暂无待确认草稿。开启监听后，微信/支付宝付款通知会暂存在本机，确认后直接写入正式账单。"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/ll_drafts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
             </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/report_redesign_card" android:orientation="vertical" android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="本地探针日志" android:textColor="@color/text_title" android:textSize="16sp" android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-                    <Button android:id="@+id/btn_copy_logs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:text="复制全部日志" />
-                    <Button android:id="@+id/btn_clear_logs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:text="清空日志" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/report_redesign_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="本地探针日志"
+                    android:textColor="@color/text_title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_copy_logs"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_diary_outline_button"
+                        android:text="复制全部日志"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btn_clear_logs"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_bead_danger_btn"
+                        android:text="清空日志"
+                        android:textAllCaps="false"
+                        android:textColor="@color/expense_red"
+                        android:textSize="14sp" />
                 </LinearLayout>
-                <TextView android:id="@+id/tv_logs_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="暂无日志" android:textColor="@color/text_muted" android:textSize="13sp" />
-                <LinearLayout android:id="@+id/ll_logs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tv_logs_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="暂无日志"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/ll_logs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

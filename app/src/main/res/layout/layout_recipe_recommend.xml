@@ -8,47 +8,56 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:background="@android:color/white"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingEnd="16dp">
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp">
 
-        <TextView
-            android:id="@+id/tab_recommend_all"
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:background="@drawable/bg_recommend_tab_active"
-            android:gravity="center"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="推荐"
-            android:textColor="@color/white"
-            android:textSize="13sp" />
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_todo_segmented_track"
+            android:orientation="horizontal"
+            android:padding="3dp">
 
-        <TextView
-            android:id="@+id/tab_recommend_ingredient"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_recommend_tab_inactive"
-            android:gravity="center"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="按食材"
-            android:textColor="@color/text_muted"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/tab_recommend_all"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_recommend_tab_active"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="推荐"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tab_recommend_ingredient"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_recommend_tab_inactive"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="按食材"
+                android:textColor="@color/text_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
         android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         android:paddingTop="4dp"
-        android:paddingBottom="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
         android:text="按食材名称匹配，尚未核对库存数量和单位"
         android:textColor="@color/text_muted"
         android:textSize="12sp" />
@@ -57,9 +66,8 @@
         android:id="@+id/scroll_ingredient_chips"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
         android:paddingStart="12dp"
-        android:paddingTop="4dp"
+        android:paddingTop="2dp"
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
         android:scrollbars="none"
@@ -78,9 +86,9 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingStart="4dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
         android:paddingBottom="136dp" />
 
     <LinearLayout
@@ -96,8 +104,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="还没有菜谱推荐"
-            android:textColor="@color/text_disabled"
-            android:textSize="15sp" />
+            android:textColor="@color/text_muted"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"

@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -19,6 +20,7 @@ import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprintColorAdapter.ViewHolder> {
 
@@ -43,11 +45,26 @@ public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprin
     }
 
     public void submitList(List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> newItems) {
+        List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> oldList = new ArrayList<>(items);
+        List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> nextList = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).colorCode, nextList.get(newPos).colorCode);
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                BeadBlueprintDetailFragment.BlueprintColorDisplayItem a = oldList.get(oldPos);
+                BeadBlueprintDetailFragment.BlueprintColorDisplayItem b = nextList.get(newPos);
+                return a.quantityPerBuild == b.quantityPerBuild
+                        && a.totalConsumed == b.totalConsumed
+                        && a.isTransparent == b.isTransparent
+                        && Objects.equals(a.hexColor, b.hexColor);
+            }
+        });
         items.clear();
-        if (newItems != null) {
-            items.addAll(newItems);
-        }
-        notifyDataSetChanged();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     public List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> getCurrentItems() {

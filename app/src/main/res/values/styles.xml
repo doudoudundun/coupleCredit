@@ -16,6 +16,13 @@
         <item name="android:buttonBarButtonStyle">@style/DialogButtonStyle</item>
     </style>
 
+    <style name="Animation.Couplecredit.SilkActivity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/silk_activity_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/silk_activity_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/silk_activity_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/silk_activity_close_exit</item>
+    </style>
+
     <style name="ThemeOverlay.Couplecredit.LiquidAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:windowBackground">@drawable/dialog_background</item>
         <item name="android:backgroundDimEnabled">true</item>

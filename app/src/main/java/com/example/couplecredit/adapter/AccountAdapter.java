@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -19,7 +20,9 @@ import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.PlatformIconHelper;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHolder> {
 
@@ -27,17 +30,37 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
         void onAccountClick(AuthApiModels.PasswordAccountItemData account);
     }
 
-    private List<AuthApiModels.PasswordAccountItemData> accounts;
+    private final List<AuthApiModels.PasswordAccountItemData> accounts = new ArrayList<>();
     private final OnAccountClickListener listener;
 
     public AccountAdapter(List<AuthApiModels.PasswordAccountItemData> accounts, OnAccountClickListener listener) {
-        this.accounts = accounts;
+        if (accounts != null) {
+            this.accounts.addAll(accounts);
+        }
         this.listener = listener;
     }
 
     public void updateData(List<AuthApiModels.PasswordAccountItemData> newAccounts) {
-        this.accounts = newAccounts;
-        notifyDataSetChanged();
+        List<AuthApiModels.PasswordAccountItemData> oldList = new ArrayList<>(accounts);
+        List<AuthApiModels.PasswordAccountItemData> nextList = newAccounts != null ? new ArrayList<>(newAccounts) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).accountId == nextList.get(newPos).accountId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                AuthApiModels.PasswordAccountItemData a = oldList.get(oldPos);
+                AuthApiModels.PasswordAccountItemData b = nextList.get(newPos);
+                return Objects.equals(a.platformName, b.platformName)
+                        && Objects.equals(a.accountIdentifier, b.accountIdentifier)
+                        && Objects.equals(a.category, b.category)
+                        && Objects.equals(a.updatedAt, b.updatedAt);
+            }
+        });
+        accounts.clear();
+        accounts.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull

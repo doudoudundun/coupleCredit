@@ -10,6 +10,7 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -22,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class RecipeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -45,7 +47,8 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     public void setData(List<AuthApiModels.RecipeCategoryData> categories, List<AuthApiModels.RecipeItemData> allRecipes) {
-        flatList.clear();
+        List<Object> oldList = new ArrayList<>(flatList);
+        List<Object> nextList = new ArrayList<>();
         categoryPositions.clear();
         categoryIds.clear();
 
@@ -62,26 +65,60 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
         for (AuthApiModels.RecipeCategoryData cat : categories) {
             List<AuthApiModels.RecipeItemData> catRecipes = byCategory.get(cat.categoryId);
-            categoryPositions.add(flatList.size());
+            categoryPositions.add(nextList.size());
             categoryIds.add(cat.categoryId);
-            flatList.add(cat.name);
+            nextList.add(cat.name);
             if (catRecipes != null && !catRecipes.isEmpty()) {
-                flatList.addAll(catRecipes);
+                nextList.addAll(catRecipes);
             }
         }
 
         if (!uncategorized.isEmpty()) {
-            categoryPositions.add(flatList.size());
+            categoryPositions.add(nextList.size());
             categoryIds.add(0);
-            flatList.add("未分类");
-            flatList.addAll(uncategorized);
+            nextList.add("未分类");
+            nextList.addAll(uncategorized);
         }
 
-        if (flatList.isEmpty() && !allRecipes.isEmpty()) {
-            flatList.addAll(allRecipes);
+        if (nextList.isEmpty() && !allRecipes.isEmpty()) {
+            nextList.addAll(allRecipes);
         }
 
-        notifyDataSetChanged();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                Object a = oldList.get(oldPos);
+                Object b = nextList.get(newPos);
+                if (a instanceof String && b instanceof String) {
+                    return a.equals(b);
+                }
+                if (a instanceof AuthApiModels.RecipeItemData && b instanceof AuthApiModels.RecipeItemData) {
+                    return ((AuthApiModels.RecipeItemData) a).recipeId == ((AuthApiModels.RecipeItemData) b).recipeId;
+                }
+                return false;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                Object a = oldList.get(oldPos);
+                Object b = nextList.get(newPos);
+                if (a instanceof String && b instanceof String) return a.equals(b);
+                if (a instanceof AuthApiModels.RecipeItemData && b instanceof AuthApiModels.RecipeItemData) {
+                    AuthApiModels.RecipeItemData ra = (AuthApiModels.RecipeItemData) a;
+                    AuthApiModels.RecipeItemData rb = (AuthApiModels.RecipeItemData) b;
+                    return ra.ingredientCount == rb.ingredientCount
+                            && Objects.equals(ra.title, rb.title)
+                            && Objects.equals(ra.description, rb.description)
+                            && Objects.equals(ra.imageUrl, rb.imageUrl)
+                            && Objects.equals(ra.totalCalories, rb.totalCalories)
+                            && Objects.equals(ra.calorieSource, rb.calorieSource)
+                            && Objects.equals(ra.updatedAt, rb.updatedAt);
+                }
+                return false;
+            }
+        });
+        flatList.clear();
+        flatList.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     public int getCategoryPosition(int categoryId) {

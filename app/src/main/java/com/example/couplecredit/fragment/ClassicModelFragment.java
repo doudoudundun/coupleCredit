@@ -157,7 +157,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
 
         viewModel.getDisplayVersion().observe(getViewLifecycleOwner(), v2 -> {
             if (billAdapter != null) {
-                billAdapter.notifyDataSetChanged();
+                billAdapter.submitItems(displayItems);
             }
             updateBillCount();
             updateEmptyState();

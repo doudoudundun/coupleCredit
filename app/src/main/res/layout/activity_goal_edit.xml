@@ -1,93 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/goal_edit_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp"
-    android:background="@color/bg_page">
+    android:background="@color/bg_page"
+    android:orientation="vertical">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="共同目标"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_body"
-        android:gravity="center"
-        android:layout_marginBottom="32dp" />
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="目标名"
-        android:textSize="14sp"
-        android:textColor="@color/text_muted"
-        android:layout_marginBottom="8dp" />
+        <ImageButton
+            android:id="@+id/btn_goal_edit_back"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_top_back_circle"
+            android:contentDescription="返回"
+            android:padding="8dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/text_title" />
 
-    <EditText
-        android:id="@+id/et_goal_title"
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="共同目标"
+            android:textColor="@color/text_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="38dp"
+            android:layout_height="38dp" />
+    </LinearLayout>
+
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:hint="比如：北海道旅行基金"
-        android:textSize="16sp"
-        android:textColor="@color/text_body"
-        android:background="@color/white"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="目标金额（元）"
-        android:textSize="14sp"
-        android:textColor="@color/text_muted"
-        android:layout_marginBottom="8dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-    <EditText
-        android:id="@+id/et_goal_amount"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:hint="0.00"
-        android:inputType="numberDecimal"
-        android:textSize="16sp"
-        android:textColor="@color/text_body"
-        android:background="@color/white"
-        android:padding="12dp"
-        android:layout_marginBottom="20dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/report_redesign_card"
+                android:orientation="vertical"
+                android:padding="18dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="目标日期（可选）"
-        android:textSize="14sp"
-        android:textColor="@color/text_muted"
-        android:layout_marginBottom="8dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="目标名"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-    <Button
-        android:id="@+id/btn_pick_target_date"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:text="选择日期"
-        android:textSize="15sp"
-        android:textColor="@color/text_body"
-        android:background="@color/border_light"
-        android:layout_marginBottom="32dp" />
+                <EditText
+                    android:id="@+id/et_goal_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_fin_input"
+                    android:hint="比如：北海道旅行基金"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="15sp" />
 
-    <Button
-        android:id="@+id/btn_save_goal"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="保存目标"
-        android:textSize="16sp"
-        android:textColor="@color/white"
-        android:background="@color/nav_selected" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="目标金额（元）"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="创建后可生成邀请，对方接受即建立共同空间"
-        android:textSize="12sp"
-        android:textColor="@color/text_disabled"
-        android:gravity="center"
-        android:layout_marginTop="24dp" />
+                <EditText
+                    android:id="@+id/et_goal_amount"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_fin_input"
+                    android:hint="0.00"
+                    android:inputType="numberDecimal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="目标日期（可选）"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_pick_target_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="22dp"
+                    android:background="@drawable/bg_diary_outline_button"
+                    android:text="选择日期"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_title"
+                    android:textSize="14sp" />
+
+                <com.example.couplecredit.widget.liquid.LiquidButton
+                    android:id="@+id/btn_save_goal"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/lg_height_prominent"
+                    android:text="保存目标"
+                    android:textColor="@android:color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="创建后可生成邀请，对方接受即建立共同空间"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
 </LinearLayout>
