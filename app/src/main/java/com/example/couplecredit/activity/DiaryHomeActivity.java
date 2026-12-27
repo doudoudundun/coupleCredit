@@ -1,6 +1,7 @@
 package com.example.couplecredit.activity;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,10 +17,11 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.api.ApiError;
 import com.example.couplecredit.api.DiaryApiClient;
 import com.example.couplecredit.api.DiaryModels;
-import com.example.couplecredit.diary.DiaryImageLoader;
 import com.example.couplecredit.diary.DiaryQueryGate;
+import com.example.couplecredit.diary.DiaryUiHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,8 +30,11 @@ import java.util.List;
 public class DiaryHomeActivity extends AppCompatActivity {
     private SwipeRefreshLayout swipeRefresh;
     private TextView tvMonth;
+    private TextView tvMonthSummary;
     private TextView tvState;
     private TextView btnLoadMore;
+    private TextView btnAll;
+    private TextView btnMine;
     private LinearLayout timelineContainer;
     private DiaryModels.DiaryContext diaryContext;
     private final List<DiaryModels.Post> posts = new ArrayList<>();
@@ -48,23 +53,46 @@ public class DiaryHomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_diary_home);
         SystemBarUtils.apply(this, findViewById(R.id.diary_root), true);
         swipeRefresh = findViewById(R.id.swipe_refresh);
+        swipeRefresh.setColorSchemeColors(getColor(R.color.brand_green));
         tvMonth = findViewById(R.id.tv_month);
+        tvMonthSummary = findViewById(R.id.tv_month_summary);
         tvState = findViewById(R.id.tv_state);
         btnLoadMore = findViewById(R.id.btn_load_more);
+        btnAll = findViewById(R.id.btn_all);
+        btnMine = findViewById(R.id.btn_mine);
         timelineContainer = findViewById(R.id.timeline_container);
+
         Calendar now = Calendar.getInstance();
         year = now.get(Calendar.YEAR);
         month = now.get(Calendar.MONTH) + 1;
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_album).setOnClickListener(v ->
+
+        View btnBack = findViewById(R.id.btn_back);
+        View btnAlbum = findViewById(R.id.btn_album);
+        View btnWrite = findViewById(R.id.btn_write_diary);
+        View btnPrevMonth = findViewById(R.id.btn_prev_month);
+        View btnNextMonth = findViewById(R.id.btn_next_month);
+
+        btnBack.setOnClickListener(v -> finish());
+        btnAlbum.setOnClickListener(v ->
                 startActivity(new Intent(this, DiaryAlbumActivity.class)));
-        findViewById(R.id.btn_write_diary).setOnClickListener(v -> openEditor());
-        findViewById(R.id.btn_prev_month).setOnClickListener(v -> shiftMonth(-1));
-        findViewById(R.id.btn_next_month).setOnClickListener(v -> shiftMonth(1));
-        findViewById(R.id.btn_all).setOnClickListener(v -> setScope("all"));
-        findViewById(R.id.btn_mine).setOnClickListener(v -> setScope("mine"));
+        btnWrite.setOnClickListener(v -> openEditor());
+        btnPrevMonth.setOnClickListener(v -> shiftMonth(-1));
+        btnNextMonth.setOnClickListener(v -> shiftMonth(1));
+        btnAll.setOnClickListener(v -> setScope("all"));
+        btnMine.setOnClickListener(v -> setScope("mine"));
         btnLoadMore.setOnClickListener(v -> loadPage(false));
-        swipeRefresh.setOnRefreshListener(() -> loadContextAndRefresh());
+        swipeRefresh.setOnRefreshListener(this::loadContextAndRefresh);
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAlbum, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnWrite, 999f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnPrevMonth, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnNextMonth, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAll, 11f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnMine, 11f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnLoadMore, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+
+        updateScopeVisuals();
         updateMonth();
         loadContextAndRefresh();
     }
@@ -87,13 +115,20 @@ public class DiaryHomeActivity extends AppCompatActivity {
     private void setScope(String scope) {
         if (authorScope.equals(scope)) return;
         authorScope = scope;
-        findViewById(R.id.btn_all).setSelected("all".equals(scope));
-        findViewById(R.id.btn_mine).setSelected("mine".equals(scope));
-        ((TextView) findViewById(R.id.btn_all)).setTextColor(getColor("all".equals(scope)
-                ? R.color.brand_green : R.color.text_muted));
-        ((TextView) findViewById(R.id.btn_mine)).setTextColor(getColor("mine".equals(scope)
-                ? R.color.brand_green : R.color.text_muted));
+        updateScopeVisuals();
         loadPage(true);
+    }
+
+    private void updateScopeVisuals() {
+        boolean isAll = "all".equals(authorScope);
+        btnAll.setSelected(isAll);
+        btnMine.setSelected(!isAll);
+        btnAll.setBackgroundResource(isAll ? R.drawable.bg_ceramic_segment_active : android.R.color.transparent);
+        btnMine.setBackgroundResource(!isAll ? R.drawable.bg_ceramic_segment_active : android.R.color.transparent);
+        btnAll.setTextColor(getColor(isAll ? R.color.brand_green_deep : R.color.text_muted));
+        btnMine.setTextColor(getColor(!isAll ? R.color.brand_green_deep : R.color.text_muted));
+        btnAll.setTypeface(Typeface.DEFAULT, isAll ? Typeface.BOLD : Typeface.NORMAL);
+        btnMine.setTypeface(Typeface.DEFAULT, !isAll ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     private void shiftMonth(int delta) {
@@ -110,7 +145,26 @@ public class DiaryHomeActivity extends AppCompatActivity {
     }
 
     private void updateMonth() {
-        tvMonth.setText(year + "年" + month + "月");
+        tvMonth.setText(year + " 年 " + month + " 月");
+    }
+
+    private void updateSummary() {
+        if (tvMonthSummary == null) return;
+        if (diaryContext == null) {
+            tvMonthSummary.setText("绑定伴侣后即可共同书写日常");
+            return;
+        }
+        if (posts.isEmpty()) {
+            tvMonthSummary.setText(year + " 年 " + month + " 月 · 等待记录第一篇");
+        } else {
+            int photoCount = 0;
+            for (DiaryModels.Post post : posts) {
+                photoCount += post.media.size();
+            }
+            String suffix = hasMore ? "+" : "";
+            tvMonthSummary.setText(year + " 年 " + month + " 月 · 已收录 " + posts.size() + suffix + " 篇"
+                    + (photoCount > 0 ? " · " + photoCount + " 张照片" : ""));
+        }
     }
 
     private String monthQuery() {
@@ -135,6 +189,7 @@ public class DiaryHomeActivity extends AppCompatActivity {
                 if (value == null) {
                     loading = false;
                     swipeRefresh.setRefreshing(false);
+                    updateSummary();
                     showState("绑定伴侣后，就可以在这里记录两个人的日常");
                     return;
                 }
@@ -207,39 +262,74 @@ public class DiaryHomeActivity extends AppCompatActivity {
 
     private void renderPosts() {
         timelineContainer.removeAllViews();
+        updateSummary();
         if (posts.isEmpty()) {
             showState("这个月还没有小记，写下第一篇吧");
-        } else {
-            tvState.setVisibility(View.GONE);
+            return;
         }
+        tvState.setVisibility(View.GONE);
         LayoutInflater inflater = LayoutInflater.from(this);
+        long currentUserId = UserInfoManager.getCurrentUserId(this);
+
         for (DiaryModels.Post post : posts) {
             View card = inflater.inflate(R.layout.item_diary_post, timelineContainer, false);
+            ImageView avatar = card.findViewById(R.id.iv_avatar);
             TextView author = card.findViewById(R.id.tv_author);
+            TextView meBadge = card.findViewById(R.id.tv_author_me_badge);
             TextView time = card.findViewById(R.id.tv_time);
             TextView mood = card.findViewById(R.id.tv_mood);
             TextView body = card.findViewById(R.id.tv_body);
             TextView lastComment = card.findViewById(R.id.tv_last_comment);
+            View footer = card.findViewById(R.id.post_meta_footer);
+            TextView reactionSummary = card.findViewById(R.id.tv_reaction_summary);
             TextView seen = card.findViewById(R.id.tv_seen);
             LinearLayout media = card.findViewById(R.id.media_container);
-            author.setText(post.author.nickname + (post.author.id == UserInfoManager.getCurrentUserId(this) ? " · 我" : ""));
+
+            boolean isMine = post.author.id == currentUserId;
+            avatar.setImageResource(DiaryUiHelper.avatarResForAuthor(post.author.id, currentUserId));
+            author.setText(post.author.nickname);
+            meBadge.setVisibility(isMine ? View.VISIBLE : View.GONE);
             time.setText(displayDate(post.occurredOn) + " · " + displayTime(post.createdAt));
+
             if (!post.moodCode.isEmpty() || !post.moodText.isEmpty()) {
                 mood.setVisibility(View.VISIBLE);
-                mood.setText(moodLabel(post));
+                mood.setText(DiaryUiHelper.formatMood(post.moodCode, post.moodText));
             }
             body.setText(post.body);
             if (body.getText().length() == 0) body.setVisibility(View.GONE);
+
+            DiaryUiHelper.renderPhotoGrid(this, media, post.media, false, 196, "小记图片");
+
             if (!post.lastCommentPreview.isEmpty() || post.lastCommentHasImage) {
                 lastComment.setVisibility(View.VISIBLE);
                 lastComment.setText(post.lastCommentNickname + "：" + post.lastCommentPreview
                         + (post.lastCommentHasImage ? " [图]" : ""));
             }
-            if (!post.partnerSeenAt.isEmpty()) {
-                seen.setVisibility(View.VISIBLE);
-                seen.setText("✓✓ 对方已看");
+
+            boolean hasReaction = !post.reactionMine.isEmpty() || !post.reactionPartner.isEmpty();
+            boolean hasSeen = !post.partnerSeenAt.isEmpty();
+            if (hasReaction || hasSeen) {
+                footer.setVisibility(View.VISIBLE);
+                if (hasReaction) {
+                    reactionSummary.setVisibility(View.VISIBLE);
+                    StringBuilder sb = new StringBuilder("贴纸 ");
+                    if (!post.reactionMine.isEmpty()) {
+                        sb.append("我 ").append(post.reactionMine);
+                    }
+                    if (!post.reactionPartner.isEmpty()) {
+                        if (!post.reactionMine.isEmpty()) sb.append(" · ");
+                        sb.append("对方 ").append(post.reactionPartner);
+                    }
+                    reactionSummary.setText(sb.toString());
+                }
+                if (hasSeen) {
+                    seen.setVisibility(View.VISIBLE);
+                    seen.setText("✓✓ 对方已看");
+                }
             }
-            renderMedia(media, post.media);
+
+            LiquidWaterRippleDrawable.attachTapRipple(card, 20f,
+                    isMine ? DiaryUiHelper.RIPPLE_EMERALD : DiaryUiHelper.RIPPLE_ROSE);
             card.setOnClickListener(v -> {
                 Intent intent = new Intent(this, DiaryDetailActivity.class);
                 intent.putExtra(DiaryDetailActivity.EXTRA_DIARY_ID, post.id);
@@ -248,29 +338,6 @@ public class DiaryHomeActivity extends AppCompatActivity {
             timelineContainer.addView(card);
         }
         btnLoadMore.setVisibility(hasMore ? View.VISIBLE : View.GONE);
-    }
-
-    private void renderMedia(LinearLayout container, List<DiaryModels.Media> mediaItems) {
-        container.removeAllViews();
-        if (mediaItems.isEmpty()) {
-            container.setVisibility(View.GONE);
-            return;
-        }
-        container.setVisibility(View.VISIBLE);
-        int index = 0;
-        for (DiaryModels.Media media : mediaItems) {
-            ImageView image = new ImageView(this);
-            image.setContentDescription("小记图片 " + (++index));
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundResource(R.drawable.bg_diary_card);
-            image.setClipToOutline(true);
-            int height = mediaItems.size() == 1 ? 180 : 108;
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(height));
-            params.bottomMargin = dp(6);
-            container.addView(image, params);
-            DiaryImageLoader.load(image, media.thumbnailUrl.isEmpty() ? media.url : media.thumbnailUrl);
-        }
     }
 
     private void showState(String message) {
@@ -287,22 +354,5 @@ public class DiaryHomeActivity extends AppCompatActivity {
 
     private String displayTime(String value) {
         return value != null && value.length() >= 16 ? value.substring(11, 16) : "";
-    }
-
-    private String moodLabel(DiaryModels.Post post) {
-        if (!post.moodText.isEmpty()) return post.moodText;
-        switch (post.moodCode) {
-            case "happy": return "开心";
-            case "calm": return "平静";
-            case "moved": return "感动";
-            case "tired": return "疲惫";
-            case "sad": return "低落";
-            case "complex": return "复杂";
-            default: return post.moodCode;
-        }
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

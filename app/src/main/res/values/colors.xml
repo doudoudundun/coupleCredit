@@ -24,21 +24,33 @@
     <color name="border_light">#F0F0F0</color>       <!-- 浅边框颜色 -->
     <color name="text_secondary">#757575</color>     <!-- 次要文本颜色：深灰色 -->
 
-    <!-- 统一文字色 token（4 档灰阶） -->
-    <color name="text_title">#1A1A1A</color>     <!-- 标题/重点 -->
-    <color name="text_body">#333333</color>      <!-- 正文 -->
-    <color name="text_muted">#666666</color>     <!-- 次要文本 -->
-    <color name="text_disabled">#999999</color>  <!-- 占位/禁用 -->
+    <!-- 统一文字色 token（4 档温润墨阶） -->
+    <color name="text_title">#161816</color>     <!-- 标题/重点 -->
+    <color name="text_body">#2E322F</color>      <!-- 正文 -->
+    <color name="text_muted">#6B726D</color>     <!-- 次要文本 -->
+    <color name="text_disabled">#9CA39E</color>  <!-- 占位/禁用 -->
 
-    <!-- 统一页面背景 -->
-    <color name="bg_page">#F5F5F5</color>
+    <!-- 统一页面背景（温润亚麻暖石灰，与纯白柔瓷卡片形成清晰利落的层次对比） -->
+    <color name="bg_page">#ECEAE4</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_sunken">#F2F1EC</color>
+    <color name="surface_track">#DFDDD6</color>
+    <color name="border_card">#DDDAD1</color>
+    <color name="divider_soft">#EAE7DF</color>
 
-    <!-- ===== 品牌层（蓝绿分工：绿=操作/导航，蓝=记账数据，橙=收入/金额，粉=情侣点缀） ===== -->
+    <!-- ===== 品牌与语义色（克制高级，保持品牌绿 #07C160） ===== -->
     <color name="brand_green">#07C160</color>        <!-- 操作按钮/导航选中/发送 -->
-    <color name="bill_blue">#1976D2</color>         <!-- 记账数据/记一笔流程 -->
-    <color name="income_orange">#F57C00</color>     <!-- 收入与金额高亮（统一 #FF9500 与 #F57C00） -->
-    <color name="couple_pink">#FF4081</color>       <!-- 点赞/情侣互动点缀 -->
-    <color name="expense_red">#E53935</color>       <!-- 支出/删除/错误（统一 8 种红） -->
+    <color name="brand_green_deep">#067A43</color>   <!-- 浅底绿字/徽章文字（高可读） -->
+    <color name="brand_green_soft">#E6F6EE</color>   <!-- 柔和薄荷底 -->
+    <color name="hero_emerald_start">#115B3F</color> <!-- 标志性深森绿 Hero 卡起色 -->
+    <color name="hero_emerald_mid">#0A412D</color>   <!-- 标志性深森绿 Hero 卡中色 -->
+    <color name="hero_emerald_end">#072E20</color>   <!-- 标志性深森绿 Hero 卡止色 -->
+    <color name="bill_blue">#2F6FED</color>          <!-- 财务/记账数据（克制钴蓝） -->
+    <color name="income_orange">#D97706</color>      <!-- 收入/琥珀金高亮 -->
+    <color name="couple_pink">#E05282</color>        <!-- 情侣/关系点缀（柔雾玫瑰粉） -->
+    <color name="expense_red">#C94A3F</color>        <!-- 支出/删除/错误（柔和陶土珊瑚红） -->
+    <color name="vault_indigo">#4F5FD5</color>       <!-- 保险箱靛蓝强调 -->
+    <color name="vault_indigo_deep">#3E4CB8</color>  <!-- 保险箱深靛蓝文字 -->
 
     <!-- ===== 模块层：彩色描边卡描边色（20dp 圆角白卡 + 模块色 1dp 描边） ===== -->
     <color name="module_blue">#D6E7FF</color>       <!-- 财务 -->

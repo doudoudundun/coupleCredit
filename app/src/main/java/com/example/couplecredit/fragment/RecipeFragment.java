@@ -652,11 +652,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
             });
         });
 
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            int w = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.85f);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        DialogHelper.showWide(dialog, requireContext());
     }
 
     private void enterCategoryEditMode() {
@@ -699,7 +695,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
                         }
                     });
         });
-        DialogHelper.showWide(dialog, requireContext());
+        DialogHelper.showWide(dialog, requireContext(), DialogHelper.RIPPLE_CORAL);
     }
 
     private void updateLoginUI() {
@@ -820,12 +816,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
 
 
     private void showDialogWide(AlertDialog dialog) {
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            int screenWidth = requireContext().getResources().getDisplayMetrics().widthPixels;
-            int width = (int) (screenWidth * 0.85);
-            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        DialogHelper.showWide(dialog, requireContext());
     }
 
     private void populateIngredients(LinearLayout llIngredients, List<AuthApiModels.IngredientData> ingredients, int dp) {
@@ -922,11 +913,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
                 }
             });
         });
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            int w = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.85f);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        DialogHelper.showWide(dialog, requireContext(), DialogHelper.RIPPLE_CORAL);
     }
 
 
@@ -1150,11 +1137,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
             }
         });
 
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            int w = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.85);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        DialogHelper.showWide(dialog, requireContext());
     }
 
     private void addIngredientRow(LinearLayout llIngredients, @Nullable AuthApiModels.IngredientData existing) {
@@ -1218,7 +1201,7 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
             }
             String[] names = new String[inventoryItems.size()];
             for (int i = 0; i < inventoryItems.size(); i++) names[i] = inventoryItems.get(i).name;
-            new AlertDialog.Builder(requireContext())
+            AlertDialog invPicker = new AlertDialog.Builder(requireContext())
                     .setTitle("选择库存物资")
                     .setItems(names, (d, which) -> {
                         AuthApiModels.InventoryItemData item = inventoryItems.get(which);
@@ -1227,7 +1210,8 @@ public class RecipeFragment extends Fragment implements RecipeAdapter.RecipeActi
                         row.setTag(item.inventoryId);
                     })
                     .setNegativeButton("手动输入", null)
-                    .show();
+                    .create();
+            DialogHelper.showLiquid(invPicker);
             return true;
         });
 

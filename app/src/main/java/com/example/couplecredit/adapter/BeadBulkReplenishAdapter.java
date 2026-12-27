@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.couplecredit.R;
 import com.example.couplecredit.utils.BeadUtils;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -81,13 +82,18 @@ public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReple
         if (swatch == null) {
             swatch = new GradientDrawable();
             swatch.setShape(GradientDrawable.OVAL);
-            swatch.setStroke(1, Color.parseColor("#D1D5DB"));
+            float d = holder.itemView.getResources().getDisplayMetrics().density;
+            swatch.setStroke(Math.max(2, Math.round(d * 1.1f)), Color.parseColor("#D4D0C5"));
             holder.viewSwatch.setBackground(swatch);
         }
         swatch.setColor(BeadUtils.parseColorSafely(item.hexColor));
 
+        boolean isSelected = selectedCodes.contains(item.colorCode);
         holder.cb.setOnCheckedChangeListener(null);
-        holder.cb.setChecked(selectedCodes.contains(item.colorCode));
+        holder.cb.setChecked(isSelected);
+        holder.itemView.setBackgroundResource(isSelected
+                ? R.drawable.bg_bead_bulk_item_selected
+                : R.drawable.bg_bead_bulk_item);
 
         holder.cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked) {
@@ -95,6 +101,9 @@ public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReple
             } else {
                 selectedCodes.remove(item.colorCode);
             }
+            holder.itemView.setBackgroundResource(isChecked
+                    ? R.drawable.bg_bead_bulk_item_selected
+                    : R.drawable.bg_bead_bulk_item);
             if (onSelectionChanged != null) {
                 onSelectionChanged.run();
             }
@@ -120,6 +129,7 @@ public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReple
             cb = itemView.findViewById(R.id.cb_bulk_color);
             viewSwatch = itemView.findViewById(R.id.view_bulk_swatch);
             tvCode = itemView.findViewById(R.id.tv_bulk_color_code);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 12f, 0xFF07C160);
         }
     }
 }

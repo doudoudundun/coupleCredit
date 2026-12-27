@@ -135,6 +135,14 @@ function createPeriodRouter({ pool }) {
     try {
       const userId = parseRequiredInteger(req.userId);
       const startDate = resolveDateString(req.body.startDate);
+      let endDate = null;
+      if (Object.prototype.hasOwnProperty.call(req.body, "endDate")
+          && req.body.endDate !== null && req.body.endDate !== "") {
+        endDate = resolveDateString(req.body.endDate, true);
+        if (endDate < startDate) {
+          throw new ApiError(400, "INVALID_REQUEST", "结束日期不能早于开始日期");
+        }
+      }
       const note = normalizeNullableText(req.body.note);
 
       const relationship = await loadActiveRelationship(pool, userId);
@@ -147,8 +155,8 @@ function createPeriodRouter({ pool }) {
 
       const [result] = await pool.execute(
         `INSERT INTO period_records (user_id, relationship_id, start_date, end_date, note, created_at)
-         VALUES (?, ?, ?, NULL, ?, NOW())`,
-        [userId, relationshipId, startDate, note]
+         VALUES (?, ?, ?, ?, ?, NOW())`,
+        [userId, relationshipId, startDate, endDate, note]
       );
 
       invalidateOverviewForUser(cache, userId, relationship);

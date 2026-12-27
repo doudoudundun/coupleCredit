@@ -92,6 +92,15 @@ public final class FeatureRouter {
         return true;
     }
 
+    public static boolean isInPlaceMainRoute(String featureId) {
+        FeatureDef feature = FeatureRegistry.get(featureId);
+        if (feature == null || feature.getAvailability() != FeatureDef.Availability.READY) {
+            return false;
+        }
+        String routeId = feature.getRouteId();
+        return routeId != null && (routeId.startsWith("main.") || routeId.startsWith("head."));
+    }
+
     public static Set<String> registeredRouteIds() {
         return ROUTES.keySet();
     }

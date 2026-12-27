@@ -1,5 +1,6 @@
 package com.example.couplecredit.activity;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -9,14 +10,14 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.activity.OnBackPressedCallback;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.couplecredit.R;
@@ -27,8 +28,11 @@ import com.example.couplecredit.api.BudgetMath;
 import com.example.couplecredit.api.CategoryApiClient;
 import com.example.couplecredit.api.FinanceModels;
 import com.example.couplecredit.config.ApiConfigManager;
+import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 import com.google.gson.Gson;
 
 import java.util.ArrayList;
@@ -38,7 +42,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 预算页：月度总预算 + 分类预算，含已用/超支进度。
+ * 预算页：Silk & Ceramic 柔瓷暖白月度总预算 + 分类预算，含实时剩余/超支总览与进度条。
  *
  * <p>行为约定（与小程序 pages/budget 及服务端口径一致）：
  * <ul>
@@ -55,11 +59,20 @@ public class BudgetActivity extends AppCompatActivity {
     private static final String STATE_YEAR = "budget_year";
     private static final String STATE_MONTH = "budget_month";
     private static final String STATE_DRAFT = "budget_draft";
+    private static final int EMERALD_RIPPLE = Color.parseColor("#07C160");
 
     private SwipeRefreshLayout swipeRefresh;
     private TextView tvMonth;
+    private TextView tvScopePill;
     private TextView tvScope;
+    private TextView tvHeroLabel;
+    private TextView tvHeroStatusPill;
+    private TextView tvHeroAmount;
     private TextView tvTotalProgress;
+    private TextView tvKpiUsed;
+    private TextView tvKpiLimit;
+    private TextView tvKpiCategories;
+    private TextView tvCatCountPill;
     private TextView tvSaveHint;
     private TextView tvCategoryEmpty;
     private TextView tvManageCategories;
@@ -71,6 +84,8 @@ public class BudgetActivity extends AppCompatActivity {
 
     private int year;
     private int month;
+    private boolean bindingRender;
+    private boolean showingDirtyHint;
 
     /** 当前渲染的分类行（顺序即展示顺序） */
     private final List<RowBinding> rows = new ArrayList<>();
@@ -129,8 +144,16 @@ public class BudgetActivity extends AppCompatActivity {
     private void bindViews() {
         swipeRefresh = findViewById(R.id.swipe_refresh);
         tvMonth = findViewById(R.id.tv_month);
+        tvScopePill = findViewById(R.id.tv_scope_pill);
         tvScope = findViewById(R.id.tv_scope);
+        tvHeroLabel = findViewById(R.id.tv_hero_label);
+        tvHeroStatusPill = findViewById(R.id.tv_hero_status_pill);
+        tvHeroAmount = findViewById(R.id.tv_hero_amount);
         tvTotalProgress = findViewById(R.id.tv_total_progress);
+        tvKpiUsed = findViewById(R.id.tv_kpi_used);
+        tvKpiLimit = findViewById(R.id.tv_kpi_limit);
+        tvKpiCategories = findViewById(R.id.tv_kpi_categories);
+        tvCatCountPill = findViewById(R.id.tv_cat_count_pill);
         tvSaveHint = findViewById(R.id.tv_save_hint);
         tvCategoryEmpty = findViewById(R.id.tv_category_empty);
         tvManageCategories = findViewById(R.id.tv_manage_categories);
@@ -141,16 +164,33 @@ public class BudgetActivity extends AppCompatActivity {
         llCategoryRows = findViewById(R.id.ll_category_rows);
         btnSave = findViewById(R.id.btn_save);
 
-        findViewById(R.id.iv_back).setOnClickListener(v -> handleBack());
-        findViewById(R.id.iv_refresh).setOnClickListener(v -> refresh());
-        findViewById(R.id.btn_prev_month).setOnClickListener(v -> shiftMonth(-1));
-        findViewById(R.id.btn_next_month).setOnClickListener(v -> shiftMonth(1));
+        View ivBack = findViewById(R.id.iv_back);
+        View ivRefresh = findViewById(R.id.iv_refresh);
+        View btnPrev = findViewById(R.id.btn_prev_month);
+        View btnNext = findViewById(R.id.btn_next_month);
+
+        ivBack.setOnClickListener(v -> handleBack());
+        ivRefresh.setOnClickListener(v -> refresh());
+        btnPrev.setOnClickListener(v -> shiftMonth(-1));
+        btnNext.setOnClickListener(v -> shiftMonth(1));
         btnSave.setOnClickListener(v -> save());
         tvManageCategories.setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, CategoryManageActivity.class)));
+        swipeRefresh.setColorSchemeColors(EMERALD_RIPPLE);
         swipeRefresh.setOnRefreshListener(this::refresh);
 
-        etTotal.addTextChangedListener(new SimpleWatcher(() -> markDirty(true)));
+        LiquidWaterRippleDrawable.attachTapRipple(ivBack, 19f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(ivRefresh, 19f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(btnPrev, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(btnNext, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(tvManageCategories, 999f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 999f, Color.WHITE);
+
+        etTotal.addTextChangedListener(new SimpleWatcher(() -> {
+            if (bindingRender) return;
+            markDirty(true);
+            updateHeroOverview();
+        }));
     }
 
     private void shiftMonth(int delta) {
@@ -253,53 +293,121 @@ public class BudgetActivity extends AppCompatActivity {
     }
 
     private void render(FinanceModels.CategoryCollection collection, FinanceModels.CategoryPage page) {
-        displayedCollection = collection;
-        displayedPage = page;
+        bindingRender = true;
+        try {
+            displayedCollection = collection;
+            displayedPage = page;
+            FinanceModels.BudgetSnapshot data = snapshot != null
+                    ? snapshot : FinanceModels.BudgetSnapshot.empty(year, month);
+            boolean shared = data.isShared();
+            tvScopePill.setText(shared ? "共享预算" : "个人预算");
+            tvScopePill.setBackgroundResource(shared
+                    ? R.drawable.bg_diary_pill_emerald_soft : R.drawable.bg_fin_kpi_tile);
+            tvScopePill.setTextColor(getColor(shared ? R.color.brand_green_deep : R.color.text_body));
+            tvScope.setText(shared ? "与 TA 共享 · 按月常设" : "个人预算 · 按月常设");
+
+            FinanceModels.BudgetLine total = data.total;
+            // Loading is only entered without a draft; inputs remain disabled until rendering ends.
+            etTotal.setText(total != null ? BudgetMath.editText(total.amountFen()) : "");
+            etTotal.setTag(Boolean.TRUE);
+
+            llCategoryRows.removeAllViews();
+            rows.clear();
+            if (page == null) {
+                tvCategoryEmpty.setVisibility(View.VISIBLE);
+                tvCategoryEmpty.setText(collection == null
+                        ? "还没有可用的支出分类" : "分类加载失败，下拉可重试");
+                updateHeroOverview();
+                markDirty(false);
+                return;
+            }
+            LayoutInflater inflater = LayoutInflater.from(this);
+            for (FinanceModels.Category category : page.items) {
+                if (category.isArchived()) continue;
+                addRow(inflater, category.categoryId, category.name, category.icon, category.glyph(), false);
+            }
+            // 归档分类仍有预算时也要显示，否则用户会以为预算丢了
+            for (FinanceModels.BudgetLine line : budgetByCategory.values()) {
+                if (line.categoryId == null) continue;
+                if (findRow(line.categoryId) != null) continue;
+                String displayName = line.name != null ? line.name : "已归档分类";
+                String fallbackGlyph = line.icon != null ? line.icon.display("🏷") : "🏷";
+                addRow(inflater, line.categoryId, displayName, line.icon, fallbackGlyph, true);
+            }
+            tvCategoryEmpty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+            if (rows.isEmpty()) tvCategoryEmpty.setText("还没有可用的支出分类");
+            updateHeroOverview();
+            markDirty(false);
+        } finally {
+            bindingRender = false;
+        }
+    }
+
+    private void updateHeroOverview() {
         FinanceModels.BudgetSnapshot data = snapshot != null
                 ? snapshot : FinanceModels.BudgetSnapshot.empty(year, month);
-        tvScope.setText(data.isShared() ? "与 TA 共享的预算 · 按月常设" : "个人预算 · 按月常设");
+        FinanceModels.BudgetLine totalLine = data.total;
+        long usedFen = totalLine != null ? totalLine.usedFen : 0L;
 
-        FinanceModels.BudgetLine total = data.total;
-        // Loading is only entered without a draft; inputs remain disabled until rendering ends.
-        etTotal.setText(total != null ? BudgetMath.editText(total.amountFen()) : "");
-        etTotal.setTag(Boolean.TRUE);
-        if (total != null) {
-            long amountFen = total.amountFen();
-            boolean over = BudgetMath.isOver(total.usedFen, amountFen);
+        BudgetMath.Amount parsedTotal = BudgetMath.parse(etTotal.getText().toString());
+        boolean hasTotal = parsedTotal.isOk();
+        long limitFen = hasTotal ? parsedTotal.fen : 0L;
+
+        // Category budget summary across visible rows
+        int configuredCount = 0;
+        int activeRowCount = 0;
+        long categoryAllocatedFen = 0L;
+        for (RowBinding row : rows) {
+            if (!row.archived) activeRowCount++;
+            BudgetMath.Amount rowAmount = BudgetMath.parse(row.input.getText().toString());
+            if (rowAmount.isOk()) {
+                configuredCount++;
+                categoryAllocatedFen += rowAmount.fen;
+            }
+        }
+        tvCatCountPill.setText("已设 " + configuredCount + "/" + Math.max(activeRowCount, configuredCount));
+        tvKpiUsed.setText("¥" + BudgetMath.display(usedFen));
+        tvKpiLimit.setText(hasTotal ? "¥" + BudgetMath.display(limitFen) : "未设置");
+        tvKpiCategories.setText(configuredCount > 0
+                ? "¥" + BudgetMath.display(categoryAllocatedFen) : "0 项");
+
+        if (hasTotal) {
+            boolean over = BudgetMath.isOver(usedFen, limitFen);
+            int pct = BudgetMath.percent(usedFen, limitFen);
+            boolean warn = !over && pct >= 80;
+            if (over) {
+                tvHeroLabel.setText("本月已超支");
+                tvHeroAmount.setText("¥" + BudgetMath.display(BudgetMath.overFen(usedFen, limitFen)));
+                tvHeroAmount.setTextColor(getColor(R.color.expense_red));
+                tvHeroStatusPill.setText("已超支 · " + pct + "%");
+                tvHeroStatusPill.setBackgroundResource(R.drawable.bg_diary_pill_coral_soft);
+                tvHeroStatusPill.setTextColor(getColor(R.color.expense_red));
+            } else {
+                tvHeroLabel.setText("本月剩余可用");
+                tvHeroAmount.setText("¥" + BudgetMath.display(BudgetMath.remainingFen(usedFen, limitFen)));
+                tvHeroAmount.setTextColor(getColor(R.color.text_title));
+                tvHeroStatusPill.setText((warn ? "接近上限 · " : "进度 ") + pct + "%");
+                tvHeroStatusPill.setBackgroundResource(warn
+                        ? R.drawable.bg_fin_pill_warn : R.drawable.bg_diary_pill_emerald_soft);
+                tvHeroStatusPill.setTextColor(warn
+                        ? Color.parseColor("#B26A00") : getColor(R.color.brand_green_deep));
+            }
             tvTotalProgress.setVisibility(View.VISIBLE);
             tvTotalProgress.setTextColor(getColor(over ? R.color.expense_red : R.color.text_muted));
-            tvTotalProgress.setText(buildProgressText(total.usedFen, amountFen));
-            applyProgress(flTotalTrack, vTotalFill, total.usedFen, amountFen);
+            tvTotalProgress.setText(buildProgressText(usedFen, limitFen));
+            applyProgress(flTotalTrack, vTotalFill, usedFen, limitFen);
         } else {
-            tvTotalProgress.setVisibility(View.GONE);
+            tvHeroLabel.setText("月度总预算");
+            tvHeroAmount.setText("暂未设置");
+            tvHeroAmount.setTextColor(getColor(R.color.text_title));
+            tvHeroStatusPill.setText("未设置");
+            tvHeroStatusPill.setBackgroundResource(R.drawable.bg_fin_kpi_tile);
+            tvHeroStatusPill.setTextColor(getColor(R.color.text_muted));
+            tvTotalProgress.setVisibility(View.VISIBLE);
+            tvTotalProgress.setTextColor(getColor(R.color.text_muted));
+            tvTotalProgress.setText("在下方输入月度总预算，即可实时追踪本月支出进度");
             flTotalTrack.setVisibility(View.GONE);
         }
-
-        llCategoryRows.removeAllViews();
-        rows.clear();
-        if (page == null) {
-            tvCategoryEmpty.setVisibility(View.VISIBLE);
-            tvCategoryEmpty.setText(collection == null
-                    ? "还没有可用的支出分类" : "分类加载失败，下拉可重试");
-            markDirty(false);
-            return;
-        }
-        LayoutInflater inflater = LayoutInflater.from(this);
-        for (FinanceModels.Category category : page.items) {
-            if (category.isArchived()) continue;
-            addRow(inflater, category.categoryId, category.name, category.glyph(), false);
-        }
-        // 归档分类仍有预算时也要显示，否则用户会以为预算丢了
-        for (FinanceModels.BudgetLine line : budgetByCategory.values()) {
-            if (line.categoryId == null) continue;
-            if (findRow(line.categoryId) != null) continue;
-            addRow(inflater, line.categoryId,
-                    line.name != null ? line.name : "已归档分类",
-                    line.icon != null ? line.icon.display("🏷") : "🏷", true);
-        }
-        tvCategoryEmpty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        if (rows.isEmpty()) tvCategoryEmpty.setText("还没有可用的支出分类");
-        markDirty(false);
     }
 
     private RowBinding findRow(String categoryId) {
@@ -309,9 +417,11 @@ public class BudgetActivity extends AppCompatActivity {
         return null;
     }
 
-    private void addRow(LayoutInflater inflater, String categoryId, String name, String glyph,
-                        boolean archived) {
+    private void addRow(LayoutInflater inflater, String categoryId, String name,
+                        FinanceModels.Icon icon, String glyph, boolean archived) {
         View item = inflater.inflate(R.layout.item_budget_category, llCategoryRows, false);
+        View divider = item.findViewById(R.id.v_row_divider);
+        ImageView ivIcon = item.findViewById(R.id.iv_category_icon);
         TextView tvGlyph = item.findViewById(R.id.tv_glyph);
         TextView tvName = item.findViewById(R.id.tv_name);
         EditText input = item.findViewById(R.id.et_amount);
@@ -320,9 +430,24 @@ public class BudgetActivity extends AppCompatActivity {
         FrameLayout track = item.findViewById(R.id.fl_track);
         View fill = item.findViewById(R.id.v_fill);
 
-        tvGlyph.setText(glyph);
+        divider.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+
+        int iconRes = CategoryIconMapper.resolveIconDrawable(name, icon);
+        if (iconRes != 0) {
+            ivIcon.setImageResource(iconRes);
+            ivIcon.setVisibility(View.VISIBLE);
+            tvGlyph.setVisibility(View.GONE);
+        } else {
+            tvGlyph.setText(glyph);
+            tvGlyph.setVisibility(View.VISIBLE);
+            ivIcon.setVisibility(View.GONE);
+        }
+
         tvName.setText(archived ? name + "（已归档）" : name);
-        if (archived) tvName.setTextColor(getColor(R.color.text_disabled));
+        if (archived) {
+            tvName.setTextColor(getColor(R.color.text_disabled));
+            item.setAlpha(0.76f);
+        }
 
         FinanceModels.BudgetLine line = budgetByCategory.get(categoryId);
         if (line != null && line.amount > 0) {
@@ -330,17 +455,28 @@ public class BudgetActivity extends AppCompatActivity {
             long amountFen = line.amountFen();
             boolean over = BudgetMath.isOver(line.usedFen, amountFen);
             usedText.setVisibility(View.VISIBLE);
-            usedText.setTextColor(getColor(over ? R.color.expense_red : R.color.text_disabled));
+            usedText.setTextColor(getColor(over ? R.color.expense_red : R.color.text_muted));
             usedText.setText(buildProgressText(line.usedFen, amountFen));
             applyProgress(track, fill, line.usedFen, amountFen);
+        } else if (archived) {
+            usedText.setText("已归档 · 请先恢复分类再修改");
+            usedText.setTextColor(getColor(R.color.text_disabled));
+        } else {
+            usedText.setText("未设预算");
+            usedText.setTextColor(getColor(R.color.text_disabled));
         }
+
         if (archived) {
             // 归档分类只读：改金额需要先恢复分类，避免把预算写到不可写分类上
             input.setEnabled(false);
             input.setTextColor(getColor(R.color.text_disabled));
         } else {
             final String id = categoryId;
-            input.addTextChangedListener(new SimpleWatcher(() -> markDirty(true)));
+            input.addTextChangedListener(new SimpleWatcher(() -> {
+                if (bindingRender) return;
+                markDirty(true);
+                updateHeroOverview();
+            }));
             input.setOnFocusChangeListener((v, hasFocus) -> {
                 if (!hasFocus) updateRowProgress(id);
             });
@@ -353,19 +489,21 @@ public class BudgetActivity extends AppCompatActivity {
     /** 输入金额变化后即时刷新该行进度（不请求服务端，只按已有 used 重算） */
     private void updateRowProgress(String categoryId) {
         RowBinding row = findRow(categoryId);
+        if (row == null) return;
         FinanceModels.BudgetLine line = budgetByCategory.get(categoryId);
-        if (row == null || line == null) return;
         BudgetMath.Amount amount = BudgetMath.parse(row.input.getText().toString());
         if (!amount.isOk()) {
-            row.used.setVisibility(View.GONE);
+            row.used.setText("未设预算");
+            row.used.setTextColor(getColor(R.color.text_disabled));
             row.track.setVisibility(View.GONE);
             return;
         }
-        boolean over = BudgetMath.isOver(line.usedFen, amount.fen);
+        long usedFen = line != null ? line.usedFen : 0L;
+        boolean over = BudgetMath.isOver(usedFen, amount.fen);
         row.used.setVisibility(View.VISIBLE);
-        row.used.setTextColor(getColor(over ? R.color.expense_red : R.color.text_disabled));
-        row.used.setText(buildProgressText(line.usedFen, amount.fen));
-        applyProgress(row.track, row.fill, line.usedFen, amount.fen);
+        row.used.setTextColor(getColor(over ? R.color.expense_red : R.color.text_muted));
+        row.used.setText(buildProgressText(usedFen, amount.fen));
+        applyProgress(row.track, row.fill, usedFen, amount.fen);
     }
 
     private String buildProgressText(long usedFen, long amountFen) {
@@ -385,8 +523,10 @@ public class BudgetActivity extends AppCompatActivity {
     private void applyProgress(FrameLayout track, View fill, long usedFen, long amountFen) {
         final int percent = BudgetMath.barPercent(usedFen, amountFen);
         final boolean over = BudgetMath.isOver(usedFen, amountFen);
+        final boolean warn = !over && BudgetMath.percent(usedFen, amountFen) >= 80;
         track.setVisibility(View.VISIBLE);
-        fill.setBackgroundResource(over ? R.drawable.bg_fin_fill_over : R.drawable.bg_fin_fill);
+        fill.setBackgroundResource(over ? R.drawable.bg_fin_fill_over
+                : (warn ? R.drawable.bg_fin_fill_warn : R.drawable.bg_fin_fill));
         track.post(() -> applyFillWidth(track, fill, percent));
     }
 
@@ -431,7 +571,7 @@ public class BudgetActivity extends AppCompatActivity {
                         budgetByCategory.putAll(saved.byCategoryId());
                         // 以服务端权威结果重新回填（清空自己的设置可能露出伴侣的有效预算）
                         reloadCategoriesForRender();
-                        showSaveHint("预算已保存，已按最新结果刷新");
+                        showSaveHint("预算已保存，已按最新结果刷新", false);
                         BillCategoryCatalog.invalidate();
                     }
 
@@ -481,20 +621,28 @@ public class BudgetActivity extends AppCompatActivity {
                 });
     }
 
-    private void showSaveHint(String text) {
+    private void showSaveHint(String text, boolean sticky) {
+        showingDirtyHint = sticky;
         tvSaveHint.setText(text);
+        tvSaveHint.setTextColor(sticky ? Color.parseColor("#B26A00") : getColor(R.color.brand_green_deep));
         tvSaveHint.setVisibility(View.VISIBLE);
         tvSaveHint.removeCallbacks(hideHint);
-        tvSaveHint.postDelayed(hideHint, 2600);
+        if (!sticky) {
+            tvSaveHint.postDelayed(hideHint, 2800);
+        }
     }
 
-    private final Runnable hideHint = () -> tvSaveHint.setVisibility(View.GONE);
+    private final Runnable hideHint = () -> {
+        showingDirtyHint = false;
+        tvSaveHint.setVisibility(View.GONE);
+    };
 
     private void updateInteractionState() {
         boolean enabled = !editGuard.isBusy();
         etTotal.setEnabled(enabled);
         for (RowBinding row : rows) row.input.setEnabled(enabled && !row.archived);
         btnSave.setEnabled(enabled);
+        btnSave.setAlpha(enabled ? 1f : 0.6f);
         findViewById(R.id.iv_refresh).setEnabled(enabled);
         findViewById(R.id.btn_prev_month).setEnabled(enabled);
         findViewById(R.id.btn_next_month).setEnabled(enabled);
@@ -510,7 +658,13 @@ public class BudgetActivity extends AppCompatActivity {
 
     private void markDirty(boolean value) {
         editGuard.markDirty(value);
-        if (value) tvSaveHint.setVisibility(View.GONE);
+        if (value) {
+            showSaveHint("有未保存的预算修改，完成后请点击下方保存", true);
+        } else if (showingDirtyHint) {
+            showingDirtyHint = false;
+            tvSaveHint.removeCallbacks(hideHint);
+            tvSaveHint.setVisibility(View.GONE);
+        }
     }
 
     private void handleBack() {
@@ -522,12 +676,14 @@ public class BudgetActivity extends AppCompatActivity {
             finish();
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("放弃未保存的预算？")
                 .setMessage("离开后本次修改不会生效。")
                 .setNegativeButton("继续编辑", null)
-                .setPositiveButton("放弃离开", (dialog, which) -> finish())
-                .show();
+                .setPositiveButton("放弃离开", (d, which) -> finish())
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
     }
 
     @Override
@@ -584,14 +740,20 @@ public class BudgetActivity extends AppCompatActivity {
             FinanceModels.CategoryPage page = gson.fromJson(draft.getString("categories"),
                     FinanceModels.CategoryPage.class);
             render(collection, page);
-            etTotal.setText(draft.getString("total", ""));
-            Bundle amounts = draft.getBundle("amounts");
-            if (amounts != null) for (RowBinding row : rows) {
-                if (!row.archived && amounts.containsKey(row.categoryId)) {
-                    row.input.setText(amounts.getString(row.categoryId));
-                    updateRowProgress(row.categoryId);
+            bindingRender = true;
+            try {
+                etTotal.setText(draft.getString("total", ""));
+                Bundle amounts = draft.getBundle("amounts");
+                if (amounts != null) for (RowBinding row : rows) {
+                    if (!row.archived && amounts.containsKey(row.categoryId)) {
+                        row.input.setText(amounts.getString(row.categoryId));
+                        updateRowProgress(row.categoryId);
+                    }
                 }
+            } finally {
+                bindingRender = false;
             }
+            updateHeroOverview();
             markDirty(true);
             return true;
         } catch (RuntimeException error) {

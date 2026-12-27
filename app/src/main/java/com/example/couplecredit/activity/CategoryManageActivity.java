@@ -1,14 +1,17 @@
 package com.example.couplecredit.activity;
 
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,36 +24,43 @@ import com.example.couplecredit.api.ApiError;
 import com.example.couplecredit.api.BillCategoryCatalog;
 import com.example.couplecredit.api.CategoryApiClient;
 import com.example.couplecredit.api.FinanceModels;
+import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * 分类管理：账单分类集合的查看与编辑（新增 / 改名 / 归档 / 恢复 / 排序）。
- *
- * <p>为什么不是重写记账表单的宫格：本页只负责「分类身份」这一层。记账表单保留原有固定宫格，
- * 保存时按名称映射到这里的分类 ID（见 BillCategoryCatalog），于是新账单进入分类预算统计，
- * 而历史字符串分类账单保持未映射、等待用户逐笔显式归入。
+ * 分类管理：Silk & Ceramic 柔瓷暖白分类集合管理（账单分类 & 物资分类：新增 / 改名 / 归档迁移 / 恢复 / 排序）。
  *
  * <p>写入全部带 {@code clientMutationId} 与 {@code expectedVersion}：一次用户意图一个 ID，
  * 冲突按 {@link ApiError#hasCode} 分支处理，不回退成比较中文文案。
  */
 public class CategoryManageActivity extends AppCompatActivity {
 
+    private static final String STATE_DOMAIN = "cm_domain";
     private static final String STATE_DIRECTION = "cm_direction";
     private static final String STATE_SCOPE = "cm_scope";
     private static final String STATE_STATUS = "cm_status";
 
-    /** 归档时用来提示「会影响哪些表单」的说明；服务端返回的计数会拼在后面 */
     private static final int MAX_NAME_LENGTH = 20;
+    private static final int EMERALD_RIPPLE = Color.parseColor("#07C160");
+    private static final String[] QUICK_EMOJIS = {
+            "🍜", "☕", "🛒", "🚗", "🏠", "🎬", "💊", "✈️", "🎁", "🐾", "📦", "🧴"
+    };
 
     private SwipeRefreshLayout swipeRefresh;
+    private LinearLayout llDirection;
     private LinearLayout llRows;
     private TextView tvEmpty;
     private TextView tvScopeHint;
+    private TextView tvCategoryCount;
     private TextView tvReadonlyBanner;
+    private TextView tabDomainBills;
+    private TextView tabDomainInventory;
     private TextView chipExpense;
     private TextView chipIncome;
     private TextView chipPersonal;
@@ -60,6 +70,8 @@ public class CategoryManageActivity extends AppCompatActivity {
     private Button btnAdd;
 
     private List<FinanceModels.CategoryCollection> collections = Collections.emptyList();
+    private List<FinanceModels.Category> activeCategoriesCache = Collections.emptyList();
+    private String domain = CategoryApiClient.DOMAIN_BILLS;
     private String direction = FinanceModels.DIRECTION_EXPENSE;
     private String scope = FinanceModels.SCOPE_COUPLE;
     private String status = FinanceModels.STATUS_ACTIVE;
@@ -76,12 +88,14 @@ public class CategoryManageActivity extends AppCompatActivity {
         SystemBarUtils.apply(this, findViewById(R.id.category_root), true);
 
         if (savedInstanceState != null) {
+            domain = savedInstanceState.getString(STATE_DOMAIN, domain);
             direction = savedInstanceState.getString(STATE_DIRECTION, direction);
             scope = savedInstanceState.getString(STATE_SCOPE, scope);
             status = savedInstanceState.getString(STATE_STATUS, status);
         }
 
         bindViews();
+        syncChips();
         loadCollections();
     }
 
@@ -94,10 +108,14 @@ public class CategoryManageActivity extends AppCompatActivity {
 
     private void bindViews() {
         swipeRefresh = findViewById(R.id.swipe_refresh);
+        llDirection = findViewById(R.id.ll_direction);
         llRows = findViewById(R.id.ll_category_rows);
         tvEmpty = findViewById(R.id.tv_empty);
         tvScopeHint = findViewById(R.id.tv_scope_hint);
+        tvCategoryCount = findViewById(R.id.tv_category_count);
         tvReadonlyBanner = findViewById(R.id.tv_readonly_banner);
+        tabDomainBills = findViewById(R.id.tab_domain_bills);
+        tabDomainInventory = findViewById(R.id.tab_domain_inventory);
         chipExpense = findViewById(R.id.chip_expense);
         chipIncome = findViewById(R.id.chip_income);
         chipPersonal = findViewById(R.id.chip_personal);
@@ -106,11 +124,16 @@ public class CategoryManageActivity extends AppCompatActivity {
         chipArchived = findViewById(R.id.chip_archived);
         btnAdd = findViewById(R.id.btn_add);
 
-        findViewById(R.id.iv_back).setOnClickListener(v -> finish());
-        findViewById(R.id.iv_refresh).setOnClickListener(v -> {
+        View ivBack = findViewById(R.id.iv_back);
+        View ivRefresh = findViewById(R.id.iv_refresh);
+
+        ivBack.setOnClickListener(v -> finish());
+        ivRefresh.setOnClickListener(v -> {
             BillCategoryCatalog.invalidate();
             loadCollections();
         });
+        tabDomainBills.setOnClickListener(v -> selectDomain(CategoryApiClient.DOMAIN_BILLS));
+        tabDomainInventory.setOnClickListener(v -> selectDomain(CategoryApiClient.DOMAIN_INVENTORY));
         chipExpense.setOnClickListener(v -> selectDirection(FinanceModels.DIRECTION_EXPENSE));
         chipIncome.setOnClickListener(v -> selectDirection(FinanceModels.DIRECTION_INCOME));
         chipPersonal.setOnClickListener(v -> selectScope(FinanceModels.SCOPE_PERSONAL));
@@ -118,20 +141,41 @@ public class CategoryManageActivity extends AppCompatActivity {
         chipActive.setOnClickListener(v -> selectStatus(FinanceModels.STATUS_ACTIVE));
         chipArchived.setOnClickListener(v -> selectStatus(FinanceModels.STATUS_ARCHIVED));
         btnAdd.setOnClickListener(v -> showNameDialog(null));
+        swipeRefresh.setColorSchemeColors(EMERALD_RIPPLE);
         swipeRefresh.setOnRefreshListener(this::loadCollections);
+
+        LiquidWaterRippleDrawable.attachTapRipple(ivBack, 19f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(ivRefresh, 19f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(tabDomainBills, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(tabDomainInventory, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipExpense, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipIncome, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipCouple, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipPersonal, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipActive, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(chipArchived, 11f, EMERALD_RIPPLE);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAdd, 999f, Color.WHITE);
+    }
+
+    private void selectDomain(String value) {
+        if (domain.equals(value)) return;
+        domain = value;
+        loading = false;
+        syncChips();
+        loadCollections();
     }
 
     private void selectDirection(String value) {
         if (direction.equals(value)) return;
         direction = value;
-        syncChips();
+        resolveCurrent();
         loadCategories();
     }
 
     private void selectScope(String value) {
         if (scope.equals(value)) return;
         scope = value;
-        syncChips();
+        resolveCurrent();
         loadCategories();
     }
 
@@ -146,10 +190,12 @@ public class CategoryManageActivity extends AppCompatActivity {
         if (loading) return;
         loading = true;
         swipeRefresh.setRefreshing(true);
-        CategoryApiClient.listCollections(this, CategoryApiClient.DOMAIN_BILLS,
+        final String requestedDomain = domain;
+        CategoryApiClient.listCollections(this, requestedDomain,
                 new CategoryApiClient.CollectionsCallback() {
                     @Override
                     public void onSuccess(List<FinanceModels.CategoryCollection> loaded) {
+                        if (!requestedDomain.equals(domain)) return;
                         collections = loaded == null ? Collections.emptyList() : loaded;
                         resolveCurrent();
                         loadCategories();
@@ -157,6 +203,7 @@ public class CategoryManageActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(ApiError error) {
+                        if (!requestedDomain.equals(domain)) return;
                         loading = false;
                         swipeRefresh.setRefreshing(false);
                         toast("分类集合加载失败：" + error.legacyMessage());
@@ -166,10 +213,11 @@ public class CategoryManageActivity extends AppCompatActivity {
 
     /** 在可用集合里挑出与当前筛选匹配的一条；没有共享集合时自动回落到个人 */
     private void resolveCurrent() {
+        boolean isInventory = CategoryApiClient.DOMAIN_INVENTORY.equals(domain);
         FinanceModels.CategoryCollection match = null;
         FinanceModels.CategoryCollection fallback = null;
         for (FinanceModels.CategoryCollection collection : collections) {
-            if (!direction.equals(collection.direction)) continue;
+            if (!isInventory && !direction.equals(collection.direction)) continue;
             if (scope.equals(collection.scope)) match = collection;
             if (fallback == null) fallback = collection;
         }
@@ -185,27 +233,36 @@ public class CategoryManageActivity extends AppCompatActivity {
         if (current == null) {
             loading = false;
             swipeRefresh.setRefreshing(false);
+            activeCategoriesCache = Collections.emptyList();
             renderRows(Collections.emptyList());
             tvEmpty.setText("当前没有可用的分类集合");
             tvEmpty.setVisibility(View.VISIBLE);
             return;
         }
-        CategoryApiClient.listCategories(this, current.collectionId, status,
+        final String collectionId = current.collectionId;
+        final String requestedStatus = status;
+        swipeRefresh.setRefreshing(true);
+        CategoryApiClient.listCategories(this, collectionId, requestedStatus,
                 new CategoryApiClient.CategoriesCallback() {
                     @Override
                     public void onSuccess(FinanceModels.CategoryPage page) {
+                        if (current == null || !collectionId.equals(current.collectionId)
+                                || !requestedStatus.equals(status)) return;
                         loading = false;
                         swipeRefresh.setRefreshing(false);
                         collectionVersion = page.collectionVersion;
                         canWrite = page.canWrite && current.writable();
+                        if (FinanceModels.STATUS_ACTIVE.equals(requestedStatus)) {
+                            activeCategoriesCache = page.items != null ? page.items : Collections.emptyList();
+                        }
                         renderRows(page.items);
-                        // 可写状态来自分类响应，必须在拿到它之后重算筛选条与按钮状态；
-                        // 只在 resolveCurrent 里算会停在初始的 canWrite=false，页面看起来永远只读。
+                        // 可写状态来自分类响应，必须在拿到它之后重算筛选条与按钮状态
                         syncChips();
                     }
 
                     @Override
                     public void onError(ApiError error) {
+                        if (current == null || !collectionId.equals(current.collectionId)) return;
                         loading = false;
                         swipeRefresh.setRefreshing(false);
                         renderRows(Collections.emptyList());
@@ -218,47 +275,76 @@ public class CategoryManageActivity extends AppCompatActivity {
     }
 
     private void syncChips() {
-        chipExpense.setSelected(FinanceModels.DIRECTION_EXPENSE.equals(direction));
-        chipIncome.setSelected(FinanceModels.DIRECTION_INCOME.equals(direction));
+        boolean isBills = CategoryApiClient.DOMAIN_BILLS.equals(domain);
+        styleSegment(tabDomainBills, isBills);
+        styleSegment(tabDomainInventory, !isBills);
+        llDirection.setVisibility(isBills ? View.VISIBLE : View.GONE);
+
+        styleSegment(chipExpense, FinanceModels.DIRECTION_EXPENSE.equals(direction));
+        styleSegment(chipIncome, FinanceModels.DIRECTION_INCOME.equals(direction));
+
         boolean hasCouple = false;
         boolean hasPersonal = false;
         for (FinanceModels.CategoryCollection collection : collections) {
-            if (!direction.equals(collection.direction)) continue;
+            if (isBills && !direction.equals(collection.direction)) continue;
             if (collection.isCouple()) hasCouple = true;
             if (FinanceModels.SCOPE_PERSONAL.equals(collection.scope)) hasPersonal = true;
         }
         chipCouple.setVisibility(hasCouple ? View.VISIBLE : View.GONE);
         chipPersonal.setVisibility(hasPersonal ? View.VISIBLE : View.GONE);
-        chipPersonal.setSelected(FinanceModels.SCOPE_PERSONAL.equals(scope));
-        chipCouple.setSelected(FinanceModels.SCOPE_COUPLE.equals(scope));
-        chipActive.setSelected(FinanceModels.STATUS_ACTIVE.equals(status));
-        chipArchived.setSelected(FinanceModels.STATUS_ARCHIVED.equals(status));
+        styleSegment(chipPersonal, FinanceModels.SCOPE_PERSONAL.equals(scope));
+        styleSegment(chipCouple, FinanceModels.SCOPE_COUPLE.equals(scope));
+
+        styleSegment(chipActive, FinanceModels.STATUS_ACTIVE.equals(status));
+        styleSegment(chipArchived, FinanceModels.STATUS_ARCHIVED.equals(status));
 
         String hint = "";
+        boolean sharedStyle = false;
         if (current != null) {
             if (current.isCouple()) {
-                hint = "与 TA 共享分类";
+                hint = isBills ? "与 TA 共享分类" : "与 TA 共享物资分类";
+                sharedStyle = true;
             } else if (current.status != null && !"active".equals(current.status)) {
                 hint = "集合已关闭";
             } else {
-                hint = "仅自己可见";
+                hint = isBills ? "仅自己可见" : "仅自己使用的物资分类";
             }
         } else if (!hasCouple) {
-            hint = "未绑定情侣，只有个人分类";
+            hint = "未绑定情侣 · 仅个人分类";
         }
         tvScopeHint.setText(hint);
+        tvScopeHint.setBackgroundResource(sharedStyle
+                ? R.drawable.bg_diary_pill_emerald_soft : R.drawable.bg_fin_kpi_tile);
+        tvScopeHint.setTextColor(getColor(sharedStyle ? R.color.brand_green_deep : R.color.text_body));
 
         boolean readonly = current == null || !canWrite;
         tvReadonlyBanner.setVisibility(readonly && current != null ? View.VISIBLE : View.GONE);
-        btnAdd.setEnabled(!readonly);
-        btnAdd.setAlpha(readonly ? 0.5f : 1f);
+        boolean canAdd = !readonly && FinanceModels.STATUS_ACTIVE.equals(status);
+        btnAdd.setVisibility(canAdd ? View.VISIBLE : View.GONE);
+        btnAdd.setEnabled(canAdd);
+    }
+
+    private void styleSegment(TextView tab, boolean selected) {
+        tab.setSelected(selected);
+        if (selected) {
+            tab.setBackgroundResource(R.drawable.bg_ceramic_segment_active);
+            tab.setTextColor(getColor(R.color.brand_green_deep));
+            tab.setTypeface(null, Typeface.BOLD);
+        } else {
+            tab.setBackground(null);
+            tab.setTextColor(getColor(R.color.text_muted));
+            tab.setTypeface(null, Typeface.NORMAL);
+        }
     }
 
     private void renderRows(List<FinanceModels.Category> categories) {
         llRows.removeAllViews();
+        int count = categories == null ? 0 : categories.size();
+        tvCategoryCount.setText("共 " + count + " 项");
+
         if (categories == null || categories.isEmpty()) {
             tvEmpty.setText(FinanceModels.STATUS_ARCHIVED.equals(status)
-                    ? "没有已归档的分类" : "还没有分类，点下方「新增分类」");
+                    ? "没有已归档的分类" : "还没有分类，点右下角「+ 新增分类」");
             tvEmpty.setVisibility(View.VISIBLE);
             return;
         }
@@ -267,6 +353,8 @@ public class CategoryManageActivity extends AppCompatActivity {
         for (int i = 0; i < categories.size(); i++) {
             FinanceModels.Category category = categories.get(i);
             View item = inflater.inflate(R.layout.item_category_row, llRows, false);
+            View divider = item.findViewById(R.id.v_row_divider);
+            ImageView ivIcon = item.findViewById(R.id.iv_category_icon);
             TextView glyph = item.findViewById(R.id.tv_glyph);
             TextView name = item.findViewById(R.id.tv_name);
             TextView meta = item.findViewById(R.id.tv_meta);
@@ -274,7 +362,19 @@ public class CategoryManageActivity extends AppCompatActivity {
             TextView moveDown = item.findViewById(R.id.btn_move_down);
             TextView more = item.findViewById(R.id.btn_more);
 
-            glyph.setText(category.glyph());
+            divider.setVisibility(i == 0 ? View.GONE : View.VISIBLE);
+
+            int iconRes = CategoryIconMapper.resolveIconDrawable(category.name, category.icon);
+            if (iconRes != 0) {
+                ivIcon.setImageResource(iconRes);
+                ivIcon.setVisibility(View.VISIBLE);
+                glyph.setVisibility(View.GONE);
+            } else {
+                glyph.setText(category.glyph());
+                glyph.setVisibility(View.VISIBLE);
+                ivIcon.setVisibility(View.GONE);
+            }
+
             name.setText(category.name);
             boolean archived = category.isArchived();
             if (archived) {
@@ -290,13 +390,17 @@ public class CategoryManageActivity extends AppCompatActivity {
                 boolean canMoveUp = i > 0 && !archived;
                 boolean canMoveDown = i < categories.size() - 1 && !archived;
                 moveUp.setEnabled(canMoveUp);
-                moveUp.setAlpha(canMoveUp ? 1f : 0.3f);
+                moveUp.setAlpha(canMoveUp ? 1f : 0.28f);
                 moveDown.setEnabled(canMoveDown);
-                moveDown.setAlpha(canMoveDown ? 1f : 0.3f);
+                moveDown.setAlpha(canMoveDown ? 1f : 0.28f);
                 final int index = i;
                 moveUp.setOnClickListener(v -> move(index, -1, categories));
                 moveDown.setOnClickListener(v -> move(index, 1, categories));
-                more.setOnClickListener(v -> showRowMenu(v, category, archived));
+                more.setOnClickListener(v -> showRowActionsDialog(category, archived));
+
+                LiquidWaterRippleDrawable.attachTapRipple(moveUp, 17f, EMERALD_RIPPLE);
+                LiquidWaterRippleDrawable.attachTapRipple(moveDown, 17f, EMERALD_RIPPLE);
+                LiquidWaterRippleDrawable.attachTapRipple(more, 17f, EMERALD_RIPPLE);
             }
             llRows.addView(item);
         }
@@ -325,55 +429,70 @@ public class CategoryManageActivity extends AppCompatActivity {
                 });
     }
 
-    private void showRowMenu(View anchor, FinanceModels.Category category, boolean archived) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        // 服务端不允许修改已归档分类（409 STATE_CONFLICT），菜单里就不提供，避免必然失败的操作
-        if (!archived) {
-            menu.getMenu().add(0, 1, 0, "改名");
-        }
-        menu.getMenu().add(0, 2, archived ? 0 : 1, archived ? "恢复" : "归档");
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
-                showNameDialog(category);
-            } else {
-                if (archived) confirmUnarchive(category);
-                else confirmArchive(category);
-                return true;
-            }
-            return true;
-        });
-        menu.show();
+    private void showRowActionsDialog(FinanceModels.Category category, boolean archived) {
+        // 服务端不允许修改已归档分类（409 STATE_CONFLICT），不提供改名选项
+        String[] options = archived
+                ? new String[]{"恢复分类"}
+                : new String[]{"改名与修改图标", "归档分类"};
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(category.name)
+                .setItems(options, (d, which) -> {
+                    if (archived) {
+                        confirmUnarchive(category);
+                    } else if (which == 0) {
+                        showNameDialog(category);
+                    } else {
+                        confirmArchive(category);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
     }
 
-    /** 新增（category == null）或改名 */
+    /** 新增（category == null）或改名与图标编辑 */
     private void showNameDialog(FinanceModels.Category category) {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int padding = dp(20);
-        container.setPadding(padding, dp(8), padding, 0);
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_category_editor, null, false);
+        EditText nameInput = content.findViewById(R.id.et_category_name);
+        EditText iconInput = content.findViewById(R.id.et_category_icon);
+        LinearLayout emojiRow = content.findViewById(R.id.ll_emoji_presets);
 
-        EditText nameInput = new EditText(this);
-        nameInput.setHint("分类名称，最多 " + MAX_NAME_LENGTH + " 个字");
-        nameInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_NAME_LENGTH)});
-        if (category != null) nameInput.setText(category.name);
-        container.addView(nameInput);
-
-        EditText iconInput = new EditText(this);
-        iconInput.setHint("图标（可选，填一个表情，如 🍜）");
-        iconInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        iconInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
-        if (category != null && category.icon != null) {
-            String emoji = category.icon.display("");
-            if (!emoji.isEmpty()) iconInput.setText(emoji);
+        if (category != null) {
+            nameInput.setText(category.name);
+            nameInput.setSelection(category.name != null ? category.name.length() : 0);
+            if (category.icon != null) {
+                String emoji = category.icon.display("");
+                if (!emoji.isEmpty()) iconInput.setText(emoji);
+            }
         }
-        container.addView(iconInput);
 
-        new AlertDialog.Builder(this)
+        // 1-tap quick emoji preset pills
+        int size = dp(36);
+        int gap = dp(7);
+        for (int i = 0; i < QUICK_EMOJIS.length; i++) {
+            final String emoji = QUICK_EMOJIS[i];
+            TextView pill = new TextView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+            if (i > 0) lp.setMarginStart(gap);
+            pill.setLayoutParams(lp);
+            pill.setBackgroundResource(R.drawable.bg_fin_action_btn);
+            pill.setGravity(Gravity.CENTER);
+            pill.setText(emoji);
+            pill.setTextSize(17f);
+            pill.setOnClickListener(v -> {
+                iconInput.setText(emoji);
+                iconInput.setSelection(emoji.length());
+            });
+            LiquidWaterRippleDrawable.attachTapRipple(pill, 18f, EMERALD_RIPPLE);
+            emojiRow.addView(pill);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(category == null ? "新增分类" : "修改分类")
-                .setView(container)
+                .setView(content)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("保存", (dialog, which) -> {
+                .setPositiveButton("保存", (d, which) -> {
                     String name = nameInput.getText().toString().trim();
                     String icon = iconInput.getText().toString().trim();
                     if (name.isEmpty()) {
@@ -386,7 +505,9 @@ public class CategoryManageActivity extends AppCompatActivity {
                         rename(category, name, icon);
                     }
                 })
-                .show();
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
     }
 
     private void create(String name, String icon) {
@@ -430,12 +551,42 @@ public class CategoryManageActivity extends AppCompatActivity {
     }
 
     private void confirmArchive(FinanceModels.Category category) {
-        new AlertDialog.Builder(this)
-                .setTitle("归档「" + category.name + "」？")
-                .setMessage("归档后不再出现在记账与预算表单，历史账单仍可读；随时可以恢复。")
+        List<FinanceModels.Category> targets = new ArrayList<>();
+        for (FinanceModels.Category item : activeCategoriesCache) {
+            if (!item.isArchived() && !item.categoryId.equals(category.categoryId)) {
+                targets.add(item);
+            }
+        }
+        if (targets.isEmpty()) {
+            AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setTitle("归档「" + category.name + "」？")
+                    .setMessage("归档后不再出现在记账与预算表单，历史账单仍可读；随时可以恢复。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("归档", (d, which) -> archive(category, null))
+                    .create();
+            dialog.show();
+            LiquidWindowStyler.applyLiquidDialogStyle(dialog, Color.parseColor("#C94A3F"));
+            return;
+        }
+
+        // Allow direct archive or choosing a migration target for recurring templates / inventory
+        String[] labels = new String[targets.size() + 1];
+        labels[0] = "直接归档（不迁移引用）";
+        for (int i = 0; i < targets.size(); i++) {
+            labels[i + 1] = "归档并迁移引用到「" + targets.get(i).name + "」";
+        }
+        final int[] selected = {0};
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("归档「" + category.name + "」")
+                .setSingleChoiceItems(labels, 0, (d, which) -> selected[0] = which)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("归档", (dialog, which) -> archive(category, null))
-                .show();
+                .setPositiveButton("确认归档", (d, which) -> {
+                    String moveToId = selected[0] == 0 ? null : targets.get(selected[0] - 1).categoryId;
+                    archive(category, moveToId);
+                })
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, Color.parseColor("#C94A3F"));
     }
 
     private void archive(FinanceModels.Category category, String moveToCategoryId) {
@@ -459,12 +610,14 @@ public class CategoryManageActivity extends AppCompatActivity {
     }
 
     private void confirmUnarchive(FinanceModels.Category category) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("恢复「" + category.name + "」？")
                 .setMessage("恢复后该分类会重新出现在记账与预算表单里。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("恢复", (dialog, which) -> unarchive(category, null))
-                .show();
+                .setPositiveButton("恢复", (d, which) -> unarchive(category, null))
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
     }
 
     private void unarchive(FinanceModels.Category category, String rename) {
@@ -493,19 +646,27 @@ public class CategoryManageActivity extends AppCompatActivity {
     }
 
     private void promptRename(FinanceModels.Category category, String message) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(20), dp(10), dp(20), dp(4));
+
         EditText input = new EditText(this);
+        input.setBackgroundResource(R.drawable.bg_period_input_field);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setHint("新的分类名称");
         input.setText(category.name);
+        input.setTextSize(15f);
+        input.setTextColor(getColor(R.color.text_title));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_NAME_LENGTH)});
-        int padding = dp(20);
-        input.setPadding(padding, dp(8), padding, 0);
-        new AlertDialog.Builder(this)
+        input.setPadding(dp(14), dp(11), dp(14), dp(11));
+        container.addView(input);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("恢复分类")
                 .setMessage(message)
-                .setView(input)
+                .setView(container)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("恢复", (dialog, which) -> {
+                .setPositiveButton("恢复", (d, which) -> {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty()) {
                         toast("分类名称不能为空");
@@ -513,7 +674,9 @@ public class CategoryManageActivity extends AppCompatActivity {
                     }
                     unarchive(category, name);
                 })
-                .show();
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
     }
 
     /**
@@ -541,6 +704,7 @@ public class CategoryManageActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putString(STATE_DOMAIN, domain);
         outState.putString(STATE_DIRECTION, direction);
         outState.putString(STATE_SCOPE, scope);
         outState.putString(STATE_STATUS, status);

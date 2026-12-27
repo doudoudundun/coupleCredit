@@ -68,31 +68,55 @@ public final class SpringValue implements Choreographer.FrameCallback {
     }
 
     public void stop() {
+        boolean wasRunning = running;
         running = false;
-        if (lastFrameNanos >= 0) {
+        if (wasRunning || lastFrameNanos >= 0) {
             Choreographer.getInstance().removeFrameCallback(this);
             lastFrameNanos = -1;
         }
     }
 
     /**
-     * 弹到新目标。
+     * 弹到新目标。若弹簧已在运行中，则原位平滑改标而不重置帧时间戳，
+     * 避免高频触摸事件（ACTION_MOVE）反复取消 Choreographer 回调导致滑块冻住。
      *
      * @param stiffness 刚度，越大越快，原厂用 250
      * @param damping   阻尼比，1 = 临界阻尼，原厂按下 0.99 / 松开 0.4
      */
     public void animateTo(float newTarget, float stiffness, float damping) {
-        stop();
         this.target = newTarget;
         this.stiffness = Math.max(1f, stiffness);
         this.damping = Math.max(0.02f, damping);
-        running = true;
-        lastFrameNanos = -1;
-        Choreographer.getInstance().postFrameCallback(this);
+        if (!running) {
+            running = true;
+            lastFrameNanos = System.nanoTime();
+            Choreographer.getInstance().postFrameCallback(this);
+        }
     }
 
     /** 把当前速度带入下一段动画（用于拖拽甩出后的落位）。 */
     public void setVelocity(float v) {
+        velocity = v;
+    }
+
+    /** 以固定子步长推进指定秒数（供 doFrame 与离线单元测试共用）。 */
+    void stepSeconds(float dtSeconds) {
+        if (dtSeconds <= 0f) return;
+        float dt = Math.min(dtSeconds, MAX_FRAME);
+        final float k = stiffness;
+        final float c = (float) (2 * damping * Math.sqrt(k));
+        int steps = Math.max(1, (int) (dt / FIXED_STEP));
+        float h = dt / steps;
+
+        float x = value;
+        float v = velocity;
+        for (int i = 0; i < steps; i++) {
+            float accel = -k * (x - target) - c * v;
+            v += accel * h;
+            x += v * h;
+        }
+
+        value = x;
         velocity = v;
     }
 
@@ -109,24 +133,10 @@ public final class SpringValue implements Choreographer.FrameCallback {
             return;
         }
 
-        final float k = stiffness;
-        final float c = (float) (2 * damping * Math.sqrt(k));
-        int steps = Math.max(1, (int) (dt / FIXED_STEP));
-        float h = dt / steps;
-
-        float x = value;
-        float v = velocity;
-        for (int i = 0; i < steps; i++) {
-            float accel = -k * (x - target) - c * v;
-            v += accel * h;
-            x += v * h;
-        }
-
-        value = x;
-        velocity = v;
+        stepSeconds(dt);
         notifyUpdate();
 
-        boolean settled = Math.abs(x - target) < 0.0005f && Math.abs(v) < 0.005f;
+        boolean settled = Math.abs(value - target) < 0.0005f && Math.abs(velocity) < 0.005f;
         if (settled) {
             value = target;
             velocity = 0f;

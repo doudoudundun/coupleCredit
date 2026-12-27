@@ -2,9 +2,18 @@ package com.example.couplecredit.fragment;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ReplacementSpan;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -106,14 +115,47 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
         todoAdapter = new TodoAdapter(this);
         rvTodoList.setAdapter(todoAdapter);
 
-        chipAll.setOnClickListener(v -> setStatusFilter("all"));
-        chipOpen.setOnClickListener(v -> setStatusFilter("open"));
-        chipDone.setOnClickListener(v -> setStatusFilter("done"));
-        chipMissed.setOnClickListener(v -> setStatusFilter("missed"));
-        chipPriorityAll.setOnClickListener(v -> setPriorityFilter("all"));
-        chipPriorityHigh.setOnClickListener(v -> setPriorityFilter("high"));
-        chipPriorityMedium.setOnClickListener(v -> setPriorityFilter("medium"));
-        chipPriorityLow.setOnClickListener(v -> setPriorityFilter("low"));
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipAll, 10f, 0xFF07C160);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipOpen, 10f, 0xFF07C160);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipDone, 10f, 0xFF07C160);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipMissed, 10f, 0xFF07C160);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipPriorityAll, 999f, 0xFF1B1F1C);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipPriorityHigh, 999f, 0xFFDC2626);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipPriorityMedium, 999f, 0xFFD97706);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(chipPriorityLow, 999f, 0xFF2563EB);
+
+        chipAll.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setStatusFilter("all");
+        });
+        chipOpen.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setStatusFilter("open");
+        });
+        chipDone.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setStatusFilter("done");
+        });
+        chipMissed.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setStatusFilter("missed");
+        });
+        chipPriorityAll.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setPriorityFilter("all");
+        });
+        chipPriorityHigh.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setPriorityFilter("high");
+        });
+        chipPriorityMedium.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setPriorityFilter("medium");
+        });
+        chipPriorityLow.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            setPriorityFilter("low");
+        });
         btnLoginPrompt.setOnClickListener(v -> startActivity(new Intent(requireContext(), LoginActivity.class)));
         fabAddTodo.setOnClickListener(v -> {
             if (!UserInfoManager.isUserLoggedIn(requireContext())) {
@@ -194,22 +236,99 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
     }
 
     private void updateFilterState() {
-        bindChip(chipAll, "all".equals(activeFilter));
-        bindChip(chipOpen, "open".equals(activeFilter));
-        bindChip(chipDone, "done".equals(activeFilter));
-        bindChip(chipMissed, "missed".equals(activeFilter));
+        bindStatusSegment(chipAll, "all".equals(activeFilter));
+        bindStatusSegment(chipOpen, "open".equals(activeFilter));
+        bindStatusSegment(chipDone, "done".equals(activeFilter));
+        bindStatusSegment(chipMissed, "missed".equals(activeFilter));
     }
 
     private void updatePriorityFilterState() {
-        bindChip(chipPriorityAll, "all".equals(activePriorityFilter));
-        bindChip(chipPriorityHigh, "high".equals(activePriorityFilter));
-        bindChip(chipPriorityMedium, "medium".equals(activePriorityFilter));
-        bindChip(chipPriorityLow, "low".equals(activePriorityFilter));
+        bindPriorityPill(chipPriorityAll, "全部", 0, "all".equals(activePriorityFilter),
+                0xFF1B1F1C, 0xFF1B1F1C, Color.WHITE);
+        bindPriorityPill(chipPriorityHigh, "高", 0xFFDC2626, "high".equals(activePriorityFilter),
+                0xFFFDECEC, 0xFFF4B6B3, 0xFFB91C1C);
+        bindPriorityPill(chipPriorityMedium, "中", 0xFFD97706, "medium".equals(activePriorityFilter),
+                0xFFFEF4E3, 0xFFF3CF92, 0xFF9A4D09);
+        bindPriorityPill(chipPriorityLow, "低", 0xFF2563EB, "low".equals(activePriorityFilter),
+                0xFFECF3FE, 0xFFBFD7FB, 0xFF1D4ED8);
     }
 
-    private void bindChip(TextView chip, boolean selected) {
-        chip.setBackgroundResource(selected ? R.drawable.button_background : R.drawable.category_tag_background);
-        chip.setTextColor(selected ? 0xFFFFFFFF : 0xFF4B5563);
+    private void bindStatusSegment(TextView segment, boolean selected) {
+        float density = getResources().getDisplayMetrics().density;
+        if (selected) {
+            segment.setBackgroundResource(R.drawable.bg_todo_segment_active);
+            segment.setTextColor(0xFF181C19);
+            segment.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            segment.setElevation(1.5f * density);
+        } else {
+            segment.setBackground(null);
+            segment.setTextColor(0xFF6B726D);
+            segment.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            segment.setElevation(0f);
+        }
+    }
+
+    private void bindPriorityPill(TextView pill, String label, int dotColor, boolean selected,
+                                  int activeBg, int activeBorder, int activeText) {
+        float density = getResources().getDisplayMetrics().density;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(16f * density);
+        int strokePx = Math.max(1, Math.round(0.85f * density));
+        if (selected) {
+            bg.setColor(activeBg);
+            bg.setStroke(strokePx, activeBorder);
+            pill.setTextColor(activeText);
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        } else {
+            bg.setColor(0xFFF7F6F2);
+            bg.setStroke(strokePx, 0xFFE6E3DA);
+            pill.setTextColor(0xFF555C57);
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
+        pill.setBackground(bg);
+
+        if (dotColor != 0) {
+            int resolvedDot = selected ? dotColor : ((dotColor & 0x00FFFFFF) | 0xB8000000);
+            SpannableStringBuilder sb = new SpannableStringBuilder(" " + label);
+            sb.setSpan(new PriorityDotSpan(resolvedDot, 3.2f * density, 5.0f * density),
+                    0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            pill.setText(sb);
+        } else {
+            pill.setText(label);
+        }
+    }
+
+    /** 居中绘制在优先级胶囊文字前的语义色点，保证等宽胶囊内图标与文字整体精确居中。 */
+    private static final class PriorityDotSpan extends ReplacementSpan {
+        private final int color;
+        private final float radiusPx;
+        private final float gapPx;
+
+        PriorityDotSpan(int color, float radiusPx, float gapPx) {
+            this.color = color;
+            this.radiusPx = radiusPx;
+            this.gapPx = gapPx;
+        }
+
+        @Override
+        public int getSize(@NonNull Paint paint, CharSequence text, int start, int end,
+                           @Nullable Paint.FontMetricsInt fm) {
+            return Math.round(radiusPx * 2f + gapPx);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end,
+                         float x, int top, int y, int bottom, @NonNull Paint paint) {
+            int prevColor = paint.getColor();
+            Paint.Style prevStyle = paint.getStyle();
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float cy = y + (fm.ascent + fm.descent) * 0.5f;
+            paint.setColor(color);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(x + radiusPx, cy, radiusPx, paint);
+            paint.setColor(prevColor);
+            paint.setStyle(prevStyle);
+        }
     }
 
     private void applyFilter() {
@@ -343,7 +462,7 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
 
     @Override
     public void onDelete(AuthApiModels.TodoItemData item) {
-        new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
+        AlertDialog deleteDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
                 .setTitle("删除待办")
                 .setMessage("确定删除\"" + item.title + "\"吗？")
                 .setPositiveButton("删除", (dialog, which) -> {
@@ -363,7 +482,9 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
                     });
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        deleteDialog.show();
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(deleteDialog, 0xFFDC2626);
     }
 
     @Override
@@ -498,6 +619,7 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
         });
 
         dialog.show();
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(dialog, 0xFF07C160);
         if (dialog.getWindow() != null) {
             int width = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.85f);
             dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);

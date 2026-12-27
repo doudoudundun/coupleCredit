@@ -3,8 +3,12 @@ package com.example.couplecredit.activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +21,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.ColorInt;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -26,33 +33,61 @@ import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class PeriodActivity extends AppCompatActivity {
 
+    private static final String PREFS_NAME = "couple_period_prefs";
+    private static final String KEY_DEFAULT_DAYS_PREFIX = "default_period_days_";
+    private static final int DEFAULT_PERIOD_DAYS = 5;
+    private static final int[] QUICK_DAY_OPTIONS = new int[]{3, 4, 5, 6, 7, 8};
+
+    @ColorInt
+    private static final int ROSE_ACCENT = 0xFFD95B7A;
+    @ColorInt
+    private static final int ROSE_DEEP = 0xFFB93F5F;
+
     private int currentUserId;
+    private int defaultPeriodDays = DEFAULT_PERIOD_DAYS;
 
     private GridView gvCalendar;
+    private LinearLayout llCalendarCard;
     private TextView tvMonthLabel;
+    private TextView btnJumpToday;
     private LinearLayout llPredictionCard;
-    private TextView tvPredictionInfo, tvPartnerPrediction;
-    private TextView tvEmptyRecords;
+    private TextView tvStatusBadge;
+    private TextView tvHeroHeadline;
+    private TextView tvPredictionEmoji;
+    private TextView tvPredictionInfo;
+    private TextView tvMetricCycle;
+    private TextView tvMetricNext;
+    private TextView tvPartnerPrediction;
+    private TextView tvDefaultDaysSummary;
+    private TextView tvSelectedHint;
+    private TextView tvRecordCountPill;
+    private View emptyRecordsWrap;
     private RecyclerView rvRecords;
-    private Button btnStartPeriod, btnEndPeriod;
+    private Button btnStartPeriod;
+    private Button btnEndPeriod;
+    private final TextView[] defaultDayChips = new TextView[QUICK_DAY_OPTIONS.length];
+    @Nullable
+    private LiquidWaterRippleDrawable calendarRipple;
 
     private YearMonth displayMonth;
     private CalendarGridAdapter calendarAdapter;
     private RecordAdapter recordAdapter;
-    private List<AuthApiModels.PeriodRecordData> records = new ArrayList<>();
+    private final List<AuthApiModels.PeriodRecordData> records = new ArrayList<>();
     private Integer averageCycleDays;
     private String predictedNextStart;
     private Integer partnerAverageCycleDays;
@@ -60,7 +95,9 @@ public class PeriodActivity extends AppCompatActivity {
 
     private LocalDate selectedDate = null;
     private final DateTimeFormatter isoFmt = DateTimeFormatter.ISO_LOCAL_DATE;
-    private final DateTimeFormatter shortFmt = DateTimeFormatter.ofPattern("M/d");
+    private final DateTimeFormatter shortFmt = DateTimeFormatter.ofPattern("M/d", Locale.CHINA);
+    private final DateTimeFormatter cnDayFmt = DateTimeFormatter.ofPattern("M月d日", Locale.CHINA);
+    private final DateTimeFormatter dotFmt = DateTimeFormatter.ofPattern("yyyy.MM.dd", Locale.CHINA);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,34 +112,101 @@ public class PeriodActivity extends AppCompatActivity {
             return;
         }
 
+        defaultPeriodDays = loadDefaultPeriodDays();
         displayMonth = YearMonth.now();
 
         initViews();
         setupListeners();
+        updateDefaultDaysUi();
+        updatePredictionCard();
+        updateButtons();
+        calendarAdapter.refreshData();
         loadRecords();
+    }
+
+    private int loadDefaultPeriodDays() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int saved = prefs.getInt(KEY_DEFAULT_DAYS_PREFIX + currentUserId, DEFAULT_PERIOD_DAYS);
+        return clampPeriodDays(saved);
+    }
+
+    private void saveDefaultPeriodDays(int days) {
+        int clamped = clampPeriodDays(days);
+        defaultPeriodDays = clamped;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_DEFAULT_DAYS_PREFIX + currentUserId, clamped)
+                .apply();
+    }
+
+    private static int clampPeriodDays(int days) {
+        return Math.max(2, Math.min(10, days));
     }
 
     private void initViews() {
         ImageButton btnBack = findViewById(R.id.iv_back);
         btnBack.setOnClickListener(v -> finish());
 
+        btnJumpToday = findViewById(R.id.btn_jump_today);
+        llCalendarCard = findViewById(R.id.ll_calendar_card);
         gvCalendar = findViewById(R.id.gv_calendar);
         tvMonthLabel = findViewById(R.id.tv_month_label);
         llPredictionCard = findViewById(R.id.ll_prediction_card);
+        tvStatusBadge = findViewById(R.id.tv_status_badge);
+        tvHeroHeadline = findViewById(R.id.tv_hero_headline);
+        tvPredictionEmoji = findViewById(R.id.tv_prediction_emoji);
         tvPredictionInfo = findViewById(R.id.tv_prediction_info);
+        tvMetricCycle = findViewById(R.id.tv_metric_cycle);
+        tvMetricNext = findViewById(R.id.tv_metric_next);
         tvPartnerPrediction = findViewById(R.id.tv_partner_prediction);
-        tvEmptyRecords = findViewById(R.id.tv_empty_records);
+        tvDefaultDaysSummary = findViewById(R.id.tv_default_days_summary);
+        tvSelectedHint = findViewById(R.id.tv_selected_hint);
+        tvRecordCountPill = findViewById(R.id.tv_record_count_pill);
+        emptyRecordsWrap = findViewById(R.id.tv_empty_records_wrap);
         btnStartPeriod = findViewById(R.id.btn_start_period);
         btnEndPeriod = findViewById(R.id.btn_end_period);
 
+        defaultDayChips[0] = findViewById(R.id.chip_default_day_3);
+        defaultDayChips[1] = findViewById(R.id.chip_default_day_4);
+        defaultDayChips[2] = findViewById(R.id.chip_default_day_5);
+        defaultDayChips[3] = findViewById(R.id.chip_default_day_6);
+        defaultDayChips[4] = findViewById(R.id.chip_default_day_7);
+        defaultDayChips[5] = findViewById(R.id.chip_default_day_8);
+
+        // Attach crisp camellia-rose water ripples across interactive Period controls
+        LiquidWaterRippleDrawable.attachTapRipple(btnJumpToday, 999f, ROSE_ACCENT);
+        calendarRipple = LiquidWaterRippleDrawable.attachToView(llCalendarCard, 22f, ROSE_ACCENT);
+        for (int i = 0; i < defaultDayChips.length; i++) {
+            final int days = QUICK_DAY_OPTIONS[i];
+            TextView chip = defaultDayChips[i];
+            LiquidWaterRippleDrawable.attachTapRipple(chip, 11f, ROSE_ACCENT);
+            chip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (defaultPeriodDays != days) {
+                    saveDefaultPeriodDays(days);
+                    updateDefaultDaysUi();
+                    updatePredictionCard();
+                    updateButtons();
+                    calendarAdapter.refreshData();
+                }
+            });
+        }
+
         rvRecords = findViewById(R.id.rv_records);
-        recordAdapter = new RecordAdapter(records, currentUserId, record -> {
-            new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                    .setTitle("删除记录")
-                    .setMessage("确定要删除这条经期记录吗？")
-                    .setPositiveButton("删除", (d, w) -> deleteRecord(record.id))
-                    .setNegativeButton("取消", null)
-                    .show();
+        recordAdapter = new RecordAdapter(records, currentUserId, dotFmt, new RecordAdapter.Listener() {
+            @Override
+            public void onEdit(AuthApiModels.PeriodRecordData record) {
+                if (record.userId == currentUserId) {
+                    showRecordDialog(record, null);
+                } else {
+                    Toast.makeText(PeriodActivity.this, "伴侣记录仅供查看", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onDelete(AuthApiModels.PeriodRecordData record) {
+                confirmDeleteRecord(record);
+            }
         });
         rvRecords.setLayoutManager(new LinearLayoutManager(this));
         rvRecords.setAdapter(recordAdapter);
@@ -118,39 +222,84 @@ public class PeriodActivity extends AppCompatActivity {
         ImageButton btnNext = findViewById(R.id.btn_next_month);
 
         btnPrev.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             displayMonth = displayMonth.minusMonths(1);
             selectedDate = null;
             updateMonthLabel();
-            calendarAdapter.notifyDataSetChanged();
+            calendarAdapter.refreshData();
             updateButtons();
         });
 
         btnNext.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             displayMonth = displayMonth.plusMonths(1);
             selectedDate = null;
             updateMonthLabel();
-            calendarAdapter.notifyDataSetChanged();
+            calendarAdapter.refreshData();
+            updateButtons();
+        });
+
+        btnJumpToday.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            displayMonth = YearMonth.now();
+            selectedDate = LocalDate.now();
+            updateMonthLabel();
+            calendarAdapter.refreshData();
             updateButtons();
         });
 
         gvCalendar.setOnItemClickListener((parent, view, position, id) -> {
             LocalDate date = (LocalDate) parent.getItemAtPosition(position);
             if (date == null) return;
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (calendarRipple != null) {
+                float cx = gvCalendar.getLeft() + view.getLeft() + view.getWidth() * 0.5f;
+                float cy = gvCalendar.getTop() + view.getTop() + view.getHeight() * 0.5f;
+                calendarRipple.triggerAt(cx, cy, 0.95f);
+            }
             if (date.equals(selectedDate)) {
                 selectedDate = null;
             } else {
                 selectedDate = date;
             }
-            calendarAdapter.notifyDataSetChanged();
+            calendarAdapter.refreshData();
             updateButtons();
         });
 
-        btnStartPeriod.setOnClickListener(v -> onStartButtonClicked());
-        btnEndPeriod.setOnClickListener(v -> onEndButtonClicked());
+        btnStartPeriod.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            onStartButtonClicked();
+        });
+        btnEndPeriod.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            onEndButtonClicked();
+        });
     }
 
     private void updateMonthLabel() {
         tvMonthLabel.setText(displayMonth.getYear() + "年" + displayMonth.getMonthValue() + "月");
+        YearMonth nowMonth = YearMonth.now();
+        boolean isCurrentMonth = displayMonth.equals(nowMonth);
+        btnJumpToday.setVisibility(isCurrentMonth && selectedDate == null ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    private void updateDefaultDaysUi() {
+        tvDefaultDaysSummary.setText("已选 " + defaultPeriodDays + " 天 · 用于预测与快捷记录");
+        for (int i = 0; i < defaultDayChips.length; i++) {
+            boolean active = QUICK_DAY_OPTIONS[i] == defaultPeriodDays;
+            TextView chip = defaultDayChips[i];
+            if (active) {
+                chip.setBackgroundResource(R.drawable.bg_period_day_option_active);
+                chip.setTextColor(Color.WHITE);
+                chip.setTypeface(null, Typeface.BOLD);
+                chip.setElevation(2f * getResources().getDisplayMetrics().density);
+            } else {
+                chip.setBackground(null);
+                chip.setTextColor(0xFF6C6A64);
+                chip.setTypeface(null, Typeface.NORMAL);
+                chip.setElevation(0f);
+            }
+        }
     }
 
     private void loadRecords() {
@@ -160,7 +309,9 @@ public class PeriodActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (response.data != null) {
                         records.clear();
-                        records.addAll(response.data.records);
+                        if (response.data.records != null) {
+                            records.addAll(response.data.records);
+                        }
                         averageCycleDays = response.data.averageCycleDays;
                         predictedNextStart = response.data.predictedNextStart;
                         partnerAverageCycleDays = response.data.partnerAverageCycleDays;
@@ -169,7 +320,7 @@ public class PeriodActivity extends AppCompatActivity {
                         updatePredictionCard();
                         updateRecordList();
                         updateButtons();
-                        calendarAdapter.notifyDataSetChanged();
+                        calendarAdapter.refreshData();
                     }
                 });
             }
@@ -181,60 +332,127 @@ public class PeriodActivity extends AppCompatActivity {
         });
     }
 
-    private void updatePredictionCard() {
-        TextView tvEmoji = findViewById(R.id.tv_prediction_emoji);
-        if (averageCycleDays != null && predictedNextStart != null) {
-            llPredictionCard.setVisibility(View.VISIBLE);
-            String info = "平均周期: " + averageCycleDays + " 天\n预计下次经期: " + predictedNextStart;
-
-            LocalDate predicted = LocalDate.parse(predictedNextStart, isoFmt);
-            long daysUntil = ChronoUnit.DAYS.between(LocalDate.now(), predicted);
-            if (daysUntil > 0) {
-                info += "（还有 " + daysUntil + " 天）";
-            } else if (daysUntil == 0) {
-                info += "（就是今天呀）";
+    @Nullable
+    private AuthApiModels.PeriodRecordData findActiveOwnPeriodToday() {
+        LocalDate today = LocalDate.now();
+        for (AuthApiModels.PeriodRecordData r : records) {
+            if (r.userId != currentUserId) continue;
+            try {
+                LocalDate start = LocalDate.parse(r.startDate, isoFmt);
+                LocalDate end = r.endDate != null ? LocalDate.parse(r.endDate, isoFmt) : today;
+                if (!today.isBefore(start) && !today.isAfter(end)) {
+                    return r;
+                }
+            } catch (Exception ignored) {
             }
+        }
+        return null;
+    }
 
-            tvPredictionInfo.setText(info);
+    private void updatePredictionCard() {
+        LocalDate today = LocalDate.now();
+        AuthApiModels.PeriodRecordData activeToday = findActiveOwnPeriodToday();
 
-            String emoji;
-            if (daysUntil <= 0) emoji = "✨";
-            else if (daysUntil <= 3) emoji = "🌸";
-            else if (daysUntil <= 7) emoji = "🌷";
-            else emoji = "🌙";
-            tvEmoji.setText(emoji);
-
-            if (partnerAverageCycleDays != null && partnerPredictedNextStart != null) {
-                tvPartnerPrediction.setVisibility(View.VISIBLE);
-                tvPartnerPrediction.setText("💗 伴侣预测: 周期 " + partnerAverageCycleDays + " 天, 预计 " + partnerPredictedNextStart);
-            } else {
-                tvPartnerPrediction.setVisibility(View.GONE);
+        // Metrics row
+        tvMetricCycle.setText(averageCycleDays != null ? (averageCycleDays + " 天") : "待计算");
+        if (predictedNextStart != null) {
+            try {
+                LocalDate pred = LocalDate.parse(predictedNextStart, isoFmt);
+                tvMetricNext.setText(pred.format(cnDayFmt));
+            } catch (Exception e) {
+                tvMetricNext.setText(predictedNextStart);
             }
         } else {
-            llPredictionCard.setVisibility(View.VISIBLE);
-            tvPredictionInfo.setText("记录至少两次经期，就能预测下次日期啦 🌸");
+            tvMetricNext.setText("待记录");
+        }
+
+        if (activeToday != null) {
+            long dayNum = 1;
+            String subtitle;
+            try {
+                LocalDate start = LocalDate.parse(activeToday.startDate, isoFmt);
+                dayNum = Math.max(1, ChronoUnit.DAYS.between(start, today) + 1);
+                if (activeToday.endDate != null) {
+                    LocalDate end = LocalDate.parse(activeToday.endDate, isoFmt);
+                    long total = Math.max(1, ChronoUnit.DAYS.between(start, end) + 1);
+                    subtitle = "始于 " + start.format(cnDayFmt) + " · 预计 " + end.format(cnDayFmt) + " 结束（共 " + total + " 天）";
+                } else {
+                    LocalDate estEnd = start.plusDays(defaultPeriodDays - 1L);
+                    subtitle = "始于 " + start.format(cnDayFmt) + " · 按默认 " + defaultPeriodDays + " 天约至 " + estEnd.format(cnDayFmt);
+                }
+            } catch (Exception e) {
+                subtitle = "本期经期记录中";
+            }
+            tvStatusBadge.setText(activeToday.endDate == null ? "经期进行中" : "本期经期");
+            tvHeroHeadline.setText("经期第 " + dayNum + " 天");
+            tvPredictionInfo.setText(subtitle);
+            tvPredictionEmoji.setText("默认 " + defaultPeriodDays + " 天");
+        } else if (averageCycleDays != null && predictedNextStart != null) {
+            try {
+                LocalDate predicted = LocalDate.parse(predictedNextStart, isoFmt);
+                long daysUntil = ChronoUnit.DAYS.between(today, predicted);
+                LocalDate predictedEnd = predicted.plusDays(defaultPeriodDays - 1L);
+                tvStatusBadge.setText("周期预测");
+                if (daysUntil > 0) {
+                    tvHeroHeadline.setText("距下次还有 " + daysUntil + " 天");
+                    tvPredictionInfo.setText("预计 " + predicted.format(cnDayFmt) + " ~ " + predictedEnd.format(cnDayFmt)
+                            + "（按默认 " + defaultPeriodDays + " 天预测）");
+                } else if (daysUntil == 0) {
+                    tvHeroHeadline.setText("预计今日开始");
+                    tvPredictionInfo.setText("预计区间 " + predicted.format(cnDayFmt) + " ~ " + predictedEnd.format(cnDayFmt)
+                            + "，记得做好准备");
+                } else {
+                    tvHeroHeadline.setText("预计已推迟 " + Math.abs(daysUntil) + " 天");
+                    tvPredictionInfo.setText("原预计 " + predicted.format(cnDayFmt) + " 开始，可直接记录本期");
+                }
+                tvPredictionEmoji.setText("周期约 " + averageCycleDays + " 天");
+            } catch (Exception e) {
+                tvStatusBadge.setText("周期预测");
+                tvHeroHeadline.setText("预计 " + predictedNextStart);
+                tvPredictionInfo.setText("平均周期 " + averageCycleDays + " 天");
+                tvPredictionEmoji.setText("默认 " + defaultPeriodDays + " 天");
+            }
+        } else {
+            tvStatusBadge.setText("周期概览");
+            tvHeroHeadline.setText("记录你的节奏");
+            tvPredictionInfo.setText("记录至少两次已完成经期，即可智能预测下次日期与区间");
+            tvPredictionEmoji.setText("默认 " + defaultPeriodDays + " 天");
+        }
+
+        if (partnerAverageCycleDays != null && partnerPredictedNextStart != null) {
+            tvPartnerPrediction.setVisibility(View.VISIBLE);
+            String partnerNext = partnerPredictedNextStart;
+            try {
+                partnerNext = LocalDate.parse(partnerPredictedNextStart, isoFmt).format(cnDayFmt);
+            } catch (Exception ignored) {
+            }
+            tvPartnerPrediction.setText("伴侣预测 · 平均周期 " + partnerAverageCycleDays + " 天 · 预计 " + partnerNext + " 开始");
+        } else {
             tvPartnerPrediction.setVisibility(View.GONE);
-            tvEmoji.setText("🌿");
         }
     }
 
     private void updateRecordList() {
         recordAdapter.notifyDataSetChanged();
-        tvEmptyRecords.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
+        tvRecordCountPill.setText(records.size() + " 次");
+        emptyRecordsWrap.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
         rvRecords.setVisibility(records.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    @Nullable
     private AuthApiModels.PeriodRecordData findRecordAtDate(LocalDate date) {
         for (AuthApiModels.PeriodRecordData r : records) {
             try {
                 LocalDate start = LocalDate.parse(r.startDate, isoFmt);
                 LocalDate end = r.endDate != null ? LocalDate.parse(r.endDate, isoFmt) : LocalDate.now();
                 if (!date.isBefore(start) && !date.isAfter(end)) return r;
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
         return null;
     }
 
+    @Nullable
     private AuthApiModels.PeriodRecordData findOpenPeriod() {
         for (AuthApiModels.PeriodRecordData r : records) {
             if (r.userId == currentUserId && r.endDate == null) return r;
@@ -242,43 +460,46 @@ public class PeriodActivity extends AppCompatActivity {
         return null;
     }
 
-    // ---- 按钮联动 ----
-
     private void updateButtons() {
+        updateMonthLabel();
         if (selectedDate == null) {
-            // 默认：开始记录（今天）/ 结束本期（今天）
-            boolean hasOpen = findOpenPeriod() != null;
-            btnStartPeriod.setText("🌸 开始记录");
+            AuthApiModels.PeriodRecordData open = findOpenPeriod();
+            tvSelectedHint.setVisibility(View.GONE);
+            btnStartPeriod.setText("记录今日（" + defaultPeriodDays + "天）");
             btnStartPeriod.setEnabled(true);
             btnStartPeriod.setAlpha(1.0f);
+
             btnEndPeriod.setText("结束本期");
-            btnEndPeriod.setEnabled(hasOpen);
-            btnEndPeriod.setAlpha(hasOpen ? 1.0f : 0.5f);
+            btnEndPeriod.setEnabled(open != null);
+            btnEndPeriod.setAlpha(open != null ? 1.0f : 0.45f);
         } else {
             AuthApiModels.PeriodRecordData r = findRecordAtDate(selectedDate);
+            tvSelectedHint.setVisibility(View.VISIBLE);
             if (r == null) {
-                // 空白日：从该日起 / 取消选中
-                btnStartPeriod.setText("🌸 从 " + selectedDate.format(shortFmt) + " 起");
+                LocalDate estEnd = selectedDate.plusDays(defaultPeriodDays - 1L);
+                tvSelectedHint.setText("已选 " + selectedDate.format(cnDayFmt)
+                        + " · 补录将默认设为 " + defaultPeriodDays + " 天（至 " + estEnd.format(cnDayFmt) + "）");
+                btnStartPeriod.setText("从 " + selectedDate.format(shortFmt) + " 补录（" + defaultPeriodDays + "天）");
                 btnStartPeriod.setEnabled(true);
                 btnStartPeriod.setAlpha(1.0f);
-                btnEndPeriod.setText("✕ 取消选中");
+                btnEndPeriod.setText("取消选中");
                 btnEndPeriod.setEnabled(true);
                 btnEndPeriod.setAlpha(1.0f);
             } else if (r.userId != currentUserId) {
-                // 伴侣的记录：只读
                 String name = r.userName != null ? r.userName : "伴侣";
-                btnStartPeriod.setText("💞 " + name + " 的记录");
+                tvSelectedHint.setText("已选 " + selectedDate.format(cnDayFmt) + " · " + name + "的经期记录（只读）");
+                btnStartPeriod.setText(name + "的记录");
                 btnStartPeriod.setEnabled(false);
-                btnStartPeriod.setAlpha(0.5f);
-                btnEndPeriod.setText("✕ 取消选中");
+                btnStartPeriod.setAlpha(0.45f);
+                btnEndPeriod.setText("取消选中");
                 btnEndPeriod.setEnabled(true);
                 btnEndPeriod.setAlpha(1.0f);
             } else {
-                // 自己的经期日：编辑 / 删除
-                btnStartPeriod.setText("✏\uFE0F 编辑此记录");
+                tvSelectedHint.setText("已选 " + selectedDate.format(cnDayFmt) + " · 本人记录（可编辑或删除）");
+                btnStartPeriod.setText("编辑此段记录");
                 btnStartPeriod.setEnabled(true);
                 btnStartPeriod.setAlpha(1.0f);
-                btnEndPeriod.setText("\uD83D\uDDD1\uFE0F 删除");
+                btnEndPeriod.setText("删除记录");
                 btnEndPeriod.setEnabled(true);
                 btnEndPeriod.setAlpha(1.0f);
             }
@@ -287,13 +508,13 @@ public class PeriodActivity extends AppCompatActivity {
 
     private void onStartButtonClicked() {
         if (selectedDate == null) {
-            showCreateDialog(LocalDate.now());
+            showRecordDialog(null, LocalDate.now());
         } else {
             AuthApiModels.PeriodRecordData r = findRecordAtDate(selectedDate);
             if (r == null) {
-                showCreateDialog(selectedDate);
-            } else {
-                showEditDialog(r);
+                showRecordDialog(null, selectedDate);
+            } else if (r.userId == currentUserId) {
+                showRecordDialog(r, null);
             }
         }
     }
@@ -308,145 +529,305 @@ public class PeriodActivity extends AppCompatActivity {
             endPeriod(open.id, LocalDate.now());
         } else {
             AuthApiModels.PeriodRecordData r = findRecordAtDate(selectedDate);
-            if (r == null) {
-                // 空白日 → 取消选中
+            if (r == null || r.userId != currentUserId) {
                 selectedDate = null;
-                calendarAdapter.notifyDataSetChanged();
+                calendarAdapter.refreshData();
                 updateButtons();
             } else {
-                // 经期日 → 确认删除
-                new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                        .setTitle("删除记录")
-                        .setMessage("确定要删除 " + r.startDate + " 这条经期记录吗？")
-                        .setPositiveButton("删除", (d, w) -> deleteRecord(r.id))
-                        .setNegativeButton("取消", null)
-                        .show();
+                confirmDeleteRecord(r);
             }
         }
     }
 
-    // ---- 弹框 ----
+    private void confirmDeleteRecord(AuthApiModels.PeriodRecordData record) {
+        AlertDialog confirm = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
+                .setTitle("删除经期记录")
+                .setMessage("确定要删除 " + record.startDate + " 开始的经期记录吗？")
+                .setPositiveButton("删除", (d, w) -> deleteRecord(record.id))
+                .setNegativeButton("取消", null)
+                .create();
+        confirm.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(confirm, 0xFFDC2626);
+    }
 
-    private void showCreateDialog(LocalDate initialDate) {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_text, null);
+    // ---- Modern Silk & Ceramic Record / Edit Dialog with Default Days Selector ----
+
+    private void showRecordDialog(@Nullable AuthApiModels.PeriodRecordData existing,
+                                  @Nullable LocalDate initialDate) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_period_record, null);
+        AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
+                .setView(dialogView)
+                .create();
+
         TextView tvTitle = dialogView.findViewById(R.id.tv_dialog_title);
-        LinearLayout llEndRow = dialogView.findViewById(R.id.ll_end_date_row);
+        TextView tvSubtitle = dialogView.findViewById(R.id.tv_dialog_subtitle);
+        View llStartRow = dialogView.findViewById(R.id.ll_start_date_row);
         TextView tvStart = dialogView.findViewById(R.id.tv_start_date_value);
+        TextView tabModeDays = dialogView.findViewById(R.id.tab_mode_days);
+        TextView tabModeOngoing = dialogView.findViewById(R.id.tab_mode_ongoing);
+        View llDurationSection = dialogView.findViewById(R.id.ll_duration_section);
+        View llEndRow = dialogView.findViewById(R.id.ll_end_date_row);
+        TextView tvEnd = dialogView.findViewById(R.id.tv_end_date_value);
         EditText etNote = dialogView.findViewById(R.id.et_input);
+        Button btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel);
+        Button btnSave = dialogView.findViewById(R.id.btn_dialog_save);
 
-        tvTitle.setVisibility(View.VISIBLE);
-        tvTitle.setText(initialDate.equals(LocalDate.now()) ? "🌸 开始记录" : "🌸 补录经期");
-        llEndRow.setVisibility(View.GONE);
+        TextView[] dlgDayChips = new TextView[]{
+                dialogView.findViewById(R.id.dlg_day_3),
+                dialogView.findViewById(R.id.dlg_day_4),
+                dialogView.findViewById(R.id.dlg_day_5),
+                dialogView.findViewById(R.id.dlg_day_6),
+                dialogView.findViewById(R.id.dlg_day_7),
+                dialogView.findViewById(R.id.dlg_day_8)
+        };
 
-        final String[] startDate = {initialDate.format(isoFmt)};
-        tvStart.setText(startDate[0]);
-        tvStart.setOnClickListener(v -> pickDate(startDate[0], picked -> {
-            startDate[0] = picked;
-            tvStart.setText(picked);
+        final LocalDate startInit;
+        if (existing != null) {
+            LocalDate parsed = LocalDate.now();
+            try {
+                parsed = LocalDate.parse(existing.startDate, isoFmt);
+            } catch (Exception ignored) {
+            }
+            startInit = parsed;
+        } else {
+            startInit = initialDate != null ? initialDate : LocalDate.now();
+        }
+
+        final LocalDate[] startRef = new LocalDate[]{startInit};
+        final boolean[] ongoingRef = new boolean[]{existing != null && existing.endDate == null};
+        final int[] durationRef = new int[]{defaultPeriodDays};
+        final LocalDate[] endRef = new LocalDate[]{startInit.plusDays(defaultPeriodDays - 1L)};
+
+        if (existing != null && existing.endDate != null) {
+            try {
+                LocalDate parsedEnd = LocalDate.parse(existing.endDate, isoFmt);
+                endRef[0] = parsedEnd.isBefore(startInit) ? startInit : parsedEnd;
+                durationRef[0] = (int) Math.max(1, ChronoUnit.DAYS.between(startInit, endRef[0]) + 1);
+            } catch (Exception ignored) {
+            }
+        }
+        if (existing != null && existing.note != null) {
+            etNote.setText(existing.note);
+        }
+
+        if (existing != null) {
+            tvTitle.setText("编辑经期记录");
+            tvSubtitle.setText("修改起止日期、持续天数或备注");
+            btnSave.setText("保存修改");
+        } else if (startInit.equals(LocalDate.now())) {
+            tvTitle.setText("开始记录今日经期");
+            tvSubtitle.setText("已按默认 " + defaultPeriodDays + " 天自动填充，也可切换为进行中");
+            btnSave.setText("保存记录");
+        } else {
+            tvTitle.setText("补录经期");
+            tvSubtitle.setText("已按默认 " + defaultPeriodDays + " 天推算结束日期，可按需调整");
+            btnSave.setText("确认补录");
+        }
+
+        Runnable syncDialogUi = () -> {
+            tvStart.setText(startRef[0].format(isoFmt));
+            boolean isOngoing = ongoingRef[0];
+            if (isOngoing) {
+                tabModeDays.setBackground(null);
+                tabModeDays.setTextColor(0xFF78746E);
+                tabModeDays.setTypeface(null, Typeface.NORMAL);
+                tabModeOngoing.setBackgroundResource(R.drawable.bg_todo_segment_active);
+                tabModeOngoing.setTextColor(0xFF1B1F1C);
+                tabModeOngoing.setTypeface(null, Typeface.BOLD);
+                llDurationSection.setVisibility(View.GONE);
+            } else {
+                tabModeDays.setBackgroundResource(R.drawable.bg_todo_segment_active);
+                tabModeDays.setTextColor(0xFF1B1F1C);
+                tabModeDays.setTypeface(null, Typeface.BOLD);
+                tabModeOngoing.setBackground(null);
+                tabModeOngoing.setTextColor(0xFF78746E);
+                tabModeOngoing.setTypeface(null, Typeface.NORMAL);
+                llDurationSection.setVisibility(View.VISIBLE);
+                long computedDays = ChronoUnit.DAYS.between(startRef[0], endRef[0]) + 1;
+                tvEnd.setText(endRef[0].format(isoFmt) + "（共 " + computedDays + " 天）");
+                for (int i = 0; i < dlgDayChips.length; i++) {
+                    boolean active = QUICK_DAY_OPTIONS[i] == computedDays;
+                    TextView chip = dlgDayChips[i];
+                    if (active) {
+                        chip.setBackgroundResource(R.drawable.bg_period_day_option_active);
+                        chip.setTextColor(Color.WHITE);
+                        chip.setTypeface(null, Typeface.BOLD);
+                    } else {
+                        chip.setBackground(null);
+                        chip.setTextColor(0xFF6C6A64);
+                        chip.setTypeface(null, Typeface.NORMAL);
+                    }
+                }
+            }
+        };
+
+        LiquidWaterRippleDrawable.attachTapRipple(tabModeDays, 10f, ROSE_ACCENT);
+        LiquidWaterRippleDrawable.attachTapRipple(tabModeOngoing, 10f, ROSE_ACCENT);
+        LiquidWaterRippleDrawable.attachTapRipple(llStartRow, 14f, ROSE_ACCENT);
+        LiquidWaterRippleDrawable.attachTapRipple(llEndRow, 14f, ROSE_ACCENT);
+
+        tabModeDays.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            ongoingRef[0] = false;
+            if (endRef[0].isBefore(startRef[0])) {
+                endRef[0] = startRef[0].plusDays(Math.max(1, durationRef[0]) - 1L);
+            }
+            syncDialogUi.run();
+        });
+
+        tabModeOngoing.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            ongoingRef[0] = true;
+            syncDialogUi.run();
+        });
+
+        for (int i = 0; i < dlgDayChips.length; i++) {
+            final int days = QUICK_DAY_OPTIONS[i];
+            LiquidWaterRippleDrawable.attachTapRipple(dlgDayChips[i], 10f, ROSE_ACCENT);
+            dlgDayChips[i].setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                ongoingRef[0] = false;
+                durationRef[0] = days;
+                endRef[0] = startRef[0].plusDays(days - 1L);
+                syncDialogUi.run();
+            });
+        }
+
+        llStartRow.setOnClickListener(v -> pickDate(startRef[0], picked -> {
+            startRef[0] = picked;
+            if (!ongoingRef[0]) {
+                endRef[0] = picked.plusDays(Math.max(1, durationRef[0]) - 1L);
+            }
+            syncDialogUi.run();
         }));
 
-        new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                .setView(dialogView)
-                .setPositiveButton("保存", (d, w) -> {
-                    String note = etNote.getText().toString().trim();
-                    AuthApiModels.CreatePeriodRequest req = new AuthApiModels.CreatePeriodRequest(
-                            currentUserId, startDate[0], note);
-                    AuthApiClient.createPeriodRecord(this, req, new AuthApiClient.MutationCallback() {
-                        @Override public void onSuccess() {
+        llEndRow.setOnClickListener(v -> pickDate(endRef[0], picked -> {
+            if (picked.isBefore(startRef[0])) {
+                Toast.makeText(this, "结束日期不能早于开始日期", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            endRef[0] = picked;
+            durationRef[0] = (int) Math.max(1, ChronoUnit.DAYS.between(startRef[0], picked) + 1);
+            syncDialogUi.run();
+        }));
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnSave.setOnClickListener(v -> {
+            String startIso = startRef[0].format(isoFmt);
+            String endIso = ongoingRef[0] ? null : endRef[0].format(isoFmt);
+            String note = etNote.getText().toString().trim();
+            btnSave.setEnabled(false);
+
+            if (existing == null) {
+                AuthApiModels.CreatePeriodRequest req = new AuthApiModels.CreatePeriodRequest(
+                        currentUserId, startIso, endIso, note);
+                AuthApiClient.createPeriodRecord(this, req, new AuthApiClient.PeriodCreateCallback() {
+                    @Override
+                    public void onSuccess(int createdId) {
+                        if (endIso != null && createdId > 0) {
+                            // 兼容尚未升级 POST endDate 的线上服务端：紧跟一次 PUT 确保结束日期准确落库
+                            AuthApiModels.UpdatePeriodRequest patch = new AuthApiModels.UpdatePeriodRequest(
+                                    currentUserId, startIso, endIso, note);
+                            AuthApiClient.updatePeriodRecord(PeriodActivity.this, createdId, patch,
+                                    new AuthApiClient.MutationCallback() {
+                                        @Override
+                                        public void onSuccess() {
+                                            runOnUiThread(() -> {
+                                                dialog.dismiss();
+                                                Toast.makeText(PeriodActivity.this, "已记录", Toast.LENGTH_SHORT).show();
+                                                selectedDate = null;
+                                                loadRecords();
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onError(String message) {
+                                            runOnUiThread(() -> {
+                                                dialog.dismiss();
+                                                Toast.makeText(PeriodActivity.this, "已记录开始日期，结束日期同步失败: " + message, Toast.LENGTH_SHORT).show();
+                                                selectedDate = null;
+                                                loadRecords();
+                                            });
+                                        }
+                                    });
+                        } else {
                             runOnUiThread(() -> {
+                                dialog.dismiss();
                                 Toast.makeText(PeriodActivity.this, "已记录", Toast.LENGTH_SHORT).show();
                                 selectedDate = null;
                                 loadRecords();
                             });
                         }
-                        @Override public void onError(String message) {
-                            runOnUiThread(() -> Toast.makeText(PeriodActivity.this, "记录失败: " + message, Toast.LENGTH_SHORT).show());
-                        }
-                    });
-                })
-                .setNegativeButton("取消", null)
-                .show();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        runOnUiThread(() -> {
+                            btnSave.setEnabled(true);
+                            Toast.makeText(PeriodActivity.this, "记录失败: " + message, Toast.LENGTH_SHORT).show();
+                        });
+                    }
+                });
+            } else {
+                AuthApiModels.UpdatePeriodRequest req = new AuthApiModels.UpdatePeriodRequest(
+                        currentUserId, startIso, endIso, note);
+                AuthApiClient.updatePeriodRecord(this, existing.id, req, new AuthApiClient.MutationCallback() {
+                    @Override
+                    public void onSuccess() {
+                        runOnUiThread(() -> {
+                            dialog.dismiss();
+                            Toast.makeText(PeriodActivity.this, "已更新", Toast.LENGTH_SHORT).show();
+                            selectedDate = null;
+                            loadRecords();
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        runOnUiThread(() -> {
+                            btnSave.setEnabled(true);
+                            Toast.makeText(PeriodActivity.this, "更新失败: " + message, Toast.LENGTH_SHORT).show();
+                        });
+                    }
+                });
+            }
+        });
+
+        syncDialogUi.run();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, ROSE_ACCENT);
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
-    private void showEditDialog(AuthApiModels.PeriodRecordData record) {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_text, null);
-        TextView tvTitle = dialogView.findViewById(R.id.tv_dialog_title);
-        LinearLayout llEndRow = dialogView.findViewById(R.id.ll_end_date_row);
-        TextView tvStart = dialogView.findViewById(R.id.tv_start_date_value);
-        TextView tvEnd = dialogView.findViewById(R.id.tv_end_date_value);
-        ImageButton btnClearEnd = dialogView.findViewById(R.id.btn_clear_end_date);
-        EditText etNote = dialogView.findViewById(R.id.et_input);
-
-        tvTitle.setVisibility(View.VISIBLE);
-        tvTitle.setText("✏\uFE0F 编辑记录");
-        llEndRow.setVisibility(View.VISIBLE);
-        btnClearEnd.setVisibility(View.GONE);
-
-        final String[] startDate = {record.startDate};
-        final String[] endDate = {record.endDate};
-        tvStart.setText(startDate[0]);
-        tvEnd.setText(endDate[0] == null ? "进行中（点击设置）" : endDate[0]);
-        if (record.note != null) etNote.setText(record.note);
-
-        tvStart.setOnClickListener(v -> pickDate(startDate[0], picked -> {
-            startDate[0] = picked;
-            tvStart.setText(picked);
-        }));
-        tvEnd.setOnClickListener(v -> pickDate(endDate[0] == null ? LocalDate.now().format(isoFmt) : endDate[0], picked -> {
-            endDate[0] = picked;
-            tvEnd.setText(picked);
-        }));
-
-        new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                .setView(dialogView)
-                .setPositiveButton("保存", (d, w) -> {
-                    String note = etNote.getText().toString().trim();
-                    AuthApiModels.UpdatePeriodRequest req = new AuthApiModels.UpdatePeriodRequest(
-                            currentUserId, startDate[0], endDate[0], note);
-                    AuthApiClient.updatePeriodRecord(this, record.id, req, new AuthApiClient.MutationCallback() {
-                        @Override public void onSuccess() {
-                            runOnUiThread(() -> {
-                                Toast.makeText(PeriodActivity.this, "已更新", Toast.LENGTH_SHORT).show();
-                                selectedDate = null;
-                                loadRecords();
-                            });
-                        }
-                        @Override public void onError(String message) {
-                            runOnUiThread(() -> Toast.makeText(PeriodActivity.this, "更新失败: " + message, Toast.LENGTH_SHORT).show());
-                        }
-                    });
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void pickDate(String currentIso, OnDatePicked callback) {
-        LocalDate cur;
-        try { cur = LocalDate.parse(currentIso, isoFmt); }
-        catch (Exception e) { cur = LocalDate.now(); }
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.YEAR, cur.getYear());
-        c.set(Calendar.MONTH, cur.getMonthValue() - 1);
-        c.set(Calendar.DAY_OF_MONTH, cur.getDayOfMonth());
+    private void pickDate(LocalDate current, OnDatePicked callback) {
+        LocalDate cur = current != null ? current : LocalDate.now();
         new DatePickerDialog(this, (view, y, m, day) -> {
-            String iso = String.format("%04d-%02d-%02d", y, m + 1, day);
-            callback.onPicked(iso);
+            callback.onPicked(LocalDate.of(y, m + 1, day));
         }, cur.getYear(), cur.getMonthValue() - 1, cur.getDayOfMonth()).show();
     }
 
-    interface OnDatePicked { void onPicked(String isoDate); }
+    interface OnDatePicked {
+        void onPicked(LocalDate date);
+    }
 
     private void endPeriod(int recordId, LocalDate endDate) {
         AuthApiModels.UpdatePeriodRequest req = new AuthApiModels.UpdatePeriodRequest(
                 currentUserId, null, endDate.format(isoFmt), null);
         AuthApiClient.updatePeriodRecord(this, recordId, req, new AuthApiClient.MutationCallback() {
-            @Override public void onSuccess() {
+            @Override
+            public void onSuccess() {
                 runOnUiThread(() -> {
-                    Toast.makeText(PeriodActivity.this, "已结束经期", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(PeriodActivity.this, "已结束本期经期", Toast.LENGTH_SHORT).show();
                     loadRecords();
                 });
             }
-            @Override public void onError(String message) {
+
+            @Override
+            public void onError(String message) {
                 runOnUiThread(() -> Toast.makeText(PeriodActivity.this, "操作失败: " + message, Toast.LENGTH_SHORT).show());
             }
         });
@@ -454,33 +835,86 @@ public class PeriodActivity extends AppCompatActivity {
 
     private void deleteRecord(int recordId) {
         AuthApiClient.deletePeriodRecord(this, recordId, currentUserId, new AuthApiClient.MutationCallback() {
-            @Override public void onSuccess() {
+            @Override
+            public void onSuccess() {
                 runOnUiThread(() -> {
                     Toast.makeText(PeriodActivity.this, "已删除", Toast.LENGTH_SHORT).show();
                     selectedDate = null;
                     loadRecords();
                 });
             }
-            @Override public void onError(String message) {
+
+            @Override
+            public void onError(String message) {
                 runOnUiThread(() -> Toast.makeText(PeriodActivity.this, "删除失败: " + message, Toast.LENGTH_SHORT).show());
             }
         });
     }
 
-    // ---- Calendar Grid Adapter ----
+    // ---- Calendar Grid Adapter (Connected Range Capsules + Zero-Alloc Drawables) ----
 
     class CalendarGridAdapter extends BaseAdapter {
         private final LayoutInflater inflater;
+        private final float density;
         private final List<LocalDate> dayCells = new ArrayList<>();
         private final Set<LocalDate> periodDays = new HashSet<>();
         private final Set<LocalDate> partnerDays = new HashSet<>();
         private final Set<LocalDate> predictedDays = new HashSet<>();
 
+        // Cached range drawables: 0=single, 1=start, 2=middle, 3=end
+        private final GradientDrawable[] ownBands = new GradientDrawable[4];
+        private final GradientDrawable[] partnerBands = new GradientDrawable[4];
+        private final GradientDrawable[] predictedBands = new GradientDrawable[4];
+        private final GradientDrawable selectedCircle;
+        private final GradientDrawable todayRing;
+
         CalendarGridAdapter(Context context) {
             inflater = LayoutInflater.from(context);
+            density = context.getResources().getDisplayMetrics().density;
+            float pillR = 17f * density;
+            for (int kind = 0; kind < 4; kind++) {
+                ownBands[kind] = buildBand(0xFFFCE6EC, 0, false, pillR, kind);
+                partnerBands[kind] = buildBand(0xFFF2ECFA, 0, false, pillR, kind);
+                predictedBands[kind] = buildBand(0xFFFDF2F6, 0xFFE293A9, true, pillR, kind);
+            }
+            selectedCircle = new GradientDrawable();
+            selectedCircle.setShape(GradientDrawable.OVAL);
+            selectedCircle.setColor(ROSE_ACCENT);
+
+            todayRing = new GradientDrawable();
+            todayRing.setShape(GradientDrawable.OVAL);
+            todayRing.setColor(Color.TRANSPARENT);
+            todayRing.setStroke(Math.round(1.6f * density), ROSE_ACCENT);
         }
 
-        void updateData() {
+        private GradientDrawable buildBand(@ColorInt int fillColor, @ColorInt int strokeColor,
+                                           boolean dashed, float r, int kind) {
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.RECTANGLE);
+            gd.setColor(fillColor);
+            float[] radii;
+            if (kind == 0) {
+                radii = new float[]{r, r, r, r, r, r, r, r};
+            } else if (kind == 1) {
+                radii = new float[]{r, r, 0f, 0f, 0f, 0f, r, r};
+            } else if (kind == 2) {
+                radii = new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f};
+            } else {
+                radii = new float[]{0f, 0f, r, r, r, r, 0f, 0f};
+            }
+            gd.setCornerRadii(radii);
+            if (strokeColor != 0) {
+                int w = Math.max(1, Math.round(1.1f * density));
+                if (dashed) {
+                    gd.setStroke(w, strokeColor, 3.5f * density, 2.5f * density);
+                } else {
+                    gd.setStroke(w, strokeColor);
+                }
+            }
+            return gd;
+        }
+
+        void refreshData() {
             dayCells.clear();
             periodDays.clear();
             partnerDays.clear();
@@ -497,31 +931,54 @@ public class PeriodActivity extends AppCompatActivity {
                 dayCells.add(firstOfMonth.withDayOfMonth(day));
             }
 
+            LocalDate today = LocalDate.now();
             for (AuthApiModels.PeriodRecordData r : records) {
                 try {
                     LocalDate start = LocalDate.parse(r.startDate, isoFmt);
-                    LocalDate end = r.endDate != null ? LocalDate.parse(r.endDate, isoFmt) : LocalDate.now();
+                    LocalDate end = r.endDate != null ? LocalDate.parse(r.endDate, isoFmt) : today;
                     Set<LocalDate> target = r.userId == currentUserId ? periodDays : partnerDays;
                     for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
                         target.add(d);
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
 
             if (predictedNextStart != null && averageCycleDays != null) {
                 try {
                     LocalDate predicted = LocalDate.parse(predictedNextStart, isoFmt);
-                    int periodLength = 5;
-                    for (int i = 0; i < periodLength; i++) {
+                    for (int i = 0; i < defaultPeriodDays; i++) {
                         predictedDays.add(predicted.plusDays(i));
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
+            notifyDataSetChanged();
         }
 
-        @Override public int getCount() { updateData(); return dayCells.size(); }
-        @Override public Object getItem(int position) { return dayCells.get(position); }
-        @Override public long getItemId(int position) { return position; }
+        private int rangeKind(Set<LocalDate> set, LocalDate date, int col) {
+            boolean hasPrev = col > 0 && set.contains(date.minusDays(1));
+            boolean hasNext = col < 6 && set.contains(date.plusDays(1));
+            if (hasPrev && hasNext) return 2;
+            if (hasPrev) return 3;
+            if (hasNext) return 1;
+            return 0;
+        }
+
+        @Override
+        public int getCount() {
+            return dayCells.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return dayCells.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
@@ -529,11 +986,13 @@ public class PeriodActivity extends AppCompatActivity {
                 convertView = inflater.inflate(R.layout.item_calendar_day, parent, false);
             }
 
+            View vBand = convertView.findViewById(R.id.v_range_band);
             TextView tvDay = convertView.findViewById(R.id.tv_day);
             View vIndicator = convertView.findViewById(R.id.v_indicator);
 
             LocalDate date = dayCells.get(position);
             if (date == null) {
+                vBand.setVisibility(View.GONE);
                 tvDay.setText("");
                 tvDay.setBackground(null);
                 tvDay.setTextColor(Color.TRANSPARENT);
@@ -541,9 +1000,8 @@ public class PeriodActivity extends AppCompatActivity {
                 return convertView;
             }
 
+            int col = position % 7;
             tvDay.setText(String.valueOf(date.getDayOfMonth()));
-            tvDay.setTextColor(Color.parseColor("#6B5566"));
-            tvDay.setBackground(null);
 
             LocalDate today = LocalDate.now();
             boolean isToday = date.equals(today);
@@ -552,37 +1010,51 @@ public class PeriodActivity extends AppCompatActivity {
             boolean isPredicted = predictedDays.contains(date);
             boolean isSelected = date.equals(selectedDate);
 
-            if (isPeriod && (isToday || isSelected)) {
-                tvDay.setTextColor(Color.WHITE);
-                tvDay.setBackgroundResource(R.drawable.bg_period_today_chip);
-            } else if (isPeriod) {
-                tvDay.setTextColor(Color.parseColor("#D8456D"));
-                tvDay.setBackgroundResource(R.drawable.bg_period_day_chip);
+            // 1. Connected range strip behind number
+            if (isPeriod) {
+                vBand.setVisibility(View.VISIBLE);
+                vBand.setBackground(ownBands[rangeKind(periodDays, date, col)]);
             } else if (isPartner) {
-                tvDay.setTextColor(Color.parseColor("#8A6FA0"));
-                tvDay.setBackgroundResource(R.drawable.bg_period_partner_chip);
-            } else if (isPredicted && (isToday || isSelected)) {
-                tvDay.setTextColor(Color.parseColor("#D8456D"));
-                tvDay.setBackgroundResource(R.drawable.bg_period_today_outline);
+                vBand.setVisibility(View.VISIBLE);
+                vBand.setBackground(partnerBands[rangeKind(partnerDays, date, col)]);
             } else if (isPredicted) {
-                tvDay.setTextColor(Color.parseColor("#E37D9A"));
-                tvDay.setBackgroundResource(R.drawable.bg_period_predicted_chip);
-            } else if (isToday || isSelected) {
-                tvDay.setTextColor(Color.parseColor("#FF6B8A"));
-                tvDay.setBackgroundResource(R.drawable.bg_period_selected_chip);
+                vBand.setVisibility(View.VISIBLE);
+                vBand.setBackground(predictedBands[rangeKind(predictedDays, date, col)]);
             } else {
-                tvDay.setBackground(null);
+                vBand.setVisibility(View.GONE);
             }
 
-            if (isPeriod) {
-                vIndicator.setVisibility(View.VISIBLE);
-                vIndicator.setBackgroundResource(R.drawable.bg_period_day);
+            // 2. Day badge foreground & typography
+            if (isSelected) {
+                tvDay.setBackground(selectedCircle);
+                tvDay.setTextColor(Color.WHITE);
+                tvDay.setTypeface(null, Typeface.BOLD);
+            } else if (isToday) {
+                tvDay.setBackground(todayRing);
+                tvDay.setTextColor(ROSE_DEEP);
+                tvDay.setTypeface(null, Typeface.BOLD);
+            } else if (isPeriod) {
+                tvDay.setBackground(null);
+                tvDay.setTextColor(ROSE_DEEP);
+                tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isPartner) {
-                vIndicator.setVisibility(View.VISIBLE);
-                vIndicator.setBackgroundResource(R.drawable.bg_period_predicted);
+                tvDay.setBackground(null);
+                tvDay.setTextColor(0xFF6B5291);
+                tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isPredicted) {
+                tvDay.setBackground(null);
+                tvDay.setTextColor(0xFFC95A7A);
+                tvDay.setTypeface(null, Typeface.NORMAL);
+            } else {
+                tvDay.setBackground(null);
+                tvDay.setTextColor(0xFF2A2826);
+                tvDay.setTypeface(null, Typeface.NORMAL);
+            }
+
+            // 3. Minimal dot indicator (only when partner overlaps own period, avoiding ring clash on Today)
+            if (isPeriod && isPartner) {
                 vIndicator.setVisibility(View.VISIBLE);
-                vIndicator.setBackgroundResource(R.drawable.bg_period_predicted);
+                vIndicator.setBackgroundResource(R.drawable.bg_period_partner_dot);
             } else {
                 vIndicator.setVisibility(View.GONE);
             }
@@ -596,62 +1068,100 @@ public class PeriodActivity extends AppCompatActivity {
     static class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder> {
         private final List<AuthApiModels.PeriodRecordData> records;
         private final int currentUserId;
-        private final OnDeleteListener deleteListener;
-        private final DateTimeFormatter fmt = DateTimeFormatter.ISO_LOCAL_DATE;
+        private final DateTimeFormatter dotFmt;
+        private final Listener listener;
+        private final DateTimeFormatter isoFmt = DateTimeFormatter.ISO_LOCAL_DATE;
 
-        interface OnDeleteListener { void onDelete(AuthApiModels.PeriodRecordData record); }
+        interface Listener {
+            void onEdit(AuthApiModels.PeriodRecordData record);
+            void onDelete(AuthApiModels.PeriodRecordData record);
+        }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
-            TextView tvDateRange, tvDuration, tvNote;
-            ImageButton btnDelete;
+            final View accent;
+            final TextView tvDateRange;
+            final TextView tvOwnerBadge;
+            final TextView tvDuration;
+            final TextView tvNote;
+            final ImageButton btnDelete;
 
             ViewHolder(View v) {
                 super(v);
+                accent = v.findViewById(R.id.v_record_accent);
                 tvDateRange = v.findViewById(R.id.tv_date_range);
+                tvOwnerBadge = v.findViewById(R.id.tv_owner_badge);
                 tvDuration = v.findViewById(R.id.tv_duration);
                 tvNote = v.findViewById(R.id.tv_record_note);
                 btnDelete = v.findViewById(R.id.btn_delete_record);
+                LiquidWaterRippleDrawable.attachTapRipple(v, 22f, ROSE_ACCENT);
             }
         }
 
-        RecordAdapter(List<AuthApiModels.PeriodRecordData> records, int currentUserId, OnDeleteListener deleteListener) {
+        RecordAdapter(List<AuthApiModels.PeriodRecordData> records, int currentUserId,
+                      DateTimeFormatter dotFmt, Listener listener) {
             this.records = records;
             this.currentUserId = currentUserId;
-            this.deleteListener = deleteListener;
+            this.dotFmt = dotFmt;
+            this.listener = listener;
         }
 
+        @NonNull
         @Override
-        public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_period_record, parent, false);
             return new ViewHolder(v);
         }
 
         @Override
-        public void onBindViewHolder(ViewHolder h, int pos) {
+        public void onBindViewHolder(@NonNull ViewHolder h, int pos) {
             AuthApiModels.PeriodRecordData r = records.get(pos);
+            boolean isOwn = r.userId == currentUserId;
 
-            String display = r.startDate;
+            String startLabel = r.startDate;
+            try {
+                startLabel = LocalDate.parse(r.startDate, isoFmt).format(dotFmt);
+            } catch (Exception ignored) {
+            }
+
             if (r.endDate != null) {
-                display += " ~ " + r.endDate;
+                String endLabel = r.endDate;
                 try {
-                    LocalDate start = LocalDate.parse(r.startDate, fmt);
-                    LocalDate end = LocalDate.parse(r.endDate, fmt);
-                    long days = ChronoUnit.DAYS.between(start, end) + 1;
-                    h.tvDuration.setText(days + " 天");
+                    LocalDate start = LocalDate.parse(r.startDate, isoFmt);
+                    LocalDate end = LocalDate.parse(r.endDate, isoFmt);
+                    endLabel = end.format(dotFmt);
+                    long days = Math.max(1, ChronoUnit.DAYS.between(start, end) + 1);
+                    h.tvDuration.setText("持续 " + days + " 天");
                 } catch (Exception e) {
                     h.tvDuration.setText("");
                 }
+                h.tvDateRange.setText(startLabel + " — " + endLabel);
             } else {
-                display += " ~ 进行中";
+                h.tvDateRange.setText(startLabel + " — 进行中");
                 try {
-                    LocalDate start = LocalDate.parse(r.startDate, fmt);
-                    long days = ChronoUnit.DAYS.between(start, LocalDate.now()) + 1;
-                    h.tvDuration.setText("第 " + days + " 天");
+                    LocalDate start = LocalDate.parse(r.startDate, isoFmt);
+                    long days = Math.max(1, ChronoUnit.DAYS.between(start, LocalDate.now()) + 1);
+                    h.tvDuration.setText("进行中 · 第 " + days + " 天");
                 } catch (Exception e) {
                     h.tvDuration.setText("进行中");
                 }
             }
-            h.tvDateRange.setText(display);
+
+            if (isOwn) {
+                h.accent.setBackgroundResource(R.drawable.bg_period_day);
+                h.tvOwnerBadge.setBackgroundResource(R.drawable.bg_period_pill_soft_rose);
+                h.tvOwnerBadge.setTextColor(ROSE_DEEP);
+                h.tvOwnerBadge.setText("本人");
+                h.btnDelete.setVisibility(View.VISIBLE);
+                h.btnDelete.setOnClickListener(v -> listener.onDelete(r));
+            } else {
+                h.accent.setBackgroundResource(R.drawable.bg_period_partner_dot);
+                h.tvOwnerBadge.setBackgroundResource(R.drawable.bg_period_pill_soft_lavender);
+                h.tvOwnerBadge.setTextColor(0xFF6B5291);
+                h.tvOwnerBadge.setText(r.userName != null ? r.userName : "伴侣");
+                h.btnDelete.setVisibility(View.GONE);
+            }
+
+            h.itemView.setOnClickListener(v -> listener.onEdit(r));
 
             if (r.note != null && !r.note.isEmpty()) {
                 h.tvNote.setVisibility(View.VISIBLE);
@@ -659,15 +1169,11 @@ public class PeriodActivity extends AppCompatActivity {
             } else {
                 h.tvNote.setVisibility(View.GONE);
             }
-
-            if (r.userId == currentUserId) {
-                h.btnDelete.setVisibility(View.VISIBLE);
-                h.btnDelete.setOnClickListener(v -> deleteListener.onDelete(r));
-            } else {
-                h.btnDelete.setVisibility(View.GONE);
-            }
         }
 
-        @Override public int getItemCount() { return records.size(); }
+        @Override
+        public int getItemCount() {
+            return records.size();
+        }
     }
 }

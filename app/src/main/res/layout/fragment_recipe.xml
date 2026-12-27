@@ -10,41 +10,52 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/white"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/page_padding_h"
-            android:paddingTop="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp">
+            android:paddingStart="12dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
+            app:lgCornerRadius="24dp"
+            app:lgSurfaceStyle="panel">
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/btn_eat_out"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingEnd="10dp">
+                android:paddingStart="10dp"
+                android:paddingEnd="12dp"
+                app:lgCornerRadius="@dimen/lg_radius_pill"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="chip"
+                app:lgTintColor="@color/brand_green">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_restaurant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="2dp"
+                    android:layout_marginStart="4dp"
                     android:text="出去吃"
                     android:textColor="@color/brand_green"
-                    android:textSize="14sp" />
-            </LinearLayout>
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
             <TextView
                 style="@style/Text.Title.Large"
@@ -58,22 +69,24 @@
                 android:id="@+id/tv_recipe_count"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
+                android:layout_marginEnd="10dp"
                 android:text="0 道菜"
                 android:textColor="@color/text_disabled"
                 android:textSize="13sp" />
 
-            <FrameLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout
                 android:id="@+id/btn_cart"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
-                android:focusable="true">
+                android:focusable="true"
+                app:lgCornerRadius="@dimen/lg_radius_pill"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="frosted">
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_cart" />
 
@@ -82,7 +95,7 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="2dp"
                     android:layout_marginEnd="2dp"
                     android:background="@drawable/badge_background"
                     android:gravity="center"
@@ -91,20 +104,24 @@
                     android:textSize="9sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
-            </FrameLayout>
-        </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
         <!-- 主 Tab 栏: 我的菜谱 / 推荐 -->
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/layout_main_tabs"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:background="@android:color/white"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="6dp"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:visibility="gone">
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:visibility="gone"
+            app:lgCornerRadius="@dimen/lg_radius_pill"
+            app:lgSurfaceStyle="track">
 
             <TextView
                 android:id="@+id/tab_my_recipes"
@@ -119,7 +136,7 @@
 
             <View
                 android:layout_width="1dp"
-                android:layout_height="20dp"
+                android:layout_height="18dp"
                 android:background="@color/border_light" />
 
             <TextView
@@ -131,19 +148,22 @@
                 android:text="推荐"
                 android:textColor="@color/text_disabled"
                 android:textSize="15sp" />
-        </LinearLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/layout_calorie_summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:layout_marginEnd="12dp"
-            android:background="@android:color/white"
+            android:layout_marginBottom="6dp"
             android:orientation="vertical"
-            android:padding="12dp"
-            android:visibility="gone">
+            android:padding="14dp"
+            android:visibility="gone"
+            app:lgCornerRadius="22dp"
+            app:lgSurfaceStyle="card"
+            app:lgTintColor="@color/brand_green">
 
             <TextView
                 android:id="@+id/tv_calorie_summary_title"
@@ -197,7 +217,7 @@
                     android:textColor="@color/bill_blue"
                     android:textSize="12sp" />
             </LinearLayout>
-        </LinearLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
         <LinearLayout
             android:id="@+id/layout_login_prompt"
@@ -215,17 +235,17 @@
                 android:textColor="@color/text_disabled"
                 android:textSize="16sp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidButton
                 android:id="@+id/btn_login_prompt"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/button_background"
+                android:layout_height="44dp"
                 android:gravity="center"
                 android:paddingStart="24dp"
                 android:paddingEnd="24dp"
                 android:text="立即登录"
                 android:textColor="@android:color/white"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                app:lgGlassStyle="accent" />
         </LinearLayout>
 
         <FrameLayout

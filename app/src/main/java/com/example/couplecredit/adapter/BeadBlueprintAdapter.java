@@ -18,6 +18,7 @@ import com.bumptech.glide.Glide;
 import com.example.couplecredit.R;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,13 +70,15 @@ public class BeadBlueprintAdapter extends RecyclerView.Adapter<BeadBlueprintAdap
         holder.tvBuildCount.setText(String.format(Locale.getDefault(), "已制作 %d 次", item.buildCount));
         if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
             holder.ivThumb.setVisibility(View.VISIBLE);
+            if (holder.tvPlaceholder != null) holder.tvPlaceholder.setVisibility(View.GONE);
             Glide.with(holder.itemView.getContext())
                     .load(ApiConfigManager.resolveResourceUrl(holder.itemView.getContext(), item.imageUrl))
-                    .placeholder(R.drawable.ic_default_avatar)
+                    .placeholder(R.drawable.bg_bead_icon_emerald)
                     .centerCrop()
                     .into(holder.ivThumb);
         } else {
             holder.ivThumb.setVisibility(View.GONE);
+            if (holder.tvPlaceholder != null) holder.tvPlaceholder.setVisibility(View.VISIBLE);
         }
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
@@ -98,6 +101,7 @@ public class BeadBlueprintAdapter extends RecyclerView.Adapter<BeadBlueprintAdap
         TextView tvMeta;
         TextView tvBuildCount;
         ImageView ivThumb;
+        TextView tvPlaceholder;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -105,6 +109,8 @@ public class BeadBlueprintAdapter extends RecyclerView.Adapter<BeadBlueprintAdap
             tvMeta = itemView.findViewById(R.id.tv_bead_blueprint_meta);
             tvBuildCount = itemView.findViewById(R.id.tv_bead_blueprint_build_count);
             ivThumb = itemView.findViewById(R.id.iv_bead_blueprint_thumb);
+            tvPlaceholder = itemView.findViewById(R.id.tv_bead_blueprint_placeholder);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 18f, 0xFF07C160);
         }
     }
 }

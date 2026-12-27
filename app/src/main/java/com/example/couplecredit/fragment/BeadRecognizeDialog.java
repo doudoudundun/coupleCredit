@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.view.LayoutInflater;
@@ -30,6 +31,7 @@ import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.ImageCompressor;
 import com.example.couplecredit.view.BeadGridView;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -70,17 +72,25 @@ public class BeadRecognizeDialog {
         btnRecognize = content.findViewById(R.id.btn_recognize);
 
         rvColors.setLayoutManager(new LinearLayoutManager(fragment.requireContext()));
-        RecognizedColorAdapter colorAdapter = new RecognizedColorAdapter();
+        RecognizedColorAdapter colorAdapter = new RecognizedColorAdapter(viewModel);
         rvColors.setAdapter(colorAdapter);
 
-        content.findViewById(R.id.btn_select_image).setOnClickListener(v -> {
+        View btnSelect = content.findViewById(R.id.btn_select_image);
+        View btnCancel = content.findViewById(R.id.btn_cancel);
+        View btnSave = content.findViewById(R.id.btn_save);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSelect, 21f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnRecognize, 21f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 22f, 0xFFFFFFFF);
+
+        btnSelect.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
             fragment.startActivityForResult(intent, REQUEST_IMAGE_PICK);
         });
 
         btnRecognize.setOnClickListener(v -> doRecognize(colorAdapter));
-        content.findViewById(R.id.btn_cancel).setOnClickListener(v -> dialog.dismiss());
-        content.findViewById(R.id.btn_save).setOnClickListener(v -> {
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnSave.setOnClickListener(v -> {
             if (recognizedColors.isEmpty()) {
                 Toast.makeText(fragment.requireContext(), "请先识别颜色", Toast.LENGTH_SHORT).show();
                 return;
@@ -161,6 +171,15 @@ public class BeadRecognizeDialog {
                 codeList.add(c.colorCode);
                 qtyList.add(qty);
                 String hex = "#DDDDDD";
+                if (viewModel != null) {
+                    String normalized = BeadUtils.normalizeColorCode(c.colorCode);
+                    for (BeadInventoryViewModel.BeadInventoryItem inv : viewModel.getInventoryList()) {
+                        if (normalized != null && normalized.equalsIgnoreCase(inv.colorCode) && inv.hexColor != null) {
+                            hex = inv.hexColor;
+                            break;
+                        }
+                    }
+                }
                 colorMap.put(c.colorCode, hex);
             }
         }
@@ -272,6 +291,11 @@ public class BeadRecognizeDialog {
 
     static class RecognizedColorAdapter extends RecyclerView.Adapter<RecognizedColorAdapter.ViewHolder> {
         private List<AuthApiModels.BeadRecognizedColorData> items = new ArrayList<>();
+        private final BeadInventoryViewModel viewModel;
+
+        RecognizedColorAdapter(BeadInventoryViewModel viewModel) {
+            this.viewModel = viewModel;
+        }
 
         void setItems(List<AuthApiModels.BeadRecognizedColorData> items) {
             this.items = items != null ? items : new ArrayList<>();
@@ -286,19 +310,48 @@ public class BeadRecognizeDialog {
 
         @Override public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             AuthApiModels.BeadRecognizedColorData item = items.get(position);
-            holder.tvCode.setText(item.colorCode != null ? item.colorCode : "");
+            String code = item.colorCode != null ? item.colorCode : "";
+            holder.tvCode.setText(code);
             holder.tvQty.setText("每次 " + item.quantityPerBuild + " 颗");
+            if (holder.tvTotal != null) {
+                holder.tvTotal.setText(item.quantityPerBuild + " 颗");
+            }
+            if (holder.viewSwatch != null) {
+                String hex = "#DDDDDD";
+                if (viewModel != null) {
+                    String normalized = BeadUtils.normalizeColorCode(code);
+                    for (BeadInventoryViewModel.BeadInventoryItem inv : viewModel.getInventoryList()) {
+                        if (normalized != null && normalized.equalsIgnoreCase(inv.colorCode) && inv.hexColor != null) {
+                            hex = inv.hexColor;
+                            break;
+                        }
+                    }
+                }
+                GradientDrawable swatch = (GradientDrawable) holder.viewSwatch.getBackground();
+                if (swatch == null) {
+                    swatch = new GradientDrawable();
+                    swatch.setShape(GradientDrawable.OVAL);
+                    float d = holder.itemView.getResources().getDisplayMetrics().density;
+                    swatch.setStroke(Math.max(2, Math.round(d * 1.1f)), Color.parseColor("#D4D0C5"));
+                    holder.viewSwatch.setBackground(swatch);
+                }
+                swatch.setColor(BeadUtils.parseColorSafely(hex));
+            }
         }
 
         @Override public int getItemCount() { return items.size(); }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
+            View viewSwatch;
             TextView tvCode;
             TextView tvQty;
+            TextView tvTotal;
             ViewHolder(View v) {
                 super(v);
+                viewSwatch = v.findViewById(R.id.view_blueprint_color_swatch);
                 tvCode = v.findViewById(R.id.tv_blueprint_color_code);
                 tvQty = v.findViewById(R.id.tv_blueprint_color_quantity);
+                tvTotal = v.findViewById(R.id.tv_blueprint_color_total);
             }
         }
     }

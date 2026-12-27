@@ -85,12 +85,12 @@ public final class FeatureRegistry {
                 Arrays.asList("计划", "小钱包", "存钱", "攒钱"), Collections.emptyList(),
                 FeatureDef.Kind.ROOT, false));
         features.add(feature(BILLS_REPORT, "head.report", "money", "统计报表", "报表",
-                "原月份、收支、归属、日趋势与分类统计", R.drawable.ic_grid_view,
+                "原月份、收支、归属、日趋势与分类统计", R.drawable.ic_report,
                 Arrays.asList("统计", "图表", "分析", "月报"), Collections.emptyList(),
                 FeatureDef.Kind.ROOT, false));
         features.add(feature(BILLS_BUDGET, "activity.budget", "money", "预算", "预算",
                 "月度总预算与分类预算、本月已用与超支；预算按月常设，年份只切换统计窗口",
-                R.drawable.ic_money,
+                R.drawable.ic_budget,
                 Arrays.asList("预算", "月度预算", "分类预算", "超支", "还剩多少"),
                 Collections.singletonList(BILLS_CATEGORIES),
                 FeatureDef.Kind.ROOT, true));
@@ -122,7 +122,7 @@ public final class FeatureRegistry {
                 Arrays.asList("出去吃", "餐厅", "饭店", "外食记录"), Collections.emptyList(),
                 FeatureDef.Kind.ROOT, false));
         features.add(feature(CALORIES_HOME, "activity.calories", "food", "热量", "热量",
-                "热量目标、食物检索、历史与关联记录", R.drawable.ic_heart_filled,
+                "热量目标、食物检索、历史与关联记录", R.drawable.ic_calories,
                 Arrays.asList("卡路里", "营养", "热量管理", "饮食记录"), Collections.emptyList(),
                 FeatureDef.Kind.ROOT, true));
         features.add(feature(TODOS_HOME, "main.todos", "life", "待办", "待办",
@@ -146,7 +146,7 @@ public final class FeatureRegistry {
                 Arrays.asList("共同小记", "日记", "小记", "回忆", "二人记录"),
                 Collections.singletonList(DIARY_ALBUM), FeatureDef.Kind.ROOT, true));
         features.add(feature(DIARY_ALBUM, "activity.diaryAlbum", "together", "回忆册", "回忆册",
-                "把当前共同空间的小记按月装订成册并导出长图", R.drawable.ic_grid_view,
+                "把当前共同空间的小记按月装订成册并导出长图", R.drawable.ic_diary_album,
                 Arrays.asList("回忆册", "月度小记", "月册", "长图", "小记合集"),
                 Collections.singletonList(DIARY_HOME), FeatureDef.Kind.ROOT, true));
         features.add(feature(PROFILE_HOME, "main.profile", "manage", "我的", "我的",

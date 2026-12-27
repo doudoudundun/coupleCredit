@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme (Night). -->
     <style name="Base.Theme.Couplecredit" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="viewInflaterClass">com.example.couplecredit.widget.liquid.LiquidViewInflater</item>
         <item name="colorPrimary">@color/brand_green</item>
@@ -9,6 +9,9 @@
         <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>
         <item name="floatingActionButtonStyle">@style/Widget.Couplecredit.LiquidFab</item>
         <item name="tabStyle">@style/Widget.Couplecredit.LiquidTabLayout</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidAlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidBottomSheetDialog</item>
     </style>
 
     <style name="ThemeOverlay.Couplecredit.FullscreenContainer" parent="">

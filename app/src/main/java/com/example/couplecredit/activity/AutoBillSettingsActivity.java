@@ -424,7 +424,7 @@ public class AutoBillSettingsActivity extends AppCompatActivity {
                 ? draft.occurredTime
                 : new SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(nowDate);
 
-        new AlertDialog.Builder(this)
+        AlertDialog confirmDialog = new AlertDialog.Builder(this)
                 .setTitle("确认入账")
                 .setView(container)
                 .setPositiveButton("确认", (dialog, which) -> {
@@ -459,7 +459,8 @@ public class AutoBillSettingsActivity extends AppCompatActivity {
                             hasMerchant && cbRememberCategory.isChecked());
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        com.example.couplecredit.utils.DialogHelper.showLiquid(confirmDialog);
     }
 
     private void confirmDraft(AutoBillLocalStore.LocalDraft draft,

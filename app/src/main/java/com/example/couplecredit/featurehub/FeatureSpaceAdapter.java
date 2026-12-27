@@ -155,18 +155,24 @@ public final class FeatureSpaceAdapter extends RecyclerView.Adapter<RecyclerView
     }
 
     final class GroupViewHolder extends RecyclerView.ViewHolder {
+        private final View accent;
         private final TextView title;
         private final Button actions;
         private final TextView count;
 
         GroupViewHolder(View itemView) {
             super(itemView);
+            accent = itemView.findViewById(R.id.view_group_accent);
             title = itemView.findViewById(R.id.tv_group_title);
             actions = itemView.findViewById(R.id.btn_group_actions);
             count = itemView.findViewById(R.id.tv_group_count);
         }
 
         void bind(Row row, int position) {
+            if (accent != null) {
+                accent.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        iconTintForGroup(row.groupId)));
+            }
             title.setText(row.groupTitle);
             int featureCount = 0;
             for (int i = position + 1; position >= 0 && i < rows.size() && !rows.get(i).header; i++) {
@@ -217,6 +223,10 @@ public final class FeatureSpaceAdapter extends RecyclerView.Adapter<RecyclerView
             boolean hidden = card != null && !card.isVisible();
             boolean pinned = pinnedFeatureIds.contains(feature.getFeatureId());
             icon.setImageResource(feature.getIconResId());
+            String paletteGroup = feature.getGroup();
+            icon.setBackgroundResource(iconBgForGroup(paletteGroup));
+            int tint = iconTintForGroup(paletteGroup);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
             title.setText(feature.getTitle());
             size.setText(cardSize.name());
             size.setVisibility(editing && !row.catalog ? View.VISIBLE : View.GONE);
@@ -284,6 +294,44 @@ public final class FeatureSpaceAdapter extends RecyclerView.Adapter<RecyclerView
 
         private int dp(int value) {
             return Math.round(value * itemView.getResources().getDisplayMetrics().density);
+        }
+    }
+
+    private static int iconBgForGroup(String groupId) {
+        if (groupId == null) return R.drawable.bg_my_chip_green;
+        switch (groupId) {
+            case "inventory":
+                return R.drawable.bg_my_chip_teal;
+            case "food":
+                return R.drawable.bg_my_chip_orange;
+            case "together":
+                return R.drawable.bg_my_chip_rose;
+            case "life":
+                return R.drawable.bg_my_chip_indigo;
+            case "manage":
+                return R.drawable.bg_my_chip_blue;
+            case "money":
+            default:
+                return R.drawable.bg_my_chip_green;
+        }
+    }
+
+    private static int iconTintForGroup(String groupId) {
+        if (groupId == null) return 0xFF067A43;
+        switch (groupId) {
+            case "inventory":
+                return 0xFF0D9488;
+            case "food":
+                return 0xFFD97706;
+            case "together":
+                return 0xFFE05282;
+            case "life":
+                return 0xFF4F5FD5;
+            case "manage":
+                return 0xFF2F6FED;
+            case "money":
+            default:
+                return 0xFF067A43;
         }
     }
 }

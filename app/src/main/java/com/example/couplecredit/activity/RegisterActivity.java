@@ -14,6 +14,8 @@ import com.example.couplecredit.BuildConfig;
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
+import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 /**
  * 注册页面Activity
@@ -33,6 +35,7 @@ public class RegisterActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
+        SystemBarUtils.apply(this, findViewById(R.id.scroll_register), true);
         
         // 初始化UI组件
         initViews();
@@ -77,6 +80,7 @@ public class RegisterActivity extends AppCompatActivity {
                 finish();
             }
         });
+        LiquidWaterRippleDrawable.attachTapRipple(tvLoginHint, 999f, 0xFF07C160);
     }
     
     /**
@@ -125,9 +129,14 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
         
+        btnRegister.setEnabled(false);
+        btnRegister.setText("注册中…");
+
         AuthApiClient.register(RegisterActivity.this, username, email, password, inviteCode, new AuthApiClient.Callback() {
             @Override
             public void onSuccess(AuthApiModels.AuthResponse response) {
+                btnRegister.setEnabled(true);
+                btnRegister.setText("注册");
                 Toast.makeText(RegisterActivity.this, "注册成功！", Toast.LENGTH_SHORT).show();
                 Intent intent = new Intent(RegisterActivity.this, LoginActivity.class);
                 startActivity(intent);
@@ -136,6 +145,8 @@ public class RegisterActivity extends AppCompatActivity {
 
             @Override
             public void onError(String error) {
+                btnRegister.setEnabled(true);
+                btnRegister.setText("注册");
                 Toast.makeText(RegisterActivity.this, "注册失败: " + error, Toast.LENGTH_LONG).show();
             }
         });

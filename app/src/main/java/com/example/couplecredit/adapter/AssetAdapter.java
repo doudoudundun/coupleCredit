@@ -14,8 +14,10 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.AssetImageDisplay;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.List;
+import java.util.Locale;
 
 public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> {
 
@@ -24,7 +26,7 @@ public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> 
     }
 
     private List<AuthApiModels.AssetItemData> assets;
-    private OnAssetClickListener listener;
+    private final OnAssetClickListener listener;
 
     public AssetAdapter(List<AuthApiModels.AssetItemData> assets, OnAssetClickListener listener) {
         this.assets = assets;
@@ -48,27 +50,32 @@ public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         AuthApiModels.AssetItemData asset = assets.get(position);
 
-        holder.tvAssetName.setText(asset.name);
-        holder.tvAssetInfo.setText(asset.holdDays + "天 · ¥" + String.format("%.1f", asset.dailyCost) + "/天");
-        holder.tvAssetPrice.setText("¥" + String.format("%.0f", asset.purchasePrice != null ? asset.purchasePrice : 0));
+        holder.tvAssetName.setText(asset.name != null ? asset.name : "未命名资产");
+        holder.tvAssetInfo.setText(String.format(Locale.CHINA, "%d天 · ¥%.1f/天", asset.holdDays, asset.dailyCost));
+        Double price = asset.currentValue != null ? asset.currentValue : asset.purchasePrice;
+        holder.tvAssetPrice.setText(price != null ? String.format(Locale.CHINA, "¥%.0f", price) : "未填价格");
 
-        // Set status
         if (asset.status != null) {
             switch (asset.status) {
                 case "active":
                     holder.tvAssetStatus.setText("在用");
-                    holder.tvAssetStatus.setTextColor(0xFF4CAF50);
-                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_status_active);
+                    holder.tvAssetStatus.setTextColor(0xFF067A43);
+                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_asset_badge_active);
                     break;
                 case "idle":
                     holder.tvAssetStatus.setText("闲置");
-                    holder.tvAssetStatus.setTextColor(0xFFFF9800);
-                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_status_idle);
+                    holder.tvAssetStatus.setTextColor(0xFFB26A00);
+                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_asset_badge_idle);
                     break;
                 case "disposed":
                     holder.tvAssetStatus.setText("已处置");
-                    holder.tvAssetStatus.setTextColor(0xFF757575);
-                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_status_disposed);
+                    holder.tvAssetStatus.setTextColor(0xFF6B726D);
+                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_asset_badge_disposed);
+                    break;
+                default:
+                    holder.tvAssetStatus.setText("在用");
+                    holder.tvAssetStatus.setTextColor(0xFF067A43);
+                    holder.tvAssetStatus.setBackgroundResource(R.drawable.bg_asset_badge_active);
                     break;
             }
         }
@@ -86,7 +93,7 @@ public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> 
 
     @Override
     public int getItemCount() {
-        return assets.size();
+        return assets == null ? 0 : assets.size();
     }
 
     @Override
@@ -106,6 +113,7 @@ public class AssetAdapter extends RecyclerView.Adapter<AssetAdapter.ViewHolder> 
             tvAssetInfo = itemView.findViewById(R.id.tv_asset_info);
             tvAssetPrice = itemView.findViewById(R.id.tv_asset_price);
             tvAssetStatus = itemView.findViewById(R.id.tv_asset_status);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 18f, 0xFF07C160);
         }
     }
 }

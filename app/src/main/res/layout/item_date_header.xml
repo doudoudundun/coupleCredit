@@ -1,23 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="6dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginBottom="6dp"
     android:orientation="vertical"
-    android:layout_margin="8dp"
-    android:background="@drawable/items_bg"
-    android:elevation="1dp">
+    android:paddingBottom="4dp"
+    app:lgCornerRadius="20dp"
+    app:lgSurfaceStyle="card">
 
     <!-- 日期头部 -->
     <TextView
         android:id="@+id/tv_date_header"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.04"
+        android:paddingStart="16dp"
+        android:paddingTop="13dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
         android:text="08.07"
-        android:textSize="14sp"
         android:textColor="@color/text_muted"
-        android:textStyle="bold"
-        android:padding="16dp"
-        android:paddingBottom="8dp" />
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0.5dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@color/divider_soft" />
 
     <!-- 账单列表容器 -->
     <LinearLayout
@@ -26,4 +42,4 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-</LinearLayout>
+</com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>

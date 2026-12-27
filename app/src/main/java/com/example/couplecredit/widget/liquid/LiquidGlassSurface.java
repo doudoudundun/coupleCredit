@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.os.Build;
@@ -22,16 +21,10 @@ import androidx.core.graphics.ColorUtils;
 import com.example.couplecredit.R;
 
 /**
- * Apple Liquid Glass 光学材质绘制器（零 {@code onDraw} 分配）。
+ * 柔瓷轻玻（Silk & Ceramic）材质绘制器（零 {@code onDraw} 分配）。
  *
- * <p>集中封装液态玻璃悬浮控件的光学层次：
- * <ol>
- *   <li>半透明玻璃基底或品牌绿着色玻璃基底（带 135° 左上向右下柔和明暗梯度）；</li>
- *   <li>环境高光漫射（主光源 135°，反射强度 ≤ 0.25）；</li>
- *   <li>仅在形变/滑动瞬间微弱可见的边缘 RGB 色散（红 1.12 / 蓝 0.88，严禁霓虹彩虹边）；</li>
- *   <li>1dp 双重菲涅尔内高光描边（左上角最亮 rgba(255,255,255,0.85)，右下角次级回弹高光）；</li>
- *   <li>极细外轮廓界线（确保浅色玻璃在 #FFFFFF 纯白画布上依然清晰可辨）。</li>
- * </ol>
+ * <p>核心原则：把真正的玻璃通透与高光克制地留给悬浮层（面板、浮窗、底栏、深色烟熏徽章），
+ * 静态卡片与输入槽采用纯净无厚重灰边的温润柔瓷与凹陷暖石材质，彻底消除双重描边与脏灰感。
  */
 public final class LiquidGlassSurface {
 
@@ -40,29 +33,41 @@ public final class LiquidGlassSurface {
     public static final int STYLE_TRACK = 2;
     public static final int STYLE_INDICATOR = 3;
     public static final int STYLE_OUTLINED = 4;
+    public static final int STYLE_PANEL = 5;
+    public static final int STYLE_CARD = 6;
+    public static final int STYLE_INPUT = 7;
+    public static final int STYLE_CHIP = 8;
+    public static final int STYLE_CLEAR = 9;
 
     private final Context context;
     private final float density;
+    @ColorInt
+    private final int overlayHairlineLight;
+    @ColorInt
+    private final int overlayHairlineNight;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint focusRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint hairlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint innerShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint focusFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    private final Path clipPath = new Path();
     private final RectF workRect = new RectF();
     private final RectF rimRect = new RectF();
-    private final RectF dispersionRect = new RectF();
 
     private int style = STYLE_FROSTED;
     @ColorInt
     private int accentColor;
     @ColorInt
     private int customBaseColor = 0;
+    @ColorInt
+    private int tintColor = 0;
     private float rimStrokePx;
     private float hairlineStrokePx;
+    private float focusProgress = 0f;
+    private boolean backdropActive = false;
 
     // Shader 缓存键
     private float cachedL = Float.NaN;
@@ -72,9 +77,15 @@ public final class LiquidGlassSurface {
     private int cachedStyle = -1;
     private int cachedAccent = 0;
     private int cachedCustomBase = 0;
+    private int cachedTint = 0;
     private boolean cachedNight = false;
+    private boolean cachedBackdropActive = false;
 
     private LinearGradient fillShader;
+    @ColorInt
+    private int fillColor = Color.TRANSPARENT;
+    @ColorInt
+    private int hairlineColor = 0;
     private LinearGradient sheenShader;
     private LinearGradient rimShader;
     private LinearGradient trackInnerShadowShader;
@@ -82,9 +93,11 @@ public final class LiquidGlassSurface {
     public LiquidGlassSurface(@NonNull Context context) {
         this.context = context.getApplicationContext();
         this.density = context.getResources().getDisplayMetrics().density;
+        this.overlayHairlineLight = ContextCompat.getColor(context, R.color.lg_glass_outer_hairline_light);
+        this.overlayHairlineNight = ContextCompat.getColor(context, R.color.lg_glass_outer_hairline_night);
         this.accentColor = ContextCompat.getColor(context, R.color.lg_accent);
-        this.rimStrokePx = Math.max(1f, context.getResources().getDimension(R.dimen.lg_rim_stroke_width));
-        this.hairlineStrokePx = Math.max(0.75f, 0.6f * density);
+        this.rimStrokePx = Math.max(1f, 0.75f * density);
+        this.hairlineStrokePx = Math.max(1f, 0.85f * density);
 
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setDither(true);
@@ -96,13 +109,15 @@ public final class LiquidGlassSurface {
         rimPaint.setStrokeWidth(rimStrokePx);
         rimPaint.setStrokeJoin(Paint.Join.ROUND);
 
+        focusRimPaint.setStyle(Paint.Style.STROKE);
+        focusRimPaint.setStrokeWidth(Math.max(1.5f, 1.5f * density));
+        focusRimPaint.setStrokeJoin(Paint.Join.ROUND);
+
         hairlinePaint.setStyle(Paint.Style.STROKE);
         hairlinePaint.setStrokeWidth(hairlineStrokePx);
 
-        dispersionPaint.setStyle(Paint.Style.STROKE);
-        dispersionPaint.setStrokeWidth(Math.max(1f, 0.85f * density));
-
         innerShadowPaint.setStyle(Paint.Style.FILL);
+        focusFillPaint.setStyle(Paint.Style.FILL);
     }
 
     public void setStyle(int style) {
@@ -128,7 +143,6 @@ public final class LiquidGlassSurface {
         return accentColor;
     }
 
-    /** 覆盖基础填充色（传 0 恢复按 style 解析）。 */
     public void setCustomBaseColor(@ColorInt int baseColor) {
         if (this.customBaseColor != baseColor) {
             this.customBaseColor = baseColor;
@@ -136,8 +150,26 @@ public final class LiquidGlassSurface {
         }
     }
 
+    public void setTintColor(@ColorInt int tintColor) {
+        if (this.tintColor != tintColor) {
+            this.tintColor = tintColor;
+            invalidateShaders();
+        }
+    }
+
+    public void setFocusProgress(float progress) {
+        this.focusProgress = LiquidMotion.clamp(progress, 0f, 1f);
+    }
+
+    public void setBackdropActive(boolean active) {
+        if (this.backdropActive != active) {
+            this.backdropActive = active;
+            invalidateShaders();
+        }
+    }
+
     public void setRimStrokePx(float strokePx) {
-        this.rimStrokePx = Math.max(1f, strokePx);
+        this.rimStrokePx = Math.max(0.75f, strokePx);
         rimPaint.setStrokeWidth(this.rimStrokePx);
     }
 
@@ -150,14 +182,6 @@ public final class LiquidGlassSurface {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /**
-     * 在给定矩形区域绘制完整液态玻璃胶囊/圆角表面。
-     *
-     * @param canvas          目标画布
-     * @param bounds          绘制区域
-     * @param cornerRadius    圆角半径（传入 {@code >= min(w,h)/2} 即完全胶囊）
-     * @param motionIntensity 运动/形变强度 {@code [0, 1]}，用于仅在动态瞬间激活微弱边缘色散与高光增强
-     */
     public void draw(@NonNull Canvas canvas, @NonNull RectF bounds, float cornerRadius, float motionIntensity) {
         if (bounds.width() <= 0f || bounds.height() <= 0f) {
             return;
@@ -166,52 +190,78 @@ public final class LiquidGlassSurface {
         float r = Math.min(cornerRadius, Math.min(bounds.width(), bounds.height()) * 0.5f);
         ensureShaders(bounds, night);
 
-        // 1. 基底玻璃填充
-        fillPaint.setShader(fillShader);
+        // 1. 基底填充（纯色直接走快速实心路径，仅真渐变才绑定 Shader）
+        if (fillShader != null) {
+            fillPaint.setShader(fillShader);
+            fillPaint.setAlpha(255);
+        } else {
+            fillPaint.setShader(null);
+            fillPaint.setColor(fillColor);
+        }
         canvas.drawRoundRect(bounds, r, r, fillPaint);
-        fillPaint.setShader(null);
+        if (fillShader != null) {
+            fillPaint.setShader(null);
+        }
 
-        // 2. 轨道顶部极淡内凹阴影，强化悬浮胶囊的层次
+        // 2. 输入槽聚焦态平滑提亮至纯白（告别死板灰框）
+        if (style == STYLE_INPUT && focusProgress > 0.01f) {
+            int focusedFill = night ? Color.rgb(34, 36, 41) : Color.WHITE;
+            focusFillPaint.setColor(ColorUtils.setAlphaComponent(focusedFill, Math.round(focusProgress * 255f)));
+            canvas.drawRoundRect(bounds, r, r, focusFillPaint);
+        }
+
+        // 3. 凹陷轨道极轻顶部内影（无外框，靠微弱明暗建立凹槽质感）
         if (style == STYLE_TRACK && trackInnerShadowShader != null) {
             innerShadowPaint.setShader(trackInnerShadowShader);
             canvas.drawRoundRect(bounds, r, r, innerShadowPaint);
             innerShadowPaint.setShader(null);
         }
 
-        // 3. 135° 环境漫射与顶部玻璃液面光泽
-        if (sheenShader != null && style != STYLE_TRACK) {
+        // 4. 克制顶部微光（仅用于悬浮面板与深色烟熏玻璃，静态白卡保持纯粹哑光柔瓷）
+        if (sheenShader != null) {
             sheenPaint.setShader(sheenShader);
-            int baseAlpha = (style == STYLE_ACCENT) ? 255 : 220;
-            int boosted = Math.min(255, Math.round(baseAlpha + motionIntensity * 35f));
-            sheenPaint.setAlpha(boosted);
+            sheenPaint.setAlpha(255);
             canvas.drawRoundRect(bounds, r, r, sheenPaint);
             sheenPaint.setShader(null);
         }
 
-        // 4. 仅在运动/形变瞬间可见的边缘微色散（R 1.12 / B 0.88），克制无彩虹边
-        float clampedMotion = LiquidMotion.clamp(motionIntensity, 0f, 1f);
-        if (clampedMotion > 0.02f && style != STYLE_TRACK) {
-            drawMicroChromaticAberration(canvas, bounds, r, clampedMotion, night);
+        // 5. 极细单层高光边（绝不与外黑边叠成廉价双层描边）
+        if (rimShader != null) {
+            float inset = rimStrokePx * 0.5f;
+            rimRect.set(bounds.left + inset, bounds.top + inset,
+                    bounds.right - inset, bounds.bottom - inset);
+            if (rimRect.width() > 0f && rimRect.height() > 0f) {
+                rimPaint.setShader(rimShader);
+                rimPaint.setAlpha(255);
+                float rr = Math.max(0f, r - inset);
+                canvas.drawRoundRect(rimRect, rr, rr, rimPaint);
+                rimPaint.setShader(null);
+            }
         }
 
-        // 5. 135° 双重菲涅尔内高光描边
-        float rimInset = rimStrokePx * 0.5f + hairlineStrokePx * 0.35f;
-        rimRect.set(bounds.left + rimInset, bounds.top + rimInset,
-                bounds.right - rimInset, bounds.bottom - rimInset);
-        float rimR = Math.max(0f, r - rimInset);
-        if (rimRect.width() > 0f && rimRect.height() > 0f && rimShader != null) {
-            rimPaint.setShader(rimShader);
-            rimPaint.setAlpha(Math.min(255, Math.round(235 + clampedMotion * 20f)));
-            canvas.drawRoundRect(rimRect, rimR, rimR, rimPaint);
-            rimPaint.setShader(null);
+        // 6. 极弱外轮廓（使用 ensureShaders 中缓存的描边色，避免每帧查资源表）
+        if (hairlineColor != 0) {
+            float inset = hairlineStrokePx * 0.5f;
+            workRect.set(bounds.left + inset, bounds.top + inset,
+                    bounds.right - inset, bounds.bottom - inset);
+            hairlinePaint.setColor(hairlineColor);
+            canvas.drawRoundRect(workRect, Math.max(0f, r - inset), Math.max(0f, r - inset), hairlinePaint);
         }
 
-        // 6. 极细外轮廓线（保证亮色玻璃在纯白画布上边界锐利干净）
-        drawOuterHairline(canvas, bounds, r, night);
+        // 7. 输入槽聚焦态单层品牌绿描边
+        if (focusProgress > 0.01f) {
+            float fInset = focusRimPaint.getStrokeWidth() * 0.5f;
+            workRect.set(bounds.left + fInset, bounds.top + fInset,
+                    bounds.right - fInset, bounds.bottom - fInset);
+            float fr = Math.max(0f, r - fInset);
+            focusRimPaint.setColor(ColorUtils.setAlphaComponent(accentColor,
+                    Math.round(focusProgress * (night ? 220f : 230f))));
+            canvas.drawRoundRect(workRect, fr, fr, focusRimPaint);
+        }
     }
 
     /**
-     * 仅为已有自定义背景的悬浮控件叠加 135° 菲涅尔内高光与微弱玻璃顶光，不覆盖底层颜色。
+     * 为已有自定义背景的卡片/FAB 叠加极克制的光影轮廓（不再画厚重灰框或塑料反光）。
      */
     public void drawGlassOverlay(@NonNull Canvas canvas, @NonNull RectF bounds, float cornerRadius,
                                  float motionIntensity, boolean darkSurface) {
@@ -220,96 +270,55 @@ public final class LiquidGlassSurface {
         }
         boolean night = isNightMode();
         float r = Math.min(cornerRadius, Math.min(bounds.width(), bounds.height()) * 0.5f);
-        int overlayStyle = darkSurface ? STYLE_ACCENT : STYLE_FROSTED;
-        if (this.style != overlayStyle) {
-            this.style = overlayStyle;
-            invalidateShaders();
-        }
-        ensureShaders(bounds, night);
-
-        if (sheenShader != null) {
-            sheenPaint.setShader(sheenShader);
-            sheenPaint.setAlpha(darkSurface ? 195 : 150);
-            canvas.drawRoundRect(bounds, r, r, sheenPaint);
-            sheenPaint.setShader(null);
-        }
-
-        float clampedMotion = LiquidMotion.clamp(motionIntensity, 0f, 1f);
-        if (clampedMotion > 0.02f) {
-            drawMicroChromaticAberration(canvas, bounds, r, clampedMotion, night);
-        }
-
-        float rimInset = rimStrokePx * 0.5f;
-        rimRect.set(bounds.left + rimInset, bounds.top + rimInset,
-                bounds.right - rimInset, bounds.bottom - rimInset);
-        float rimR = Math.max(0f, r - rimInset);
-        if (rimRect.width() > 0f && rimRect.height() > 0f && rimShader != null) {
-            rimPaint.setShader(rimShader);
-            rimPaint.setAlpha(darkSurface ? 225 : 240);
-            canvas.drawRoundRect(rimRect, rimR, rimR, rimPaint);
-            rimPaint.setShader(null);
-        }
-
-        if (!darkSurface) {
-            drawOuterHairline(canvas, bounds, r, night);
-        }
-    }
-
-    private void drawMicroChromaticAberration(@NonNull Canvas canvas, @NonNull RectF bounds,
-                                              float r, float motionIntensity, boolean night) {
-        float maxShift = 0.75f * density * motionIntensity;
-        // 依据规范 IOR: R 1.12 (+0.12), B 0.88 (-0.12)，保持极低透明度
-        float shiftR = maxShift * (LiquidMotion.IOR_RED - LiquidMotion.IOR_GREEN) / 0.12f;
-        float shiftB = maxShift * (LiquidMotion.IOR_GREEN - LiquidMotion.IOR_BLUE) / 0.12f;
-        int alpha = Math.round((night ? 26f : 22f) * motionIntensity);
-        if (alpha <= 1) {
-            return;
-        }
-
-        clipPath.reset();
-        clipPath.addRoundRect(bounds, r, r, Path.Direction.CW);
-        int save = canvas.save();
-        canvas.clipPath(clipPath);
-
-        float inset = rimStrokePx * 0.8f;
-        // 红通道微偏移
-        dispersionRect.set(bounds.left + inset + shiftR, bounds.top + inset,
-                bounds.right - inset + shiftR, bounds.bottom - inset);
-        dispersionPaint.setColor(Color.argb(alpha, 255, 92, 92));
-        canvas.drawRoundRect(dispersionRect, Math.max(0f, r - inset), Math.max(0f, r - inset), dispersionPaint);
-
-        // 蓝通道反方向微偏移
-        dispersionRect.set(bounds.left + inset - shiftB, bounds.top + inset,
-                bounds.right - inset - shiftB, bounds.bottom - inset);
-        dispersionPaint.setColor(Color.argb(alpha, 50, 145, 255));
-        canvas.drawRoundRect(dispersionRect, Math.max(0f, r - inset), Math.max(0f, r - inset), dispersionPaint);
-
-        canvas.restoreToCount(save);
-    }
-
-    private void drawOuterHairline(@NonNull Canvas canvas, @NonNull RectF bounds, float r, boolean night) {
-        if (style == STYLE_ACCENT) {
-            // 品牌绿玻璃外圈给极淡同色压边，增强精致感
-            hairlinePaint.setColor(ColorUtils.setAlphaComponent(
-                    ColorUtils.blendARGB(accentColor, Color.BLACK, 0.25f), night ? 90 : 48));
-        } else if (style == STYLE_OUTLINED) {
-            hairlinePaint.setColor(ColorUtils.setAlphaComponent(accentColor, night ? 160 : 120));
+        if (darkSurface) {
+            float inset = rimStrokePx * 0.5f;
+            rimRect.set(bounds.left + inset, bounds.top + inset,
+                    bounds.right - inset, bounds.bottom - inset);
+            if (rimRect.width() > 0f && rimRect.height() > 0f) {
+                rimPaint.setShader(null);
+                rimPaint.setColor(Color.argb(42, 255, 255, 255));
+                canvas.drawRoundRect(rimRect, Math.max(0f, r - inset), Math.max(0f, r - inset), rimPaint);
+            }
         } else {
-            hairlinePaint.setColor(ContextCompat.getColor(context,
-                    night ? R.color.lg_glass_outer_hairline_night : R.color.lg_glass_outer_hairline_light));
+            float inset = hairlineStrokePx * 0.5f;
+            workRect.set(bounds.left + inset, bounds.top + inset,
+                    bounds.right - inset, bounds.bottom - inset);
+            hairlinePaint.setColor(night ? overlayHairlineNight : overlayHairlineLight);
+            canvas.drawRoundRect(workRect, Math.max(0f, r - inset), Math.max(0f, r - inset), hairlinePaint);
         }
-        float inset = hairlineStrokePx * 0.5f;
-        workRect.set(bounds.left + inset, bounds.top + inset,
-                bounds.right - inset, bounds.bottom - inset);
-        float hr = Math.max(0f, r - inset);
-        canvas.drawRoundRect(workRect, hr, hr, hairlinePaint);
+    }
+
+    @ColorInt
+    private int resolveHairlineColor(boolean night) {
+        if (style == STYLE_PANEL) {
+            return night ? Color.argb(40, 255, 255, 255) : Color.argb(32, 20, 28, 24);
+        } else if (style == STYLE_CARD || style == STYLE_FROSTED) {
+            return ContextCompat.getColor(context,
+                    night ? R.color.lg_glass_outer_hairline_night : R.color.lg_glass_outer_hairline_light);
+        } else if (style == STYLE_INPUT) {
+            if (customBaseColor != 0 && Color.alpha(customBaseColor) < 255) {
+                return night ? Color.argb(26, 255, 255, 255) : Color.argb(20, 20, 28, 24);
+            }
+            return night ? Color.argb(28, 255, 255, 255) : Color.rgb(222, 219, 211);
+        } else if (style == STYLE_CHIP) {
+            return tintColor != 0
+                    ? ColorUtils.setAlphaComponent(
+                            ColorUtils.blendARGB(tintColor | 0xFF000000, Color.WHITE, night ? 0.1f : 0.72f),
+                            night ? 68 : 255)
+                    : (night ? Color.argb(28, 255, 255, 255) : Color.rgb(227, 224, 216));
+        } else if (style == STYLE_TRACK && !night && customBaseColor == 0) {
+            return Color.rgb(211, 208, 200);
+        }
+        return 0;
     }
 
     private void ensureShaders(@NonNull RectF bounds, boolean night) {
         if (cachedStyle == style
                 && cachedAccent == accentColor
                 && cachedCustomBase == customBaseColor
+                && cachedTint == tintColor
                 && cachedNight == night
+                && cachedBackdropActive == backdropActive
                 && cachedL == bounds.left
                 && cachedT == bounds.top
                 && cachedR == bounds.right
@@ -319,7 +328,9 @@ public final class LiquidGlassSurface {
         cachedStyle = style;
         cachedAccent = accentColor;
         cachedCustomBase = customBaseColor;
+        cachedTint = tintColor;
         cachedNight = night;
+        cachedBackdropActive = backdropActive;
         cachedL = bounds.left;
         cachedT = bounds.top;
         cachedR = bounds.right;
@@ -330,102 +341,137 @@ public final class LiquidGlassSurface {
         float r = bounds.right;
         float b = bounds.bottom;
 
-        // 135° 光照向量：左上 (l, t) -> 右下 (r, b)
+        fillShader = null;
+        fillColor = Color.TRANSPARENT;
+        hairlineColor = resolveHairlineColor(night);
+        sheenShader = null;
+        rimShader = null;
+        trackInnerShadowShader = null;
+
         if (style == STYLE_ACCENT) {
             int base = customBaseColor != 0 ? customBaseColor : accentColor;
-            int topLeft = ColorUtils.blendARGB(base, Color.WHITE, night ? 0.12f : 0.16f);
-            int bottomRight = ColorUtils.blendARGB(base, Color.BLACK, night ? 0.16f : 0.08f);
-            fillShader = new LinearGradient(l, t, r, b,
-                    new int[]{topLeft, base, bottomRight},
-                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
-
-            sheenShader = new LinearGradient(l, t, l + bounds.width() * 0.45f, b,
-                    new int[]{Color.argb(night ? 46 : 64, 255, 255, 255),
-                            Color.argb(night ? 10 : 16, 255, 255, 255),
-                            Color.TRANSPARENT},
+            int top = ColorUtils.blendARGB(base, Color.WHITE, night ? 0.08f : 0.10f);
+            int bottom = ColorUtils.blendARGB(base, Color.BLACK, night ? 0.16f : 0.12f);
+            fillShader = new LinearGradient(l, t, l, b,
+                    new int[]{top, base, bottom},
                     new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
 
-            rimShader = new LinearGradient(l, t, r, b,
-                    new int[]{Color.argb(night ? 140 : 196, 255, 255, 255),
-                            Color.argb(night ? 32 : 56, 255, 255, 255),
-                            Color.argb(night ? 68 : 112, 255, 255, 255)},
-                    new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
-            trackInnerShadowShader = null;
+            // 仅在顶部极轻一抹柔光，绝不画整圈白边
+            rimShader = new LinearGradient(l, t, l, t + bounds.height() * 0.45f,
+                    new int[]{Color.argb(night ? 44 : 64, 255, 255, 255), Color.TRANSPARENT},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+        } else if (style == STYLE_OUTLINED) {
+            fillColor = night
+                    ? ColorUtils.blendARGB(Color.rgb(32, 34, 38), accentColor, 0.22f)
+                    : ColorUtils.blendARGB(Color.WHITE, accentColor, 0.11f);
         } else if (style == STYLE_TRACK) {
             int trackBase = customBaseColor != 0 ? customBaseColor
                     : ContextCompat.getColor(context,
                     night ? R.color.lg_track_fill_night : R.color.lg_track_fill_light);
-            int topTint = ColorUtils.blendARGB(trackBase, Color.BLACK, night ? 0.08f : 0.03f);
-            fillShader = new LinearGradient(l, t, l, b,
-                    new int[]{topTint, trackBase},
-                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+            if (backdropActive && customBaseColor == 0) {
+                trackBase = ColorUtils.setAlphaComponent(trackBase, night ? 196 : 226);
+            }
+            fillColor = trackBase;
 
-            trackInnerShadowShader = new LinearGradient(l, t, l, t + Math.min(bounds.height() * 0.45f, 12f * density),
-                    new int[]{Color.argb(night ? 34 : 14, 0, 0, 0), Color.TRANSPARENT},
+            trackInnerShadowShader = new LinearGradient(l, t, l, t + Math.min(bounds.height() * 0.22f, 4f * density),
+                    new int[]{Color.argb(night ? 28 : 11, 0, 0, 0), Color.TRANSPARENT},
                     new float[]{0f, 1f}, Shader.TileMode.CLAMP);
-
-            sheenShader = null;
-            rimShader = new LinearGradient(l, t, r, b,
-                    new int[]{Color.argb(night ? 38 : 148, 255, 255, 255),
-                            Color.argb(night ? 16 : 64, 255, 255, 255),
-                            Color.argb(night ? 52 : 184, 255, 255, 255)},
-                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
         } else if (style == STYLE_INDICATOR) {
-            int pillBase = customBaseColor != 0 ? customBaseColor
+            fillColor = customBaseColor != 0 ? customBaseColor
                     : ContextCompat.getColor(context,
                     night ? R.color.lg_indicator_pill_night : R.color.lg_indicator_pill_light);
-            int topColor = night
-                    ? ColorUtils.blendARGB(pillBase, Color.WHITE, 0.08f)
-                    : Color.argb(248, 255, 255, 255);
-            int bottomColor = night
-                    ? pillBase
-                    : Color.argb(226, 250, 251, 253);
-            fillShader = new LinearGradient(l, t, r, b,
-                    new int[]{topColor, bottomColor},
-                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
-
-            sheenShader = new LinearGradient(l, t, l + bounds.width() * 0.4f, b,
-                    new int[]{Color.argb(night ? 40 : 64, 255, 255, 255),
-                            Color.TRANSPARENT},
-                    new float[]{0f, 0.6f}, Shader.TileMode.CLAMP);
-
-            rimShader = new LinearGradient(l, t, r, b,
-                    new int[]{Color.argb(night ? 128 : 238, 255, 255, 255),
-                            Color.argb(night ? 36 : 80, 255, 255, 255),
-                            Color.argb(night ? 72 : 158, 255, 255, 255)},
-                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
-            trackInnerShadowShader = null;
-        } else {
-            // STYLE_FROSTED / STYLE_OUTLINED
-            int base = customBaseColor != 0 ? customBaseColor
+        } else if (style == STYLE_INPUT) {
+            fillColor = customBaseColor != 0 ? customBaseColor
                     : ContextCompat.getColor(context,
-                    night ? R.color.lg_glass_fill_night : R.color.lg_glass_fill_light);
-            int topColor = night
-                    ? ColorUtils.blendARGB(base, Color.WHITE, 0.08f)
-                    : ColorUtils.setAlphaComponent(Color.WHITE, Math.min(255, Color.alpha(base) + 26));
-            int bottomColor = night
-                    ? base
-                    : ColorUtils.blendARGB(base, Color.rgb(242, 244, 247), 0.25f);
-            fillShader = new LinearGradient(l, t, r, b,
-                    new int[]{topColor, bottomColor},
-                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
-
-            sheenShader = new LinearGradient(l, t, l + bounds.width() * 0.45f, b,
-                    new int[]{Color.argb(night ? 36 : 64, 255, 255, 255),
-                            Color.argb(night ? 10 : 18, 255, 255, 255),
-                            Color.TRANSPARENT},
-                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
-
-            rimShader = new LinearGradient(l, t, r, b,
-                    new int[]{Color.argb(night ? 115 : 228, 255, 255, 255),
-                            Color.argb(night ? 30 : 72, 255, 255, 255),
-                            Color.argb(night ? 64 : 148, 255, 255, 255)},
-                    new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
-            trackInnerShadowShader = null;
+                    night ? R.color.lg_glass_input_night : R.color.lg_glass_input_light);
+        } else if (style == STYLE_CHIP) {
+            int chipBase = customBaseColor != 0 ? customBaseColor
+                    : ContextCompat.getColor(context,
+                    night ? R.color.lg_glass_chip_night : R.color.lg_glass_chip_light);
+            if (tintColor != 0) {
+                chipBase = night
+                        ? ColorUtils.blendARGB(Color.rgb(38, 40, 45), tintColor | 0xFF000000, 0.24f)
+                        : ColorUtils.blendARGB(Color.WHITE, tintColor | 0xFF000000, 0.11f);
+            }
+            if (backdropActive) {
+                chipBase = ColorUtils.setAlphaComponent(chipBase, night ? 184 : 210);
+            }
+            fillColor = chipBase;
+        } else if (style == STYLE_CLEAR) {
+            // 深色烟熏玻璃（如首页暖色插画上的「我们的12月 ›」胶囊）
+            if (tintColor != 0 && ColorUtils.calculateLuminance(tintColor | 0xFF000000) < 0.25) {
+                int alpha = backdropActive ? 132 : 186;
+                int darkBase = ColorUtils.setAlphaComponent(tintColor | 0xFF000000, alpha);
+                fillShader = new LinearGradient(l, t, l, b,
+                        new int[]{darkBase, ColorUtils.setAlphaComponent(
+                                ColorUtils.blendARGB(tintColor | 0xFF000000, Color.BLACK, 0.20f), alpha)},
+                        null, Shader.TileMode.CLAMP);
+                rimShader = new LinearGradient(l, t, l, b,
+                        new int[]{Color.argb(105, 255, 255, 255), Color.argb(28, 255, 255, 255),
+                                Color.argb(52, 255, 255, 255)},
+                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+            } else {
+                int clearBase = customBaseColor != 0 ? customBaseColor
+                        : ContextCompat.getColor(context,
+                        night ? R.color.lg_glass_fill_clear_night : R.color.lg_glass_fill_clear_light);
+                if (backdropActive) {
+                    clearBase = ColorUtils.setAlphaComponent(clearBase, night ? 168 : 188);
+                }
+                fillColor = clearBase;
+                rimShader = new LinearGradient(l, t, l, b,
+                        new int[]{Color.argb(night ? 70 : 190, 255, 255, 255),
+                                Color.argb(night ? 18 : 60, 255, 255, 255)},
+                        null, Shader.TileMode.CLAMP);
+            }
+        } else if (style == STYLE_PANEL) {
+            if (backdropActive && customBaseColor == 0) {
+                // Apple 悬浮磨砂暖石玻璃面板（同步 iOS 功能空间抽屉通透度）：清晰透出底层 34dp 柔焦色彩，
+                // 同时让内部纯白柔瓷功能卡片立体浮出
+                if (night) {
+                    fillShader = new LinearGradient(l, t, l, b,
+                            new int[]{0xC822262B, 0xB8181B1F, 0xC21C2025},
+                            new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
+                    rimShader = new LinearGradient(l, t, l, b,
+                            new int[]{0x52FFFFFF, 0x1AFFFFFF, 0x2CFFFFFF},
+                            new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
+                } else {
+                    fillShader = new LinearGradient(l, t, l, b,
+                            new int[]{0xC8FAF9F6, 0xB8F1EFEA, 0xC2F4F2ED},
+                            new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
+                    sheenShader = new LinearGradient(l, t, l, t + Math.min(bounds.height() * 0.22f, 44f * density),
+                            new int[]{0x75FFFFFF, 0x20FFFFFF, 0x00FFFFFF},
+                            new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+                    rimShader = new LinearGradient(l, t, l, b,
+                            new int[]{0xF5FFFFFF, 0x64FFFFFF, 0xB2FFFFFF},
+                            new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
+                }
+            } else {
+                // 无实时模糊兜底：100% 不透明温润柔瓷暖石底，杜绝未模糊的底层按钮重影透出
+                fillColor = customBaseColor != 0 ? customBaseColor
+                        : (night ? 0xFF1A1D21 : 0xFFF4F3EE);
+                rimShader = new LinearGradient(l, t, l, b,
+                        new int[]{night ? 0x36FFFFFF : 0xE8FFFFFF, Color.TRANSPARENT},
+                        new float[]{0f, 0.35f}, Shader.TileMode.CLAMP);
+            }
+        } else {
+            // STYLE_CARD & STYLE_FROSTED：纯净温润柔瓷白（绝不画脏灰粉底）
+            int cardBase = customBaseColor != 0 ? customBaseColor
+                    : ContextCompat.getColor(context,
+                    style == STYLE_FROSTED
+                            ? (night ? R.color.lg_glass_fill_night : R.color.lg_glass_fill_light)
+                            : (night ? R.color.lg_glass_card_night : R.color.lg_glass_card_light));
+            if (backdropActive && style == STYLE_FROSTED) {
+                cardBase = ColorUtils.setAlphaComponent(cardBase, night ? 204 : 222);
+            }
+            fillColor = cardBase;
+            if (style == STYLE_FROSTED && !night && backdropActive) {
+                rimShader = new LinearGradient(l, t, l, t + bounds.height() * 0.5f,
+                        new int[]{Color.argb(180, 255, 255, 255), Color.TRANSPARENT},
+                        new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+            }
         }
     }
 
-    /** 为胶囊形悬浮控件配置柔和系统轮廓与低透明度接触投影。 */
     public static void configurePillOutlineAndShadow(@NonNull View view, float elevationPx) {
         view.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -442,7 +488,23 @@ public final class LiquidGlassSurface {
         view.setElevation(elevationPx);
     }
 
-    /** 配置低饱和、柔和的接触阴影色（API 28+），贴合规范 0px 8px 24px rgba(0,0,0,0.06)。 */
+    public static void configureRoundedOutlineAndShadow(@NonNull View view, float cornerRadiusPx, float elevationPx) {
+        view.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline outline) {
+                int w = v.getWidth();
+                int h = v.getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
+                float r = Math.min(cornerRadiusPx, Math.min(w, h) * 0.5f);
+                outline.setRoundRect(0, 0, w, h, r);
+            }
+        });
+        applySoftShadowColors(view);
+        view.setElevation(elevationPx);
+    }
+
     public static void applySoftShadowColors(@NonNull View view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             Context ctx = view.getContext();
@@ -452,6 +514,14 @@ public final class LiquidGlassSurface {
                     night ? R.color.lg_shadow_ambient_night : R.color.lg_shadow_ambient_light));
             view.setOutlineSpotShadowColor(ContextCompat.getColor(ctx,
                     night ? R.color.lg_shadow_spot_night : R.color.lg_shadow_spot_light));
+        }
+    }
+
+    /** 为主色 CTA 按钮/Hero 卡片施加柔和同色光晕阴影（API 28+）。 */
+    public static void applyTintedShadowColor(@NonNull View view, @ColorInt int tintColor) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            view.setOutlineAmbientShadowColor(ColorUtils.setAlphaComponent(tintColor, 24));
+            view.setOutlineSpotShadowColor(ColorUtils.setAlphaComponent(tintColor, 78));
         }
     }
 }

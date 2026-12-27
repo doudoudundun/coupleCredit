@@ -57,6 +57,7 @@ public class BillImageStripView extends LinearLayout {
     private final BillImageUploadSession uploadSession = new BillImageUploadSession();
 
     private boolean editMode = false;
+    private boolean hideWhenEmpty = false;
     private OnPickImageListener pickListener;
 
     private TextView tvAddPhoto;
@@ -78,7 +79,7 @@ public class BillImageStripView extends LinearLayout {
         setGravity(Gravity.CENTER_VERTICAL);
 
         // 「添加」磁贴与缩略图同尺寸，视觉上构成一排等大的格子
-        LayoutParams tileParams = new LayoutParams(dp(52), dp(52));
+        LayoutParams tileParams = new LayoutParams(dp(46), dp(46));
         tileParams.rightMargin = dp(8);
 
         tvAddPhoto = buildAddTile("照片");
@@ -110,17 +111,15 @@ public class BillImageStripView extends LinearLayout {
     private TextView buildAddTile(String label) {
         TextView tile = new TextView(getContext());
         tile.setGravity(Gravity.CENTER);
-        tile.setTextColor(0xFF999999);
+        tile.setTextColor(0xFF7C827D);
         tile.setBackgroundResource(R.drawable.bg_bill_image_add_tile);
         tile.setLineSpacing(0, 1.0f);
         android.text.SpannableString span = new android.text.SpannableString("+\n" + label);
-        span.setSpan(new android.text.style.AbsoluteSizeSpan(17, true), 0, 1,
+        span.setSpan(new android.text.style.AbsoluteSizeSpan(16, true), 0, 1,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 1,
+        span.setSpan(new android.text.style.AbsoluteSizeSpan(10, true), 2, span.length(),
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new android.text.style.AbsoluteSizeSpan(9, true), 2, span.length(),
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new android.text.style.ForegroundColorSpan(0xFFAAAAAA), 0, 1,
+        span.setSpan(new android.text.style.ForegroundColorSpan(0xFF8E958F), 0, 1,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         tile.setText(span);
         return tile;
@@ -128,6 +127,12 @@ public class BillImageStripView extends LinearLayout {
 
     public void setEditMode(boolean editMode) {
         this.editMode = editMode;
+        refresh();
+    }
+
+    /** 记账页由外部紧凑按钮触发选图时启用：无图且无上传任务时整体隐藏，有图后自动展开。 */
+    public void setHideWhenEmpty(boolean hideWhenEmpty) {
+        this.hideWhenEmpty = hideWhenEmpty;
         refresh();
     }
 
@@ -270,13 +275,13 @@ public class BillImageStripView extends LinearLayout {
             thumbStrip.addView(buildUploadingThumb(kind));
         }
 
-        setVisibility(hasAny || editMode ? VISIBLE : GONE);
+        setVisibility(hasAny || (editMode && !hideWhenEmpty) ? VISIBLE : GONE);
     }
 
     private FrameLayout buildImageThumb(String url, int type) {
         Context context = getContext();
         FrameLayout frame = new FrameLayout(context);
-        LinearLayout.LayoutParams params = new LayoutParams(dp(52), dp(52));
+        LinearLayout.LayoutParams params = new LayoutParams(dp(46), dp(46));
         params.rightMargin = dp(8);
         frame.setLayoutParams(params);
 
@@ -286,7 +291,7 @@ public class BillImageStripView extends LinearLayout {
         Glide.with(context)
                 .load(absolute != null ? absolute : url)
                 .placeholder(R.drawable.image_placeholder_background)
-                .transform(new com.bumptech.glide.load.resource.bitmap.RoundedCorners(dp(6)))
+                .transform(new com.bumptech.glide.load.resource.bitmap.RoundedCorners(dp(10)))
                 .into(imageView);
         frame.addView(imageView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -310,7 +315,7 @@ public class BillImageStripView extends LinearLayout {
     private View buildUploadingThumb(String kind) {
         Context context = getContext();
         FrameLayout frame = new FrameLayout(context);
-        LinearLayout.LayoutParams params = new LayoutParams(dp(52), dp(52));
+        LinearLayout.LayoutParams params = new LayoutParams(dp(46), dp(46));
         params.rightMargin = dp(8);
         frame.setLayoutParams(params);
         frame.setBackgroundResource(R.drawable.image_placeholder_background);
@@ -366,7 +371,7 @@ public class BillImageStripView extends LinearLayout {
         Glide.with(context).load(absolute != null ? absolute : url).placeholder(R.drawable.image_placeholder_background).into(preview);
         preview.setOnClickListener(v -> dialog.dismiss());
         dialog.setContentView(preview);
-        dialog.show();
+        com.example.couplecredit.utils.DialogHelper.showLiquid(dialog);
     }
 
     private int dp(int v) {

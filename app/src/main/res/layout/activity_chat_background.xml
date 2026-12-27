@@ -1,116 +1,240 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 聊天背景设置页面布局 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_page"
     android:orientation="vertical">
 
-    <!-- 顶部工具栏 -->
+    <!-- Silk & Ceramic Editorial Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:orientation="horizontal"
-        android:background="@color/white"
-        android:elevation="4dp"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
-        <!-- 返回按钮 - 使用系统图标 -->
-        <ImageView
+        <ImageButton
             android:id="@+id/iv_back"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_arrow_left"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="返回" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_period_circle_btn"
+            android:contentDescription="返回"
+            android:padding="9dp"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/text_title" />
 
-        <!-- 页面标题 -->
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="设置聊天背景"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/black"
-            android:gravity="center"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="40dp" />
+            android:fontFamily="sans-serif-medium"
+            android:text="聊天背景"
+            android:textColor="@color/text_title"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_diary_comment_preview"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="仅本机生效"
+            android:textColor="@color/text_muted"
+            android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- 内容区域 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
 
-        <!-- 从手机相册选择选项 -->
+        <!-- Live Mini Chat Preview Card -->
+        <FrameLayout
+            android:id="@+id/card_bg_preview"
+            android:layout_width="match_parent"
+            android:layout_height="156dp"
+            android:background="@drawable/bg_diary_card"
+            android:clipToOutline="true"
+            android:elevation="2dp">
+
+            <ImageView
+                android:id="@+id/iv_preview_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="当前聊天背景预览"
+                android:scaleType="centerCrop" />
+
+            <View
+                android:id="@+id/view_preview_tint"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#F5F4EF" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/tv_preview_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_diary_card"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="当前效果预览"
+                    android:textColor="@color/text_title"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <!-- Incoming Mini Bubble -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_diary_card"
+                    android:paddingStart="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="7dp"
+                    android:text="今晚一起吃了顿好吃的～"
+                    android:textColor="@color/text_title"
+                    android:textSize="12.5sp" />
+
+                <!-- Outgoing Mini Bubble -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_diary_button"
+                    android:paddingStart="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="7dp"
+                    android:text="记在共同账本里啦 ✨"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Gallery Picker Ceramic Card -->
         <LinearLayout
             android:id="@+id/ll_select_from_gallery"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:background="?android:attr/selectableItemBackground"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_diary_card"
             android:clickable="true"
-            android:focusable="true">
+            android:elevation="1dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="13dp">
 
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_diary_pill_emerald_soft"
+                android:contentDescription="相册"
+                android:padding="9dp"
+                android:src="@drawable/ic_image"
+                app:tint="@color/brand_green_deep" />
 
-            <!-- 相册选择文本 -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="从手机相册选择"
+                    android:textColor="@color/text_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="挑选自定义壁纸，仅保存在本机不上传"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="前往"
+                android:src="@drawable/ic_arrow_right"
+                app:tint="@color/text_disabled" />
+        </LinearLayout>
+
+        <!-- Section Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="从手机相册选择"
-                android:textSize="16sp"
-                android:textColor="@android:color/black"
-                android:layout_gravity="center_vertical" />
+                android:fontFamily="sans-serif-medium"
+                android:text="柔和纯色与精选壁纸"
+                android:textColor="@color/text_title"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
 
-            <!-- 右箭头指示器 -->
-            <ImageView
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:src="@drawable/ic_arrow_right"
-                android:textSize="18sp"
-                android:textColor="@android:color/darker_gray"
-                android:layout_gravity="center_vertical" />
-
+                android:text="点击即刻应用"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- 分割线 -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@android:color/darker_gray"
-            android:layout_marginBottom="16dp" />
-
-        <!-- 选择背景图标题 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="选择背景图"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/black"
-            android:layout_marginBottom="16dp" />
-
-        <!-- 预设背景图片网格容器 -->
+        <!-- Ceramic Preset Background Grid -->
         <GridView
             android:id="@+id/gv_background_images"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:clipToPadding="false"
+            android:horizontalSpacing="10dp"
+            android:listSelector="@android:color/transparent"
             android:numColumns="3"
-            android:horizontalSpacing="8dp"
-            android:verticalSpacing="8dp"
-            android:stretchMode="columnWidth" />
-
+            android:overScrollMode="never"
+            android:paddingBottom="8dp"
+            android:scrollbars="none"
+            android:stretchMode="columnWidth"
+            android:verticalSpacing="10dp" />
     </LinearLayout>
-
 </LinearLayout>

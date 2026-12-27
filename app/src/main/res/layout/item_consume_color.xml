@@ -2,20 +2,23 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_fin_kpi_tile"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="12dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="9dp">
 
     <View
         android:id="@+id/view_color_swatch"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:background="@drawable/circle_shape" />
+        android:layout_width="26dp"
+        android:layout_height="26dp" />
 
     <TextView
         android:id="@+id/tv_color_code"
-        android:layout_width="60dp"
+        android:layout_width="58dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:textColor="@color/text_title"
@@ -34,7 +37,13 @@
         android:id="@+id/tv_stock_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/expense_red"
-        android:textSize="12sp"
+        android:background="@drawable/bg_diary_pill_coral_soft"
+        android:paddingStart="8dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="2dp"
+        android:textColor="#C94A3F"
+        android:textSize="11sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 </LinearLayout>

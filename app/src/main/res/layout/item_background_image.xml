@@ -1,18 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 单个背景图片项的布局 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tile_root"
     android:layout_width="match_parent"
-    android:layout_height="120dp"
-    android:padding="4dp">
+    android:layout_height="112dp"
+    android:background="@drawable/bg_bg_tile_frame"
+    android:clipToOutline="true"
+    android:elevation="1dp">
 
-    <!-- 背景图片显示组件 -->
+    <!-- Wallpaper Image (for illustrated presets) -->
     <ImageView
         android:id="@+id/iv_background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="centerCrop"
-        android:background="@drawable/items_bg"
-        android:foreground="?android:attr/selectableItemBackground"
-        android:contentDescription="背景图片选项"/>
+        android:contentDescription="背景图片选项"
+        android:scaleType="centerCrop" />
 
+    <!-- Pastel Color Swatch Overlay (for soft color presets) -->
+    <LinearLayout
+        android:id="@+id/ll_color_swatch"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/view_color_orb"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_period_circle_btn" />
+
+        <TextView
+            android:id="@+id/tv_swatch_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/text_title"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Active Selection Emerald Frame -->
+    <View
+        android:id="@+id/view_selected_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_bg_tile_selected"
+        android:visibility="gone" />
+
+    <!-- Active Checkmark Badge -->
+    <TextView
+        android:id="@+id/tv_selected_badge"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="7dp"
+        android:background="@drawable/bg_diary_button"
+        android:gravity="center"
+        android:text="✓"
+        android:textColor="@color/white"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>

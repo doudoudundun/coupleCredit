@@ -4,38 +4,145 @@
     android:layout_height="wrap_content"
     android:background="@drawable/dialog_background"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="22dp">
 
     <TextView
         android:id="@+id/tv_calorie_goal_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:text="每日热量目标"
         android:textColor="@color/text_title"
         android:textSize="18sp"
         android:textStyle="bold" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text="可点选常用目标，或自定义每日摄入上限（kcal）"
+        android:textColor="@color/text_muted"
+        android:textSize="12.5sp" />
+
+    <!-- Quick Preset Goal Chips -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/chip_goal_1500"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_days_track"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="1500"
+            android:textColor="@color/text_title"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/chip_goal_1800"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_days_track"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="1800"
+            android:textColor="@color/text_title"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/chip_goal_2000"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_days_track"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="2000"
+            android:textColor="@color/text_title"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/chip_goal_2200"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_days_track"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="2200"
+            android:textColor="@color/text_title"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <EditText
         android:id="@+id/et_calorie_goal"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/input_background"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_fin_input"
         android:hint="例如 2000"
         android:inputType="numberDecimal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:textSize="14sp" />
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:textColor="@color/text_title"
+        android:textColorHint="@color/text_disabled"
+        android:textSize="15sp" />
 
-    <TextView
-        android:id="@+id/btn_save_calorie_goal"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/button_background"
-        android:gravity="center"
-        android:text="保存"
-        android:textColor="@android:color/white"
-        android:textSize="14sp" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_cancel_calorie_goal"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_diary_outline_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="取消"
+            android:textColor="@color/text_muted"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_save_calorie_goal"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1.35"
+            android:background="@drawable/bg_diary_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="保存目标"
+            android:textColor="@android:color/white"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

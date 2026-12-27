@@ -34,6 +34,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -57,6 +58,8 @@ import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.widget.MealPhotoAnnotationView;
 import com.example.couplecredit.widget.MealPhotoAnnotationLayout;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.LocalDate;
@@ -98,6 +101,7 @@ public class CalorieActivity extends AppCompatActivity {
     private AuthApiModels.CalorieSummaryData currentSummary;
     private ActivityResultLauncher<Intent> foodAiLauncher;
     private int summaryRequestVersion;
+    private int currentProgressDrawableRes = R.drawable.calorie_home_progress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -151,6 +155,14 @@ public class CalorieActivity extends AppCompatActivity {
         });
         btnEatOut.setOnClickListener(v -> showRecordDialog(true));
         btnManual.setOnClickListener(v -> showRecordDialog(false));
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnGoal, 18f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnPrev, 20f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnNext, 20f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAi, 20f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnEatOut, 20f, 0xFFD97706);
+        LiquidWaterRippleDrawable.attachTapRipple(btnManual, 20f, 0xFF07C160);
 
         // 拍照识别：草稿在 FoodAiActivity 里确认后才落库；返回时若用户选择「切到手动输入」则直接开弹窗
         foodAiLauncher = registerForActivityResult(
@@ -244,7 +256,10 @@ public class CalorieActivity extends AppCompatActivity {
             tvSourceManual.setText("— kcal");
             tvSources.setText("烹饪 —  外食 —  手动 —");
             renderMacros(records);
+            applyProgressDrawable(R.drawable.calorie_home_progress);
             progressBar.setProgress(0);
+            tvRemaining.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
+            tvProgressLabel.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
             adapter.notifyDataSetChanged();
             updateEmptyState();
             return;
@@ -259,6 +274,9 @@ public class CalorieActivity extends AppCompatActivity {
         setHomeCalories(tvTotal, totalText);
         tvGoalSummary.setText("目标\n" + goalText);
         configureHomeAmountLayout(totalText, goalText);
+        boolean overGoal = completeTotal && hasGoal && data.totalCalories > data.dailyGoal;
+        boolean hasProgress = completeTotal && Double.isFinite(data.progress) && data.progress >= 0;
+        boolean nearGoal = !overGoal && hasProgress && data.progress >= 85d;
         if (completeTotal && hasGoal) {
             double remaining = data.dailyGoal - data.totalCalories;
             tvRemaining.setText(remaining >= 0 ? "还可摄入 " + formatCalories(remaining)
@@ -267,7 +285,16 @@ public class CalorieActivity extends AppCompatActivity {
             tvRemaining.setText(hasTotal && "partial".equals(totalCoverage)
                     ? "摄入仅部分已知" : "摄入或目标暂不可用");
         }
-        boolean hasProgress = completeTotal && Double.isFinite(data.progress) && data.progress >= 0;
+        int statusColor = overGoal ? Color.parseColor("#C94A3F")
+                : nearGoal ? Color.parseColor("#B26A00")
+                : ContextCompat.getColor(this, R.color.text_muted);
+        tvRemaining.setTextColor(statusColor);
+        tvProgressLabel.setTextColor(overGoal ? Color.parseColor("#C94A3F")
+                : nearGoal ? Color.parseColor("#B26A00")
+                : ContextCompat.getColor(this, R.color.brand_green_deep));
+        applyProgressDrawable(overGoal ? R.drawable.bg_calorie_progress_over
+                : nearGoal ? R.drawable.bg_calorie_progress_warn
+                : R.drawable.calorie_home_progress);
         progressBar.setProgress(hasProgress ? (int) Math.round(Math.min(100, data.progress)) : 0);
         tvProgressLabel.setText(hasProgress ? formatPlain(data.progress) + "%" : "—");
         AuthApiModels.SourceCalorieCoverage sourceCoverage = data.sourceCalorieCoverage;
@@ -295,22 +322,22 @@ public class CalorieActivity extends AppCompatActivity {
                 + ("partial".equals(state) ? "（部分）" : "");
     }
 
+    private void applyProgressDrawable(int drawableRes) {
+        if (currentProgressDrawableRes == drawableRes) return;
+        currentProgressDrawableRes = drawableRes;
+        android.graphics.drawable.Drawable next = ContextCompat.getDrawable(this, drawableRes);
+        if (next == null) return;
+        android.graphics.drawable.Drawable current = progressBar.getProgressDrawable();
+        if (current != null) {
+            next.setBounds(current.getBounds());
+        }
+        progressBar.setProgressDrawable(next);
+    }
+
     /** 大字或超长数值时改为纵排，避免把热量和 kcal 限制在不足的横向空间里。 */
     private void configureHomeAmountLayout(String total, String goal) {
         boolean stack = getResources().getConfiguration().fontScale >= 1.4f
                 || total.length() > 11 || goal.length() > 11;
-        // Compact inline source totals at normal size; larger text keeps its own row.
-        for (TextView source : new TextView[]{tvSourceCook, tvSourceEatOut, tvSourceManual}) {
-            LinearLayout column = (LinearLayout) source.getParent();
-            column.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            column.setGravity(stack ? android.view.Gravity.CENTER_HORIZONTAL
-                    : android.view.Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams sourceParams = (LinearLayout.LayoutParams) source.getLayoutParams();
-            sourceParams.width = stack ? ViewGroup.LayoutParams.MATCH_PARENT : 0;
-            sourceParams.weight = stack ? 0 : 1;
-            source.setLayoutParams(sourceParams);
-            source.setGravity(stack ? android.view.Gravity.CENTER : android.view.Gravity.START);
-        }
         llHomeAmounts.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams totalParams = (LinearLayout.LayoutParams) tvTotal.getLayoutParams();
         totalParams.width = stack ? ViewGroup.LayoutParams.MATCH_PARENT : 0;
@@ -322,7 +349,7 @@ public class CalorieActivity extends AppCompatActivity {
         goalParams.topMargin = stack ? homeDp(4) : 0;
         tvGoalSummary.setLayoutParams(goalParams);
         tvGoalSummary.setGravity(stack ? android.view.Gravity.START : android.view.Gravity.END);
-        tvGoalSummary.setMaxWidth(stack ? Integer.MAX_VALUE : homeDp(120));
+        tvGoalSummary.setMaxWidth(stack ? Integer.MAX_VALUE : homeDp(130));
     }
 
     private void setHomeCalories(TextView view, String text) {
@@ -348,10 +375,45 @@ public class CalorieActivity extends AppCompatActivity {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_calorie_goal, null);
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle).setView(view).create();
         EditText etGoal = view.findViewById(R.id.et_calorie_goal);
-        if (currentSummary != null) {
+        if (currentSummary != null && Double.isFinite(currentSummary.dailyGoal) && currentSummary.dailyGoal > 0) {
             etGoal.setText(formatPlain(currentSummary.dailyGoal));
+            etGoal.setSelection(etGoal.getText().length());
         }
-        view.findViewById(R.id.btn_save_calorie_goal).setOnClickListener(v -> {
+        int[] presetIds = {R.id.chip_goal_1500, R.id.chip_goal_1800, R.id.chip_goal_2000, R.id.chip_goal_2200};
+        String[] presetVals = {"1500", "1800", "2000", "2200"};
+        TextView[] presetChips = new TextView[presetIds.length];
+        Runnable syncPresets = () -> {
+            String cur = etGoal.getText().toString().trim();
+            for (int i = 0; i < presetChips.length; i++) {
+                TextView chip = presetChips[i];
+                if (chip == null) continue;
+                boolean active = presetVals[i].equals(cur);
+                chip.setBackgroundResource(active ? R.drawable.bg_diary_pill_emerald_soft : R.drawable.bg_period_days_track);
+                chip.setTextColor(ContextCompat.getColor(this, active ? R.color.brand_green_deep : R.color.text_title));
+            }
+        };
+        for (int i = 0; i < presetIds.length; i++) {
+            final int idx = i;
+            TextView chip = view.findViewById(presetIds[i]);
+            presetChips[i] = chip;
+            if (chip != null) {
+                LiquidWaterRippleDrawable.attachTapRipple(chip, 14f, 0xFF07C160);
+                chip.setOnClickListener(v -> {
+                    etGoal.setText(presetVals[idx]);
+                    etGoal.setSelection(etGoal.getText().length());
+                    syncPresets.run();
+                });
+            }
+        }
+        syncPresets.run();
+        View btnCancel = view.findViewById(R.id.btn_cancel_calorie_goal);
+        View btnSave = view.findViewById(R.id.btn_save_calorie_goal);
+        if (btnCancel != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 23f, 0xFF07C160);
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 23f, 0xFFFFFFFF);
+        btnSave.setOnClickListener(v -> {
             String input = etGoal.getText().toString().trim();
             if (TextUtils.isEmpty(input)) {
                 Toast.makeText(this, "请输入目标", Toast.LENGTH_SHORT).show();
@@ -382,13 +444,14 @@ public class CalorieActivity extends AppCompatActivity {
 
     /** 删除前确认：删除按钮贴着卡片、点了不可撤销，误触就是一条记录没了 */
     private void confirmDelete(AuthApiModels.MealRecord item, int userId) {
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("删除这条记录？")
                 .setMessage(item.title + " · " + coveredCalories(item.calories,
                         item.nutritionCoverage == null ? null : item.nutritionCoverage.calories) + "\n删除后无法恢复")
-                .setPositiveButton("删除", (dialog, which) -> deleteRecord(item, userId))
-                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton("删除", (d, which) -> deleteRecord(item, userId))
+                .setNegativeButton("取消", (d, which) -> d.dismiss())
                 .show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, 0xFFC94A3F);
     }
 
     private void deleteRecord(AuthApiModels.MealRecord item, int userId) {
@@ -409,12 +472,23 @@ public class CalorieActivity extends AppCompatActivity {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_eat_out_calorie, null);
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle).setView(view).create();
         TextView tvTitle = view.findViewById(R.id.tv_dialog_calorie_record_title);
+        View tvRestaurantLabel = view.findViewById(R.id.tv_label_calorie_restaurant);
         Spinner spinnerRestaurant = view.findViewById(R.id.spinner_calorie_restaurant);
         EditText etTitle = view.findViewById(R.id.et_calorie_title);
         EditText etValue = view.findViewById(R.id.et_calorie_value);
         EditText etNote = view.findViewById(R.id.et_calorie_note);
         tvTitle.setText(isEatOut ? "记录外食" : "手动记录");
         spinnerRestaurant.setVisibility(isEatOut ? View.VISIBLE : View.GONE);
+        if (tvRestaurantLabel != null) {
+            tvRestaurantLabel.setVisibility(isEatOut ? View.VISIBLE : View.GONE);
+        }
+        View btnCancel = view.findViewById(R.id.btn_cancel_calorie_record);
+        if (btnCancel != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 23f, 0xFF07C160);
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+        View btnSave = view.findViewById(R.id.btn_save_calorie_record);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 23f, 0xFFFFFFFF);
 
         final List<String> names = new ArrayList<>();
         names.add("不关联商家");
@@ -781,8 +855,12 @@ public class CalorieActivity extends AppCompatActivity {
         bindRecordAnnotation(photo, tvVisualStatus, tvNoPhoto, record, items,
                 thumbnailsById, imageRequests, dismissed);
 
-        view.findViewById(R.id.btn_meal_detail_back).setOnClickListener(v -> dialog.dismiss());
-        view.findViewById(R.id.btn_meal_detail_close).setOnClickListener(v -> dialog.dismiss());
+        View btnDetailBack = view.findViewById(R.id.btn_meal_detail_back);
+        View btnDetailClose = view.findViewById(R.id.btn_meal_detail_close);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDetailBack, 24f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDetailClose, 24f, 0xFFFFFFFF);
+        btnDetailBack.setOnClickListener(v -> dialog.dismiss());
+        btnDetailClose.setOnClickListener(v -> dialog.dismiss());
         ViewCompat.setOnApplyWindowInsetsListener(view, (root, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
@@ -1157,10 +1235,14 @@ public class CalorieActivity extends AppCompatActivity {
             bindPhoto(holder, item);
             holder.itemView.setOnClickListener(v -> showRecordDetail(item));
 
-            int color = 0xFF1976D2;
+            int color = 0xFF4F5FD5;
             if ("cook".equals(item.mealType)) color = 0xFF07C160;
-            if ("eat_out".equals(item.mealType)) color = 0xFFFF8F00;
-            holder.colorView.setBackgroundColor(color);
+            if ("eat_out".equals(item.mealType)) color = 0xFFD97706;
+            if (holder.colorView.getBackground() != null) {
+                holder.colorView.getBackground().mutate().setTint(color);
+            } else {
+                holder.colorView.setBackgroundColor(color);
+            }
 
             int currentUserId = UserInfoManager.getCurrentUserId(CalorieActivity.this);
             holder.btnDelete.setVisibility(item.userId == currentUserId ? View.VISIBLE : View.GONE);
@@ -1228,6 +1310,8 @@ public class CalorieActivity extends AppCompatActivity {
                 tvOpenDetail = itemView.findViewById(R.id.tv_meal_open_detail);
                 btnDelete = itemView.findViewById(R.id.btn_delete_meal);
                 llPreview = itemView.findViewById(R.id.ll_meal_preview);
+                LiquidWaterRippleDrawable.attachTapRipple(itemView, 20f, 0xFF07C160);
+                LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 16f, 0xFFC94A3F);
             }
         }
     }

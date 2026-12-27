@@ -16,7 +16,9 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
+import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 /**
  * 登录页面Activity
@@ -34,6 +36,7 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
+        SystemBarUtils.apply(this, findViewById(R.id.scroll_login), true);
         
         // 初始化UI组件
         initViews();
@@ -73,6 +76,7 @@ public class LoginActivity extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+        LiquidWaterRippleDrawable.attachTapRipple(tvRegisterHint, 999f, 0xFF07C160);
     }
     
     /**
@@ -93,9 +97,14 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
         
+        btnLogin.setEnabled(false);
+        btnLogin.setText("登录中…");
+
         AuthApiClient.login(LoginActivity.this, username, password, new AuthApiClient.Callback() {
             @Override
             public void onSuccess(AuthApiModels.AuthResponse response) {
+                btnLogin.setEnabled(true);
+                btnLogin.setText("登录");
                 AuthApiModels.AuthSuccessData userData = response.data;
                 Log.d(TAG, "登录接口返回: message=" + response.message
                         + ", username=" + (userData != null ? userData.username : "null")
@@ -142,6 +151,8 @@ public class LoginActivity extends AppCompatActivity {
 
             @Override
             public void onError(String error) {
+                btnLogin.setEnabled(true);
+                btnLogin.setText("登录");
                 Toast.makeText(LoginActivity.this, "登录失败：" + error, Toast.LENGTH_SHORT).show();
             }
         });

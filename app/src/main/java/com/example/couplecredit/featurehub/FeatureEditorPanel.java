@@ -41,6 +41,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.couplecredit.R;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -242,7 +243,7 @@ public final class FeatureEditorPanel {
         Dialog show() {
             Window window = dialog.getWindow();
             if (window != null) {
-                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                LiquidWindowStyler.applyLiquidOverlayBlur(window);
                 window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                         | (input == null ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
@@ -250,11 +251,15 @@ public final class FeatureEditorPanel {
                 WindowCompat.setDecorFitsSystemWindows(window, false);
                 window.setStatusBarColor(Color.TRANSPARENT);
                 window.setNavigationBarColor(Color.TRANSPARENT);
+                if (LiquidWindowStyler.isCrossWindowBlurAvailable(window)) {
+                    sheet.setBackground(shape(0xD6FAF9F6, dp(28), dp(1), 0xEBFFFFFF));
+                }
             }
             sheet.setAlpha(0f);
             sheet.setTranslationY(dp(24));
             scrim.setAlpha(0f);
             dialog.show();
+            LiquidWindowStyler.attachDialogWaterRipple(dialog, 0xFF07C160);
             if (window != null) window.setLayout(-1, -1);
             ViewCompat.requestApplyInsets(root);
             if (ValueAnimator.areAnimatorsEnabled()) {

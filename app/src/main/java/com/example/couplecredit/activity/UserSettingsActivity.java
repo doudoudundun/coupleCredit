@@ -38,6 +38,7 @@ import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.api.AvatarUploadApi;
 import com.example.couplecredit.utils.NicknameCache;
 import com.example.couplecredit.utils.NotificationHelper;
+import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.utils.AvatarCacheManager;
 import com.example.couplecredit.utils.AvatarUpdateManager;
@@ -382,24 +383,26 @@ public class UserSettingsActivity extends AppCompatActivity {
      * 显示解绑情侣关系确认对话框
      */
     private void showUnbindDialog() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("解绑情侣关系")
                 .setMessage("确定要解绑情侣关系吗？解绑后将无法查看对方的账单记录。")
-                .setPositiveButton("确定", (dialog, which) -> performUnbind())
+                .setPositiveButton("确定", (d, which) -> performUnbind())
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
     }
 
     /**
      * 显示退出登录确认对话框
      */
     private void showSignOutDialog() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("确认退出")
                 .setMessage("确定要退出登录吗？")
-                .setPositiveButton("确定", (dialog, which) -> performSignOut())
+                .setPositiveButton("确定", (d, which) -> performSignOut())
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
     }
     
     /**
@@ -408,11 +411,11 @@ public class UserSettingsActivity extends AppCompatActivity {
     private void showLogoutDialog() {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_password_confirm, null);
         EditText etPassword = dialogView.findViewById(R.id.et_password_confirm);
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("确认注销")
                 .setMessage("注销后将删除您的所有数据，此操作不可恢复。请输入密码确认：")
                 .setView(dialogView)
-                .setPositiveButton("确定", (dialog, which) -> {
+                .setPositiveButton("确定", (d, which) -> {
                     String password = etPassword.getText().toString().trim();
                     if (password.isEmpty()) {
                         Toast.makeText(this, "请输入密码", Toast.LENGTH_SHORT).show();
@@ -421,7 +424,8 @@ public class UserSettingsActivity extends AppCompatActivity {
                     performLogout(password);
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
     }
     
     /**
@@ -533,6 +537,9 @@ public class UserSettingsActivity extends AppCompatActivity {
 
         final EditText input = new EditText(this);
         input.setHint("请输入新昵称");
+        input.setBackgroundResource(R.drawable.bg_fin_input);
+        int inputPad = (int) (14 * getResources().getDisplayMetrics().density);
+        input.setPadding(inputPad, inputPad * 3 / 4, inputPad, inputPad * 3 / 4);
         container.addView(input);
 
         final TextView securityHint = new TextView(this);
@@ -579,7 +586,7 @@ public class UserSettingsActivity extends AppCompatActivity {
             }
         });
 
-        dialog.show();
+        DialogHelper.showLiquid(dialog);
         // 覆盖默认点击行为：终检未通过时保持对话框打开，让用户直接改
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String newNickname = input.getText().toString().trim();
@@ -772,16 +779,21 @@ public class UserSettingsActivity extends AppCompatActivity {
         final EditText input = new EditText(this);
         input.setText(currentUrl);
         input.setHint("输入服务器地址（默认：https://api.couplecredit.top）");
+        input.setBackgroundResource(R.drawable.bg_fin_input);
+        int inputPad = (int) (14 * getResources().getDisplayMetrics().density);
+        input.setPadding(inputPad, inputPad * 3 / 4, inputPad, inputPad * 3 / 4);
 
         // 创建提示文本
         TextView tvHint = new TextView(this);
         tvHint.setText("默认地址: " + defaultUrl + "\n优先使用稳定域名 https://api.couplecredit.top\n只有在你明确切换到其他服务器时，才需要手动修改这里。");
         tvHint.setTextSize(12);
-        tvHint.setPadding(50, 10, 50, 10);
+        tvHint.setPadding(0, 0, 0, inputPad);
 
         // 创建容器
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
         container.addView(tvHint);
         container.addView(input);
 
@@ -833,7 +845,7 @@ public class UserSettingsActivity extends AppCompatActivity {
         });
 
         AlertDialog dialog = builder.create();
-        dialog.show();
+        DialogHelper.showLiquid(dialog);
     }
 
     /**

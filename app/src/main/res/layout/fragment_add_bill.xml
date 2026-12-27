@@ -5,238 +5,240 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_page"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
     android:orientation="vertical"
     tools:context=".fragment.AddBillFragment">
 
-    <!-- 支出/收入切换 -->
-    <FrameLayout
+    <!-- 左对齐紧凑 支出/收入 切换 + 右侧当前已选分类提示（告别双层居中胶囊叠罗汉） -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="8dp"
+        android:paddingTop="6dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="2dp">
 
         <com.example.couplecredit.widget.liquid.LiquidSegmentedControl
             android:id="@+id/slide_tab"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/lg_height_regular"
+            android:layout_width="144dp"
+            android:layout_height="32dp"
             app:lgAccentColor="@color/brand_green"
             app:lgIndicatorMode="glass"
-            app:lgSegmentTextSize="14sp" />
-    </FrameLayout>
-    <!-- 分类选择区域 -->
+            app:lgSegmentTextSize="12.5sp" />
+
+        <TextView
+            android:id="@+id/tv_selected_category_hint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="end|center_vertical"
+            android:maxLines="1"
+            android:text="请选择分类"
+            android:textColor="#8A918C"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 开放式分类选择网格（直接铺在暖石画布上，去掉局促白框与发白边缘渐隐，释放完整可视面积） -->
     <ScrollView
+        android:id="@+id/sv_categories"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@android:color/white">
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingTop="4dp"
+        android:paddingBottom="6dp"
+        android:scrollbars="none">
 
-        <!-- 使用自定义的自适应GridLayout -->
         <com.example.couplecredit.widget.AdaptiveGridLayout
             android:id="@+id/grid_categories"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="10dp"
+            android:paddingStart="12dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp"
+            app:horizontalSpacing="4dp"
             app:maxColumns="6"
             app:minColumnWidth="60dp"
-            app:minColumns="3">
+            app:minColumns="4"
+            app:verticalSpacing="4dp">
 
-            <!-- 分类项保持不变 -->
-            <include
-                android:id="@+id/category_food"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_drink"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_fruit"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_shopping"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_transport"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_parking"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_hotel"
-                layout="@layout/item_category" />
-
-
-            <include
-                android:id="@+id/category_entertainment"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_cosmetic"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_travel"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_medical"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_member"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_communication"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_social"
-                layout="@layout/item_category" />
-
-
-            <include
-                android:id="@+id/category_parenting"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_pet"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_decoration"
-                layout="@layout/item_category" />
-
-
-            <include
-                android:id="@+id/category_salary"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_cashgift"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_parttime"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_financial"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_daily"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_study"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_investment"
-                layout="@layout/item_category" />
-
-            <include
-                android:id="@+id/category_other"
-                layout="@layout/item_category" />
+            <include android:id="@+id/category_food" layout="@layout/item_category" />
+            <include android:id="@+id/category_drink" layout="@layout/item_category" />
+            <include android:id="@+id/category_fruit" layout="@layout/item_category" />
+            <include android:id="@+id/category_shopping" layout="@layout/item_category" />
+            <include android:id="@+id/category_transport" layout="@layout/item_category" />
+            <include android:id="@+id/category_parking" layout="@layout/item_category" />
+            <include android:id="@+id/category_hotel" layout="@layout/item_category" />
+            <include android:id="@+id/category_entertainment" layout="@layout/item_category" />
+            <include android:id="@+id/category_cosmetic" layout="@layout/item_category" />
+            <include android:id="@+id/category_travel" layout="@layout/item_category" />
+            <include android:id="@+id/category_medical" layout="@layout/item_category" />
+            <include android:id="@+id/category_member" layout="@layout/item_category" />
+            <include android:id="@+id/category_communication" layout="@layout/item_category" />
+            <include android:id="@+id/category_social" layout="@layout/item_category" />
+            <include android:id="@+id/category_parenting" layout="@layout/item_category" />
+            <include android:id="@+id/category_pet" layout="@layout/item_category" />
+            <include android:id="@+id/category_decoration" layout="@layout/item_category" />
+            <include android:id="@+id/category_salary" layout="@layout/item_category" />
+            <include android:id="@+id/category_cashgift" layout="@layout/item_category" />
+            <include android:id="@+id/category_parttime" layout="@layout/item_category" />
+            <include android:id="@+id/category_financial" layout="@layout/item_category" />
+            <include android:id="@+id/category_daily" layout="@layout/item_category" />
+            <include android:id="@+id/category_study" layout="@layout/item_category" />
+            <include android:id="@+id/category_investment" layout="@layout/item_category" />
+            <include android:id="@+id/category_other" layout="@layout/item_category" />
 
         </com.example.couplecredit.widget.AdaptiveGridLayout>
-
     </ScrollView>
 
-    <!-- 底部操作区域 -->
-    <LinearLayout
+    <!-- 底部紧凑纯净柔瓷操作台 + 哑光暖石数字键盘 -->
+    <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        android:orientation="vertical">
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="2dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="8dp"
+        app:lgCornerRadius="22dp"
+        app:lgSurfaceStyle="card">
 
-        <!-- 日期和账单归属选择 -->
+        <!-- 日期和账单归属胶囊（支持横向轻滑，小钱包显示时也不拥挤） -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:paddingBottom="2dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/blue_rounded_background"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="8月6日"
+                    android:textColor="@android:color/white"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_self"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/blue_rounded_background"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="自己"
+                    android:textColor="@android:color/white"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_partner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/gray_rounded_background"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="对方"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tv_shared"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/gray_rounded_background"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="共同"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tv_wallet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/gray_rounded_background"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="小钱包"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11.5sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- 快捷照片/小票入口 + 备注 + 金额 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="6dp">
+            android:paddingStart="2dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="2dp"
+            android:paddingBottom="5dp">
 
-            <!-- 日期选择 -->
-            <TextView
-                android:id="@+id/tv_date"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <ImageView
+                android:id="@+id/btn_pick_photo"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_add_media_btn"
+                android:clickable="true"
+                android:contentDescription="添加照片"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_image"
+                android:tooltipText="添加照片"
+                app:tint="#5E6560" />
+
+            <ImageView
+                android:id="@+id/btn_pick_receipt"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/blue_rounded_background"
-                android:padding="8dp"
-                android:text="8月6日"
-                android:textColor="@android:color/white"
-                android:textSize="12sp" />
-
-
-
-            <!-- 自己按钮 -->
-            <TextView
-                android:id="@+id/tv_self"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/blue_rounded_background"
-                android:padding="8dp"
-                android:text="自己"
-                android:textColor="@android:color/white"
-                android:textSize="12sp" />
-
-            <!-- 对方按钮 -->
-            <TextView
-                android:id="@+id/tv_partner"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/gray_rounded_background"
-                android:padding="8dp"
-                android:text="对方"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-
-            <!-- 共同按钮 -->
-            <TextView
-                android:id="@+id/tv_shared"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/gray_rounded_background"
-                android:padding="8dp"
-                android:text="共同"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-
-            <!-- 小钱包按钮 -->
-            <TextView
-                android:id="@+id/tv_wallet"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/gray_rounded_background"
-                android:padding="8dp"
-                android:text="小钱包"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-        </LinearLayout>
-
-        <!-- 金额显示和备注输入 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="8dp">
+                android:background="@drawable/bg_add_media_btn"
+                android:clickable="true"
+                android:contentDescription="添加小票"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_receipt"
+                android:tooltipText="添加小票"
+                app:tint="#5E6560" />
 
             <EditText
                 android:id="@+id/et_note"
@@ -244,240 +246,256 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="点击输入备注"
-                android:padding="6dp"
-                android:textColor="@color/text_muted"
+                android:hint="添加备注..."
+                android:imeOptions="actionDone"
+                android:maxLines="1"
+                android:padding="2dp"
+                android:singleLine="true"
+                android:textColor="@color/text_title"
                 android:textColorHint="@color/text_disabled"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/tv_amount_display"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="¥0.00"
-                android:textColor="@color/income_orange"
-                android:textSize="22sp"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.03"
+                android:maxLines="1"
+                android:text="¥0"
+                android:textColor="@color/expense_red"
+                android:textSize="26sp"
                 android:textStyle="bold" />
-
         </LinearLayout>
 
-        <!-- 账单图片：照片 / 小票凭证（最多各4张） -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            android:layout_marginBottom="5dp"
+            android:background="@color/divider_soft" />
+
+        <!-- 账单图片：仅在已选图或上传中自动展开，空态零占位 -->
         <com.example.couplecredit.view.BillImageStripView
             android:id="@+id/bill_image_strip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingLeft="8dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="4dp" />
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone" />
 
-        <!-- 数字键盘 -->
+        <!-- 水晶弹簧液态玻璃数字键盘 -->
         <GridLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/border_light"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:columnCount="4"
             android:rowCount="4">
 
-            <!-- 第一行 -->
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_1"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="1"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_2"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="2"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_3"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="3"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_delete"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="⌫"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/expense_red"
+                android:textSize="19sp"
+                app:lgCornerRadius="12dp"
+                app:lgTintColor="@color/expense_red" />
 
-            <!-- 第二行 -->
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_4"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="4"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_5"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="5"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_6"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="6"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_plus"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="+"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/brand_green_deep"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp"
+                app:lgTintColor="@color/brand_green" />
 
-            <!-- 第三行 -->
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_7"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="7"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_8"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="8"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_9"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="9"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_minus"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="-"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/brand_green_deep"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp"
+                app:lgTintColor="@color/brand_green" />
 
-            <!-- 第四行 -->
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_again"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="再记"
-                android:textColor="@color/text_body"
-                android:textSize="16sp" />
+                android:textColor="@color/text_title"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_0"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="0"
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
-            <TextView
+            <com.example.couplecredit.widget.liquid.LiquidChipView
                 android:id="@+id/key_dot"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@android:color/white"
-                android:gravity="center"
+                android:layout_margin="3dp"
                 android:text="."
-                android:textColor="@color/text_body"
-                android:textSize="20sp" />
+                android:textColor="@color/text_title"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                app:lgCornerRadius="12dp" />
 
             <TextView
                 android:id="@+id/key_save"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="38dp"
                 android:layout_columnWeight="1"
-                android:layout_margin="1dp"
+                android:layout_margin="3dp"
                 android:background="@drawable/key_save_background"
                 android:clickable="true"
+                android:elevation="0dp"
                 android:focusable="true"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="保存"
                 android:textColor="@android:color/white"
-                android:textSize="16sp" />
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
 
         </GridLayout>
-
-    </LinearLayout>
-
+    </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 </LinearLayout>

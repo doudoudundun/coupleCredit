@@ -130,7 +130,7 @@ public class LiquidToggle extends CompoundButton {
     @ColorInt
     private int resolveDefaultTrackOffColor() {
         boolean night = isNightMode();
-        return night ? Color.argb(180, 56, 56, 62) : Color.argb(235, 229, 229, 234);
+        return night ? Color.argb(220, 52, 54, 60) : Color.argb(255, 217, 214, 206);
     }
 
     private boolean isNightMode() {

@@ -1857,6 +1857,11 @@ public class AuthApiClient {
         void onError(String message);
     }
 
+    public interface PeriodCreateCallback {
+        void onSuccess(int createdId);
+        void onError(String message);
+    }
+
     public interface OverviewCallback {
         void onSuccess(AuthApiModels.OverviewResponse response);
         void onError(String message);
@@ -1895,6 +1900,19 @@ public class AuthApiClient {
 
     public static void createPeriodRecord(Context context, AuthApiModels.CreatePeriodRequest req, MutationCallback callback) {
         doRequest(context, "POST", "/api/period", GSON.toJson(req), simpleMutationCallback("记录经期", callback));
+    }
+
+    public static void createPeriodRecord(Context context, AuthApiModels.CreatePeriodRequest req, PeriodCreateCallback callback) {
+        doRequest(context, "POST", "/api/period", GSON.toJson(req),
+                backgroundJson("记录经期", AuthApiModels.CreatePeriodResponse.class,
+                        r -> r.ok, r -> r.error,
+                        r -> {
+                            if (callback != null) {
+                                int id = (r != null && r.data != null) ? r.data.id : 0;
+                                callback.onSuccess(id);
+                            }
+                        },
+                        callback != null ? callback::onError : null));
     }
 
     public static void updatePeriodRecord(Context context, int recordId, AuthApiModels.UpdatePeriodRequest req, MutationCallback callback) {

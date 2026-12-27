@@ -69,6 +69,8 @@ public class AddBillFragment extends Fragment {
     private TextView tvAmountDisplay;// 显示当前输入金额
     private EditText etNote;// 备注输入框
     private TextView tvDate, tvSelf, tvPartner, tvShared;
+    private TextView tvSelectedCategoryHint;
+    private android.widget.ScrollView svCategories;
     private AdaptiveGridLayout gridCategories;
     private com.example.couplecredit.view.BillImageStripView billImageStrip;
 
@@ -151,6 +153,8 @@ public class AddBillFragment extends Fragment {
         tvPartner = null;
         tvShared = null;
         tvWallet = null;
+        tvSelectedCategoryHint = null;
+        svCategories = null;
         billImageStrip = null;
 
         super.onDestroyView();
@@ -166,7 +170,8 @@ public class AddBillFragment extends Fragment {
         mTabLayout.setSelectedIndex(isExpense ? 0 : 1, false);
 
         // 分类选择区域
-        // 初始化自适应网格布局
+        tvSelectedCategoryHint = view.findViewById(R.id.tv_selected_category_hint);
+        svCategories = view.findViewById(R.id.sv_categories);
         gridCategories = view.findViewById(R.id.grid_categories);
         
         // 确保布局参数正确设置，防止内存泄漏
@@ -179,13 +184,28 @@ public class AddBillFragment extends Fragment {
         tvAmountDisplay = view.findViewById(R.id.tv_amount_display);
         etNote = view.findViewById(R.id.et_note);
 
-        // 账单图片（照片/小票）：记账页本身就是编辑场景
+        // 账单图片（照片/小票）：记账页由备注栏左侧紧凑图标触发，空态零占位
         billImageStrip = view.findViewById(R.id.bill_image_strip);
         billImageStrip.setEditMode(true);
+        billImageStrip.setHideWhenEmpty(true);
         billImageStrip.setOnPickImageListener(type -> {
             pendingImageType = type;
             ensureMediaPermissionThenPick();
         });
+        View btnPickPhoto = view.findViewById(R.id.btn_pick_photo);
+        if (btnPickPhoto != null) {
+            btnPickPhoto.setOnClickListener(v -> {
+                pendingImageType = com.example.couplecredit.view.BillImageStripView.TYPE_PHOTO;
+                ensureMediaPermissionThenPick();
+            });
+        }
+        View btnPickReceipt = view.findViewById(R.id.btn_pick_receipt);
+        if (btnPickReceipt != null) {
+            btnPickReceipt.setOnClickListener(v -> {
+                pendingImageType = com.example.couplecredit.view.BillImageStripView.TYPE_RECEIPT;
+                ensureMediaPermissionThenPick();
+            });
+        }
 
         // 底部操作按钮
         tvDate = view.findViewById(R.id.tv_date);
@@ -255,6 +275,10 @@ public class AddBillFragment extends Fragment {
         billType = "支出";
         showExpenseCategories();
         updateAmountDisplay();
+        if (svCategories != null) {
+            svCategories.scrollTo(0, 0);
+        }
+        updateSelectedCategoryHint();
         if (tvWallet != null && !sharedPlans.isEmpty()) {
             tvWallet.setVisibility(View.VISIBLE);
         }
@@ -265,31 +289,34 @@ public class AddBillFragment extends Fragment {
         billType = "收入";
         showIncomeCategories();
         updateAmountDisplay();
+        if (svCategories != null) {
+            svCategories.scrollTo(0, 0);
+        }
+        updateSelectedCategoryHint();
         if (tvWallet != null && !sharedPlans.isEmpty()) {
             tvWallet.setVisibility(View.VISIBLE);
         }
     }
-    
+
     private void selectOwner(String owner, TextView selectedView) {
         billOwner = owner;
-        
-        // 重置所有按钮样式
         resetOwnerButtons();
-        
-        // 设置选中样式
         selectedView.setBackgroundResource(R.drawable.blue_rounded_background);
-        selectedView.setTextColor(getResources().getColor(android.R.color.white));
+        selectedView.setTextColor(0xFFFFFFFF);
+        selectedView.setTypeface(null, android.graphics.Typeface.BOLD);
     }
-    
+
     private void resetOwnerButtons() {
-        int defaultTextColor = getResources().getColor(android.R.color.darker_gray);
-        
+        int defaultTextColor = 0xFF4B524D;
         tvSelf.setBackgroundResource(R.drawable.gray_rounded_background);
         tvSelf.setTextColor(defaultTextColor);
+        tvSelf.setTypeface(null, android.graphics.Typeface.NORMAL);
         tvPartner.setBackgroundResource(R.drawable.gray_rounded_background);
         tvPartner.setTextColor(defaultTextColor);
+        tvPartner.setTypeface(null, android.graphics.Typeface.NORMAL);
         tvShared.setBackgroundResource(R.drawable.gray_rounded_background);
         tvShared.setTextColor(defaultTextColor);
+        tvShared.setTypeface(null, android.graphics.Typeface.NORMAL);
     }
     
 
@@ -559,9 +586,9 @@ public class AddBillFragment extends Fragment {
         String prefix = isExpense ? "¥" : "¥";
         tvAmountDisplay.setText(prefix + currentAmount.toString());
         
-        int color = isExpense ? 
-            getResources().getColor(android.R.color.holo_red_light) : 
-            getResources().getColor(android.R.color.holo_green_light);
+        int color = isExpense ?
+            getResources().getColor(R.color.expense_red) :
+            getResources().getColor(R.color.brand_green_deep);
         tvAmountDisplay.setTextColor(color);
     }
     
@@ -609,35 +636,43 @@ public class AddBillFragment extends Fragment {
 
     private void updateCategorySelection(View rootView, LinearLayout selectedView) {
         try {
-            // 更新分类选择
-            
-            // 重置所有分类的文字颜色
             resetCategoryTextColors(rootView);
-            // 重置文字颜色完成
-            
-            // 设置选中分类的文字颜色为黄色
             if (selectedView != null) {
+                selectedView.setBackgroundResource(R.drawable.bg_category_selected);
                 TextView textView = selectedView.findViewById(R.id.tv_category_name);
                 if (textView != null) {
-                    textView.setTextColor(getResources().getColor(android.R.color.holo_orange_light));
-                    // 设置选中颜色
-                } else {
-                    Log.w("AddBillFragment", "TextView not found in selectedView");
+                    textView.setTextColor(0xFF161816);
+                    textView.setTypeface(null, android.graphics.Typeface.BOLD);
                 }
-            } else {
-                Log.w("AddBillFragment", "selectedView is null");
             }
+            updateSelectedCategoryHint();
         } catch (Exception e) {
             Log.e("AddBillFragment", "Error in updateCategorySelection", e);
         }
     }
 
+    private void updateSelectedCategoryHint() {
+        if (tvSelectedCategoryHint == null) {
+            return;
+        }
+        if (selectedCategory != null && !selectedCategory.isEmpty()) {
+            tvSelectedCategoryHint.setText("已选 · " + selectedCategory);
+            tvSelectedCategoryHint.setTextColor(0xFF067A43);
+            tvSelectedCategoryHint.setTypeface(null, android.graphics.Typeface.BOLD);
+        } else {
+            tvSelectedCategoryHint.setText("请选择分类");
+            tvSelectedCategoryHint.setTextColor(0xFF8A918C);
+            tvSelectedCategoryHint.setTypeface(null, android.graphics.Typeface.NORMAL);
+        }
+    }
+
     private void resetCategoryTextColors(View rootView) {
+        if (rootView == null) {
+            updateSelectedCategoryHint();
+            return;
+        }
         try {
-            // 重置分类文字颜色
-            
-            // 重置所有分类文字颜色为默认颜色
-            int defaultTextColor = getResources().getColor(android.R.color.darker_gray);
+            int defaultTextColor = 0xFF5F6661;
             
             LinearLayout[] categories = {
                 rootView.findViewById(R.id.category_food),
@@ -671,9 +706,11 @@ public class AddBillFragment extends Fragment {
             for (int i = 0; i < categories.length; i++) {
                 LinearLayout category = categories[i];
                 if (category != null) {
+                    category.setBackground(null);
                     TextView textView = category.findViewById(R.id.tv_category_name);
                     if (textView != null) {
                         textView.setTextColor(defaultTextColor);
+                        textView.setTypeface(null, android.graphics.Typeface.NORMAL);
                     }
                 } else {
                     Log.w("AddBillFragment", "Category at index " + i + " is null");
@@ -793,13 +830,12 @@ public class AddBillFragment extends Fragment {
 
         // 重置UI状态
         updateAmountDisplay();
-        resetOwnerButtons();
-        tvSelf.setBackgroundResource(R.drawable.blue_rounded_background);
-        tvSelf.setTextColor(getResources().getColor(android.R.color.white));
+        selectOwner("自己", tvSelf);
 
         if (getView() != null) {
             resetCategoryTextColors(getView());
         }
+        updateSelectedCategoryHint();
     }
     
     private void showExpenseCategories() {
@@ -1145,12 +1181,11 @@ public class AddBillFragment extends Fragment {
         }
 
         try {
-            // 获取屏幕密度
             float density = getResources().getDisplayMetrics().density;
-
-            // 根据屏幕密度调整间距
-            int spacing = (int) (8 * density); // 8dp转换为px
-            gridCategories.setPadding(spacing, spacing, spacing, spacing);
+            int hPad = Math.round(12 * density);
+            int topPad = Math.round(2 * density);
+            int bottomPad = Math.round(4 * density);
+            gridCategories.setPadding(hPad, topPad, hPad, bottomPad);
 
             // 记录日志用于调试
             // 调整屏幕布局

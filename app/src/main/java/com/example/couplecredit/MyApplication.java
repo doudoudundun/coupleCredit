@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.example.couplecredit.utils.NotificationHelper;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 public class MyApplication extends Application {
     private static final String TAG = "MyApplication";
@@ -12,6 +13,7 @@ public class MyApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        LiquidWindowStyler.install(this);
         NotificationHelper.createNotificationChannel(this);
         initFcmToken();
     }

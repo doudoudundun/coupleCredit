@@ -3,6 +3,7 @@ package com.example.couplecredit.activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -22,8 +23,11 @@ import com.example.couplecredit.api.DiaryApiClient;
 import com.example.couplecredit.api.DiaryMediaApiClient;
 import com.example.couplecredit.api.DiaryModels;
 import com.example.couplecredit.diary.DiaryImageLoader;
+import com.example.couplecredit.diary.DiaryUiHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -73,16 +77,31 @@ public class DiaryDetailActivity extends AppCompatActivity {
         commentsContainer = findViewById(R.id.comments_container);
         btnLoadMoreComments = findViewById(R.id.btn_load_more_comments);
         commentInput = findViewById(R.id.et_comment);
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_edit).setOnClickListener(v -> {
+
+        View btnBack = findViewById(R.id.btn_back);
+        View btnEdit = findViewById(R.id.btn_edit);
+        View btnDelete = findViewById(R.id.btn_delete);
+        View btnSend = findViewById(R.id.btn_send_comment);
+        View btnCommentImage = findViewById(R.id.btn_comment_image);
+
+        btnBack.setOnClickListener(v -> finish());
+        btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(this, DiaryEditActivity.class);
             intent.putExtra(DiaryEditActivity.EXTRA_DIARY_ID, diaryId);
             startActivity(intent);
         });
-        findViewById(R.id.btn_delete).setOnClickListener(v -> confirmDelete());
+        btnDelete.setOnClickListener(v -> confirmDelete());
         btnLoadMoreComments.setOnClickListener(v -> loadComments(false));
-        findViewById(R.id.btn_send_comment).setOnClickListener(v -> sendComment());
-        findViewById(R.id.btn_comment_image).setOnClickListener(v -> chooseCommentImage());
+        btnSend.setOnClickListener(v -> sendComment());
+        btnCommentImage.setOnClickListener(v -> chooseCommentImage());
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnEdit, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 999f, DiaryUiHelper.RIPPLE_CORAL);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSend, 999f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCommentImage, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnLoadMoreComments, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+
         bindImagePicker();
         buildReactionButtons();
         loadContext();
@@ -93,6 +112,7 @@ public class DiaryDetailActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (post != null) loadDetail();
+        SystemBarUtils.refreshInsets(findViewById(R.id.diary_root));
     }
 
     @Override
@@ -126,59 +146,53 @@ public class DiaryDetailActivity extends AppCompatActivity {
     }
 
     private void renderPost() {
+        long currentUserId = UserInfoManager.getCurrentUserId(this);
+        ((ImageView) findViewById(R.id.iv_avatar))
+                .setImageResource(DiaryUiHelper.avatarResForAuthor(post.author.id, currentUserId));
         ((TextView) findViewById(R.id.tv_author)).setText(post.author.nickname);
         ((TextView) findViewById(R.id.tv_occurred)).setText("经历于 " + post.occurredOn);
-        ((TextView) findViewById(R.id.tv_body)).setText(post.body);
+        TextView tvBody = findViewById(R.id.tv_body);
+        tvBody.setText(post.body);
+        tvBody.setVisibility(post.body.isEmpty() ? View.GONE : View.VISIBLE);
         ((TextView) findViewById(R.id.tv_published)).setText("发布于 " + post.createdAt);
+
         TextView mood = findViewById(R.id.tv_mood);
         if (!post.moodCode.isEmpty() || !post.moodText.isEmpty()) {
             mood.setVisibility(View.VISIBLE);
-            mood.setText(post.moodText.isEmpty() ? moodLabel(post.moodCode) : post.moodText);
+            mood.setText(DiaryUiHelper.formatMood(post.moodCode, post.moodText));
+        } else {
+            mood.setVisibility(View.GONE);
         }
         findViewById(R.id.tv_edited).setVisibility(post.edited ? View.VISIBLE : View.GONE);
         TextView seen = findViewById(R.id.tv_seen);
         seen.setVisibility(post.partnerSeenAt.isEmpty() ? View.GONE : View.VISIBLE);
-        seen.setText("✓ 对方已看");
+        seen.setText("✓✓ 对方已看");
         findViewById(R.id.btn_edit).setVisibility(post.canEdit ? View.VISIBLE : View.GONE);
         findViewById(R.id.btn_delete).setVisibility(post.canDelete ? View.VISIBLE : View.GONE);
         findViewById(R.id.reaction_section).setVisibility(
-                post.author.id == UserInfoManager.getCurrentUserId(this) ? View.GONE : View.VISIBLE);
-        renderMedia(post.media);
+                post.author.id == currentUserId ? View.GONE : View.VISIBLE);
+
+        LinearLayout mediaContainer = findViewById(R.id.media_container);
+        DiaryUiHelper.renderPhotoGrid(this, mediaContainer, post.media, true, 224, "小记图片");
         updateReactionSelection();
         ((TextView) findViewById(R.id.tv_comment_title)).setText("评论 " + post.commentCount);
     }
 
-    private void renderMedia(List<DiaryModels.Media> items) {
-        LinearLayout container = findViewById(R.id.media_container);
-        container.removeAllViews();
-        int index = 0;
-        for (DiaryModels.Media media : items) {
-            ImageView image = new ImageView(this);
-            image.setContentDescription("小记图片 " + (++index));
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundResource(R.drawable.bg_diary_card);
-            image.setClipToOutline(true);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(items.size() == 1 ? 220 : 130));
-            params.bottomMargin = dp(8);
-            container.addView(image, params);
-            DiaryImageLoader.load(image, media.url);
-        }
-    }
-
     private void buildReactionButtons() {
         LinearLayout container = findViewById(R.id.reaction_container);
+        container.removeAllViews();
         for (int i = 0; i < reactionIds.length; i++) {
             final String emoji = reactionEmoji[i];
             TextView view = new TextView(this);
             view.setId(reactionIds[i]);
             view.setText(emoji);
             view.setTextSize(21f);
-            view.setGravity(android.view.Gravity.CENTER);
-            view.setBackgroundResource(R.drawable.bg_diary_card);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(52));
-            params.setMarginEnd(dp(6));
+            view.setGravity(Gravity.CENTER);
+            view.setBackgroundResource(R.drawable.bg_diary_soft);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1f);
+            if (i > 0) params.setMarginStart(dp(6));
             container.addView(view, params);
+            LiquidWaterRippleDrawable.attachTapRipple(view, 14f, DiaryUiHelper.RIPPLE_ROSE);
             view.setOnClickListener(v -> toggleReaction(emoji));
         }
     }
@@ -208,7 +222,9 @@ public class DiaryDetailActivity extends AppCompatActivity {
             TextView view = findViewById(reactionIds[i]);
             if (view == null) continue;
             view.setBackground(ContextCompat.getDrawable(this,
-                    reactionEmoji[i].equals(post.reactionMine) ? R.drawable.bg_diary_selected : R.drawable.bg_diary_card));
+                    reactionEmoji[i].equals(post.reactionMine)
+                            ? R.drawable.bg_diary_selected
+                            : R.drawable.bg_diary_soft));
         }
     }
 
@@ -248,40 +264,49 @@ public class DiaryDetailActivity extends AppCompatActivity {
     private void addCommentView(DiaryModels.Comment comment, boolean reply) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_diary_card);
+        card.setBackgroundResource(reply ? R.drawable.bg_diary_reply_card : R.drawable.bg_diary_card);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.bottomMargin = dp(8);
-        if (reply) params.setMarginStart(dp(22));
+        if (reply) params.setMarginStart(dp(20));
         commentsContainer.addView(card, params);
+
         TextView author = new TextView(this);
-        author.setText(comment.author.nickname + (comment.replyToName.isEmpty() ? "" : " 回复 " + comment.replyToName));
-        author.setTextColor(getColor(R.color.brand_green));
+        author.setText(comment.author.nickname
+                + (comment.replyToName.isEmpty() ? "" : " 回复 " + comment.replyToName));
+        author.setTextColor(getColor(R.color.brand_green_deep));
         author.setTextSize(13f);
         author.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         card.addView(author);
+
         TextView body = new TextView(this);
         body.setText(comment.deleted ? "评论已删除" : comment.body);
-        body.setTextColor(getColor(R.color.text_body));
-        body.setTextSize(14f);
-        body.setPadding(0, dp(4), 0, dp(4));
+        body.setTextColor(getColor(comment.deleted ? R.color.text_disabled : R.color.text_body));
+        body.setTextSize(14.5f);
+        body.setLineSpacing(dp(3), 1f);
+        body.setPadding(0, dp(5), 0, dp(4));
         card.addView(body);
+
         if (!comment.media.isEmpty()) {
             ImageView image = new ImageView(this);
             image.setContentDescription("评论图片");
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundResource(R.drawable.bg_diary_card);
+            image.setBackgroundResource(R.drawable.bg_diary_photo_frame);
             image.setClipToOutline(true);
-            card.addView(image, new LinearLayout.LayoutParams(dp(120), dp(92)));
+            LinearLayout.LayoutParams imgParams = new LinearLayout.LayoutParams(dp(124), dp(96));
+            imgParams.topMargin = dp(4);
+            card.addView(image, imgParams);
             DiaryImageLoader.load(image, comment.media.get(0).thumbnailUrl);
         }
+
         if (!reply && !comment.deleted) {
             TextView replyButton = new TextView(this);
             replyButton.setText("回复");
-            replyButton.setTextColor(getColor(R.color.brand_green));
+            replyButton.setTextColor(getColor(R.color.brand_green_deep));
             replyButton.setTextSize(12f);
-            replyButton.setPadding(0, dp(8), 0, dp(8));
+            replyButton.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            replyButton.setPadding(0, dp(8), dp(16), dp(2));
             replyButton.setOnClickListener(v -> openReply(comment));
             card.addView(replyButton);
         }
@@ -418,11 +443,11 @@ public class DiaryDetailActivity extends AppCompatActivity {
 
     private void confirmDelete() {
         if (post == null) return;
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("删除小记？")
                 .setMessage("删除后将对双方隐藏正文、图片和评论。30 天内可在回收站恢复。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (dialog, which) -> DiaryApiClient.delete(this, diaryId,
+                .setPositiveButton("删除", (d, which) -> DiaryApiClient.delete(this, diaryId,
                         post.version, UUID.randomUUID().toString(), new DiaryModels.Callback<com.google.gson.JsonElement>() {
                             @Override
                             public void onSuccess(com.google.gson.JsonElement value) {
@@ -434,22 +459,13 @@ public class DiaryDetailActivity extends AppCompatActivity {
                             public void onError(ApiError error) {
                                 Toast.makeText(DiaryDetailActivity.this, error.legacyMessage(), Toast.LENGTH_LONG).show();
                             }
-                        })).show();
-    }
-
-    private String moodLabel(String code) {
-        switch (code) {
-            case "happy": return "开心";
-            case "calm": return "平静";
-            case "moved": return "感动";
-            case "tired": return "疲惫";
-            case "sad": return "低落";
-            case "complex": return "复杂";
-            default: return code;
-        }
+                        }))
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, DiaryUiHelper.RIPPLE_CORAL);
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DiaryUiHelper.dp(this, value);
     }
 }

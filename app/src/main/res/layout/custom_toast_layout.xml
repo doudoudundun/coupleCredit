@@ -1,32 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:layout_margin="16dp"
     android:gravity="center_vertical"
-    android:background="@drawable/toast_background"
-    android:elevation="8dp"
-    android:padding="16dp"
-    android:layout_margin="16dp">
+    android:minHeight="@dimen/lg_height_regular"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="10dp"
+    app:lgCornerRadius="@dimen/lg_radius_pill"
+    app:lgSurfaceStyle="panel">
 
-    <!-- Toast图标 -->
     <ImageView
         android:id="@+id/iv_toast_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="10dp"
         android:src="@drawable/ic_favorite"
         android:visibility="gone" />
 
-    <!-- Toast文本 -->
     <TextView
         android:id="@+id/tv_toast_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="这是自定义Toast消息"
-        android:textColor="@color/text_body"
-        android:textSize="14sp"
+        android:ellipsize="end"
         android:maxLines="3"
-        android:ellipsize="end" />
+        android:text="这是自定义Toast消息"
+        android:textColor="@color/text_title"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
-</LinearLayout>
+</com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>

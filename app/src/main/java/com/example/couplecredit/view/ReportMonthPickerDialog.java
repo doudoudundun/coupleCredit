@@ -54,9 +54,9 @@ public final class ReportMonthPickerDialog {
         });
 
         dialog.show();
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(dialog);
         Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
             int margin = dp(context, 24);
             window.setLayout(Math.min(dp(context, 311), screenWidth - margin * 2),

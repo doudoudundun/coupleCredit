@@ -23,6 +23,7 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.api.FoodVisionModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.FoodImageRequest;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -229,6 +230,9 @@ public class FoodAiItemAdapter extends RecyclerView.Adapter<FoodAiItemAdapter.Ho
             btnReplace = itemView.findViewById(R.id.btn_food_item_replace);
             btnRemove = itemView.findViewById(R.id.btn_food_item_remove);
             ivThumb = itemView.findViewById(R.id.iv_food_nosh_thumb);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 12f, 0xFF07C160);
+            LiquidWaterRippleDrawable.attachTapRipple(btnReplace, 16f, 0xFF07C160);
+            LiquidWaterRippleDrawable.attachTapRipple(btnRemove, 16f, 0xFFC94A3F);
         }
     }
 

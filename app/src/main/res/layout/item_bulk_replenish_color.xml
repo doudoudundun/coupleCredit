@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ll_bulk_item_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_margin="4dp"
+    android:background="@drawable/bg_bead_bulk_item"
+    android:clickable="true"
+    android:focusable="true"
     android:gravity="center_vertical"
+    android:minHeight="42dp"
     android:orientation="horizontal"
-    android:paddingStart="6dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="6dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="7dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="7dp">
 
     <CheckBox
         android:id="@+id/cb_bulk_color"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:buttonTint="@color/brand_green"
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
@@ -20,18 +27,19 @@
 
     <View
         android:id="@+id/view_bulk_swatch"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginStart="4dp" />
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="5dp" />
 
     <TextView
         android:id="@+id/tv_bulk_color_code"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="5dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/text_title"
-        android:textSize="12sp" />
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

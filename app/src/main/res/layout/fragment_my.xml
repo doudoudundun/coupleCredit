@@ -1,44 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 我的页面主布局文件 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_page"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_page"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="112dp">
 
-        <LinearLayout
+        <!-- 顶部一体化纯白个人资料卡（告别三层套娃灰框） -->
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_my_card_neutral"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="16dp"
+            app:lgCornerRadius="22dp"
+            app:lgSurfaceStyle="card">
 
             <LinearLayout
                 android:id="@+id/ll_login"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_my_card_blue"
+                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="88dp"
+                android:minHeight="60dp"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
-                <ImageView
-                    android:id="@+id/iv_user_avatar"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:layout_marginEnd="12dp"
-                    android:contentDescription="用户头像"
-                    android:src="@drawable/ic_default_avatar" />
+                <FrameLayout
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_marginEnd="14dp"
+                    android:background="@drawable/bg_avatar_ring"
+                    android:padding="2dp">
+
+                    <ImageView
+                        android:id="@+id/iv_user_avatar"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="用户头像"
+                        android:src="@drawable/ic_default_avatar" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/tv_login_text"
@@ -46,101 +62,123 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:lineSpacingExtra="4dp"
                     android:text="点我立即登录"
                     android:textColor="@color/text_title"
-                    android:textSize="16sp" />
+                    android:textSize="17sp" />
 
                 <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:layout_gravity="center_vertical"
                     android:contentDescription="箭头"
-                    android:src="@drawable/ic_arrow_right" />
-
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="#C2C7C3" />
             </LinearLayout>
 
-            <!-- 头像审核状态提示（审核中/未通过时可见） -->
             <TextView
                 android:id="@+id/tv_avatar_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textSize="13sp"
+                android:layout_marginTop="8dp"
                 android:textColor="@color/income_orange"
+                android:textSize="12.5sp"
                 android:visibility="gone" />
 
+            <!-- 柔雾玫瑰粉情侣绑定条 -->
             <LinearLayout
                 android:id="@+id/ll_couple_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_my_card_rose"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_soft_rose_pill"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="14dp"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp"
                 android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_favorite"
+                    app:tint="@color/couple_pink" />
 
                 <TextView
                     android:id="@+id/tv_couple_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_muted"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#9B365A"
                     android:textSize="13sp" />
             </LinearLayout>
-        </LinearLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
         <TextView
+            style="@style/Text.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
             android:layout_marginBottom="8dp"
-            android:text="管理中心"
-            style="@style/Text.Caption" />
+            android:text="管理中心" />
 
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/ll_calorie_entry"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_my_card_green"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="104dp"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingStart="15dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="15dp"
+            android:paddingBottom="13dp"
+            app:lgCornerRadius="18dp"
+            app:lgInteractive="true"
+            app:lgSurfaceStyle="card">
 
             <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="@drawable/bg_my_chip_green"
-                android:padding="9dp">
+                android:padding="10dp">
 
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="热量管理"
                     android:src="@drawable/ic_restaurant"
-                    app:tint="@color/brand_green" />
+                    app:tint="@color/brand_green_deep" />
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="热量管理"
                     android:textColor="@color/text_title"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="查看今日摄入、补记饮食、管理每日目标"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
@@ -149,37 +187,44 @@
                     android:id="@+id/tv_calorie_entry_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
                     android:text="今日 0 / 2000 kcal"
-                    android:textColor="@color/brand_green"
-                    android:textSize="13sp" />
+                    android:textColor="@color/brand_green_deep"
+                    android:textSize="12.5sp" />
             </LinearLayout>
 
             <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="箭头"
-                android:src="@drawable/ic_arrow_right" />
-        </LinearLayout>
+                android:src="@drawable/ic_arrow_right"
+                app:tint="#C2C7C3" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/ll_period_entry"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_my_card_rose"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="104dp"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingStart="15dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="15dp"
+            android:paddingBottom="13dp"
+            app:lgCornerRadius="18dp"
+            app:lgInteractive="true"
+            app:lgSurfaceStyle="card">
 
             <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="@drawable/bg_my_chip_rose"
-                android:padding="9dp">
+                android:padding="10dp">
 
                 <ImageView
                     android:layout_width="match_parent"
@@ -192,22 +237,24 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="经期管理"
                     android:textColor="@color/text_title"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="记录经期、预测下次日期"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
@@ -216,203 +263,299 @@
                     android:id="@+id/tv_period_entry_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="登录后查看经期信息"
                     android:textColor="@color/couple_pink"
-                    android:textSize="13sp" />
+                    android:textSize="12.5sp" />
             </LinearLayout>
 
             <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="箭头"
-                android:src="@drawable/ic_arrow_right" />
-        </LinearLayout>
+                android:src="@drawable/ic_arrow_right"
+                app:tint="#C2C7C3" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
         <TextView
+            style="@style/Text.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
             android:layout_marginBottom="8dp"
-            android:text="生活概览"
-            style="@style/Text.Caption" />
+            android:text="生活概览" />
 
         <GridLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:columnCount="2">
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_overview_bill"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_blue"
+                android:layout_marginEnd="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="96dp"
+                android:minHeight="76dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="本月账单"
-                    android:textColor="@color/text_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_dot_income" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="本月账单"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_overview_bill_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="2dp"
                     android:text="登录后查看本月收支"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_overview_todo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_orange"
+                android:layout_marginStart="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="96dp"
+                android:minHeight="76dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="待办进度"
-                    android:textColor="@color/text_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_dot_amber" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="待办进度"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_overview_todo_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="2dp"
                     android:text="登录后查看待办状态"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_overview_inventory"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_teal"
+                android:layout_marginEnd="5dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="96dp"
+                android:minHeight="76dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="库存提醒"
-                    android:textColor="@color/text_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_dot_teal" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="库存提醒"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_overview_inventory_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
+                    android:fontFeatureSettings="tnum"
+                    android:lineSpacingExtra="2dp"
                     android:text="登录后查看库存变化"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_overview_couple"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_rose"
+                android:layout_marginStart="5dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="96dp"
+                android:minHeight="76dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="情侣协作"
-                    android:textColor="@color/text_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_dot_rose" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="情侣协作"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_overview_couple_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
+                    android:lineSpacingExtra="2dp"
                     android:text="登录后查看绑定关系"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
         </GridLayout>
 
-        <!-- Asset Overview Card -->
-        <LinearLayout
+        <TextView
+            style="@style/Text.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="财务与安全" />
+
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/ll_overview_asset"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_my_card_indigo"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="96dp"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingStart="15dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="15dp"
+            android:paddingBottom="13dp"
+            app:lgCornerRadius="18dp"
+            app:lgInteractive="true"
+            app:lgSurfaceStyle="card">
 
             <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="@drawable/bg_my_chip_indigo"
-                android:padding="9dp">
+                android:padding="10dp">
 
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="资产"
-                    android:src="@drawable/ic_asset" />
+                    android:src="@drawable/ic_asset"
+                    app:tint="#4F5FD5" />
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="我的资产"
                     android:textColor="@color/text_title"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="查看资产价值、每日花费"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
@@ -421,38 +564,43 @@
                     android:id="@+id/tv_asset_overview_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="登录后查看资产统计"
-                    android:textColor="@color/bill_blue"
-                    android:textSize="13sp" />
+                    android:textColor="#4F5FD5"
+                    android:textSize="12.5sp" />
             </LinearLayout>
 
             <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="箭头"
-                android:src="@drawable/ic_arrow_right" />
-        </LinearLayout>
+                android:src="@drawable/ic_arrow_right"
+                app:tint="#C2C7C3" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-        <!-- Password Vault Entry Card -->
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/ll_vault_entry"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_my_card_blue"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="96dp"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingStart="15dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="15dp"
+            android:paddingBottom="13dp"
+            app:lgCornerRadius="18dp"
+            app:lgInteractive="true"
+            app:lgSurfaceStyle="card">
 
             <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="@drawable/bg_my_chip_blue"
-                android:padding="9dp">
+                android:padding="10dp">
 
                 <ImageView
                     android:layout_width="match_parent"
@@ -465,59 +613,68 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="账号保险箱"
                     android:textColor="@color/text_title"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="安全存储各平台账号密码（AES-256 加密）"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
             </LinearLayout>
 
             <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="箭头"
-                android:src="@drawable/ic_arrow_right" />
-        </LinearLayout>
+                android:src="@drawable/ic_arrow_right"
+                app:tint="#C2C7C3" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
         <TextView
+            style="@style/Text.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
             android:layout_marginBottom="8dp"
-            android:text="快捷直达"
-            style="@style/Text.Caption" />
+            android:text="快捷直达" />
 
         <GridLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:columnCount="2">
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_quick_add_bill"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_blue"
+                android:layout_marginEnd="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -529,13 +686,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="记账"
-                        android:src="@drawable/ic_money" />
+                        android:src="@drawable/ic_money"
+                        app:tint="@color/bill_blue" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="记一笔"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -544,24 +703,27 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="直接进入记账页"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_quick_report"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_orange"
+                android:layout_marginStart="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -573,13 +735,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="报表"
-                        android:src="@drawable/ic_report" />
+                        android:src="@drawable/ic_report"
+                        app:tint="@color/income_orange" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="看报表"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -588,24 +752,27 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="跳到支出统计"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_inventory"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_teal"
+                android:layout_marginEnd="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -617,14 +784,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="存货"
-                        android:src="@drawable/ic_inventory_placeholder"
-                        app:tint="@color/primary_color" />
+                        android:src="@drawable/ic_inventory"
+                        app:tint="#0D9488" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="家庭存货"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -633,24 +801,27 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="去补货、看余量"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_quick_todo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_orange"
+                android:layout_marginStart="5dp"
+                android:layout_marginBottom="10dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -662,13 +833,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="待办"
-                        android:src="@drawable/ic_todo" />
+                        android:src="@drawable/ic_todo"
+                        app:tint="@color/income_orange" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="待办清单"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -677,24 +850,26 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="回到双方计划"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_quick_recipe"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_rose"
+                android:layout_marginEnd="5dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -706,13 +881,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="菜谱"
-                        android:src="@drawable/ic_recipe" />
+                        android:src="@drawable/ic_recipe"
+                        app:tint="@color/couple_pink" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="菜谱与购物"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -721,24 +898,26 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="看做饭热量和清单"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/ll_quick_eat_out"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
-                android:layout_margin="6dp"
-                android:background="@drawable/bg_my_card_green"
+                android:layout_marginStart="5dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="112dp"
+                android:minHeight="96dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp"
+                app:lgCornerRadius="18dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <FrameLayout
                     android:layout_width="38dp"
@@ -750,13 +929,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="外食"
-                        android:src="@drawable/ic_restaurant" />
+                        android:src="@drawable/ic_restaurant"
+                        app:tint="@color/brand_green_deep" />
                 </FrameLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="外食记录"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
@@ -765,91 +946,135 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="继续记录堂食热量"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
-            </LinearLayout>
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
         </GridLayout>
 
         <TextView
+            style="@style/Text.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
             android:layout_marginBottom="8dp"
-            android:text="账号与偏好"
-            style="@style/Text.Caption" />
+            android:text="账号与偏好" />
 
-        <LinearLayout
+        <!-- 账号与偏好合并为一组纯白分组卡 -->
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            app:lgCornerRadius="18dp"
+            app:lgSurfaceStyle="card">
 
             <LinearLayout
                 android:id="@+id/ll_user_settings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_my_card_blue"
+                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="62dp"
+                android:minHeight="54dp"
                 android:orientation="horizontal"
-                android:padding="16dp"
+                android:paddingStart="15dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="15dp"
+                android:paddingBottom="12dp"
                 android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_my_chip_neutral"
+                    android:padding="7dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_edit"
+                        app:tint="@color/text_body" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
                     android:text="个人设置"
                     android:textColor="@color/text_title"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
 
                 <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:layout_gravity="center_vertical"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="#C2C7C3" />
             </LinearLayout>
 
             <View
                 android:id="@+id/view_settings_divider"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:background="@android:color/transparent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="59dp"
+                android:layout_marginEnd="15dp"
+                android:background="@color/divider_soft"
                 android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/ll_chat_background"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_my_card_teal"
+                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="62dp"
+                android:minHeight="54dp"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:paddingStart="15dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="15dp"
+                android:paddingBottom="12dp">
+
+                <FrameLayout
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_my_chip_neutral"
+                    android:padding="7dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_image"
+                        app:tint="@color/text_body" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
                     android:text="设置聊天背景"
                     android:textColor="@color/text_title"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
 
                 <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:layout_gravity="center_vertical"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="#C2C7C3" />
             </LinearLayout>
-
-        </LinearLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
     </LinearLayout>
 </ScrollView>

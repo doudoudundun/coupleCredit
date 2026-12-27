@@ -9,11 +9,33 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:backgroundDimAmount">0.28</item>
         <item name="android:colorAccent">@color/primary_color</item>
         <item name="colorAccent">@color/primary_color</item>
-        <item name="android:textColorPrimary">#333333</item>
+        <item name="android:textColorPrimary">@color/text_title</item>
         <item name="android:buttonBarButtonStyle">@style/DialogButtonStyle</item>
+    </style>
+
+    <style name="ThemeOverlay.Couplecredit.LiquidAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.26</item>
+        <item name="colorPrimary">@color/brand_green</item>
+        <item name="colorAccent">@color/brand_green</item>
+        <item name="buttonBarPositiveButtonStyle">@style/DialogButtonStyle</item>
+        <item name="buttonBarNegativeButtonStyle">@style/DialogButtonStyle</item>
+        <item name="buttonBarNeutralButtonStyle">@style/DialogButtonStyle</item>
+    </style>
+
+    <style name="ThemeOverlay.Couplecredit.LiquidBottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.26</item>
+        <item name="bottomSheetStyle">@style/Widget.Couplecredit.LiquidBottomSheet</item>
+    </style>
+
+    <style name="Widget.Couplecredit.LiquidBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:background">@drawable/bg_feature_space_sheet</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Couplecredit.GlassCard</item>
     </style>
 
     <style name="DialogButtonStyle" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
@@ -27,16 +49,20 @@
         <item name="textAllCaps">false</item>
     </style>
 
-    <!-- ===== 统一文字样式梯度 ===== -->
+    <!-- ===== 统一文字样式梯度（强对比、紧凑字距） ===== -->
     <style name="Text.Title.Large" parent="">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/text_title</item>
     </style>
 
     <style name="Text.Title.Medium" parent="">
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.01</item>
         <item name="android:textColor">@color/text_title</item>
     </style>
 
@@ -47,12 +73,17 @@
 
     <style name="Text.Caption" parent="">
         <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.04</item>
         <item name="android:textColor">@color/text_muted</item>
     </style>
 
     <style name="Text.Amount" parent="">
         <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/text_title</item>
     </style>
 

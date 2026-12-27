@@ -3,16 +3,22 @@ package com.example.couplecredit.activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
-import android.widget.ImageView;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -23,28 +29,41 @@ import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class AssetsActivity extends AppCompatActivity implements AssetAdapter.OnAssetClickListener {
 
     private static final String PREFS_NAME = "assets_list_cache";
     private static final String KEY_LIST_CACHE = "list_cache";
     private static final String KEY_STATS_CACHE = "stats_cache";
+    private static final int RIPPLE_EMERALD = 0xFF07C160;
 
     private SwipeRefreshLayout swipeRefresh;
     private RecyclerView rvAssets;
     private AssetAdapter adapter;
-    private TextView tvTotalValue, tvTotalCount, tvDailyAvg, tvEmpty;
-    private LinearLayout llCategoryFilters, llStatusFilters;
+    private TextView tvTotalValue, tvTotalCount, tvDailyAvg, tvActiveRatioLabel, tvEmpty;
+    private ProgressBar pbActiveRatio;
+    private View llEmptyState;
+    private LinearLayout llCategoryFilters;
+    private EditText etSearch;
+    private ImageButton ivClearSearch;
+    private TextView tabStatusAll, tabStatusActive, tabStatusIdle, tabStatusDisposed;
+
     private int currentUserId;
     private String selectedCategory = null;
     private String selectedStatus = null;
+    private String searchQuery = "";
+    private final List<AuthApiModels.AssetItemData> loadedAssets = new ArrayList<>();
+    private final List<AuthApiModels.AssetItemData> unfilteredSnapshot = new ArrayList<>();
+
     // 节流：防止 onResume / 筛选 chip 重建连锁触发导致 assets/stats 接口被反复请求
     private long lastLoadAssetsTs = 0;
     private long lastLoadStatsTs = 0;
-    private static final long LOAD_THROTTLE_MS = 2000; // 2 秒内不重复请求同一接口
+    private static final long LOAD_THROTTLE_MS = 2000;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable scheduledAssetsRequest;
     private long assetsRequestGeneration = 0;
@@ -67,6 +86,7 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
 
         initViews();
         setupRecyclerView();
+        setupStatusSegments();
         setupListeners();
         loadFromCache();
         loadCategories();
@@ -80,34 +100,101 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
         tvTotalValue = findViewById(R.id.tv_total_value);
         tvTotalCount = findViewById(R.id.tv_total_count);
         tvDailyAvg = findViewById(R.id.tv_daily_avg);
+        tvActiveRatioLabel = findViewById(R.id.tv_active_ratio_label);
+        pbActiveRatio = findViewById(R.id.pb_active_ratio);
         llCategoryFilters = findViewById(R.id.ll_category_filters);
-        llStatusFilters = findViewById(R.id.ll_status_filters);
+        llEmptyState = findViewById(R.id.ll_empty_state);
         tvEmpty = findViewById(R.id.tv_empty);
+        etSearch = findViewById(R.id.et_search);
+        ivClearSearch = findViewById(R.id.iv_clear_search);
+        tabStatusAll = findViewById(R.id.tab_status_all);
+        tabStatusActive = findViewById(R.id.tab_status_active);
+        tabStatusIdle = findViewById(R.id.tab_status_idle);
+        tabStatusDisposed = findViewById(R.id.tab_status_disposed);
 
-        ImageView ivBack = findViewById(R.id.iv_back);
-        ivBack.setOnClickListener(v -> finish());
+        View btnBack = findViewById(R.id.iv_back);
+        btnBack.setOnClickListener(v -> finish());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, RIPPLE_EMERALD);
+
+        View btnRefresh = findViewById(R.id.iv_refresh);
+        LiquidWaterRippleDrawable.attachTapRipple(btnRefresh, 999f, RIPPLE_EMERALD);
     }
 
     private void setupRecyclerView() {
         adapter = new AssetAdapter(new ArrayList<>(), this);
-        // 使用 GridLayoutManager 而非 StaggeredGridLayoutManager:
-        // 瀑布流在 wrap_content + ScrollView 场景下只会测量首屏可见的 item,
-        // 导致超出首屏(2 列 × 2 行 = 4 个)的资产永远显示不出来。
-        // 3 列布局:提高单屏信息密度。
+        // 3 列瓷卡网格，保证高信息密度与稳定测量
         GridLayoutManager layoutManager = new GridLayoutManager(this, 3);
         rvAssets.setLayoutManager(layoutManager);
         rvAssets.setAdapter(adapter);
     }
 
+    private void setupStatusSegments() {
+        bindStatusTab(tabStatusAll, null);
+        bindStatusTab(tabStatusActive, "active");
+        bindStatusTab(tabStatusIdle, "idle");
+        bindStatusTab(tabStatusDisposed, "disposed");
+        updateStatusSegmentStyles();
+    }
+
+    private void bindStatusTab(TextView tab, String statusValue) {
+        if (tab == null) return;
+        LiquidWaterRippleDrawable.attachTapRipple(tab, 11f, RIPPLE_EMERALD);
+        tab.setOnClickListener(v -> {
+            if (isSameFilter(selectedStatus, statusValue)) {
+                return;
+            }
+            selectedStatus = statusValue;
+            updateStatusSegmentStyles();
+            swipeRefresh.setRefreshing(true);
+            loadAssets();
+        });
+    }
+
+    private void updateStatusSegmentStyles() {
+        styleStatusTab(tabStatusAll, selectedStatus == null);
+        styleStatusTab(tabStatusActive, "active".equals(selectedStatus));
+        styleStatusTab(tabStatusIdle, "idle".equals(selectedStatus));
+        styleStatusTab(tabStatusDisposed, "disposed".equals(selectedStatus));
+    }
+
+    private void styleStatusTab(TextView tab, boolean selected) {
+        if (tab == null) return;
+        if (selected) {
+            tab.setBackgroundResource(R.drawable.bg_ceramic_segment_active);
+            tab.setTextColor(ContextCompat.getColor(this, R.color.brand_green_deep));
+            tab.setTypeface(null, Typeface.BOLD);
+        } else {
+            tab.setBackground(null);
+            tab.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
+            tab.setTypeface(null, Typeface.NORMAL);
+        }
+    }
+
     private void setupListeners() {
-        swipeRefresh.setColorSchemeResources(R.color.primary_color);
+        swipeRefresh.setColorSchemeResources(R.color.brand_green);
         swipeRefresh.setOnRefreshListener(this::refreshData);
 
-        findViewById(R.id.fab_add).setOnClickListener(v -> {
-            startActivity(new Intent(this, AddAssetActivity.class));
-        });
+        findViewById(R.id.fab_add).setOnClickListener(v ->
+                startActivity(new Intent(this, AddAssetActivity.class)));
 
         findViewById(R.id.iv_refresh).setOnClickListener(v -> refreshData());
+
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                searchQuery = s == null ? "" : s.toString().trim();
+                ivClearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                applySearchFilter();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        ivClearSearch.setOnClickListener(v -> etSearch.setText(""));
     }
 
     private void loadFromCache() {
@@ -118,9 +205,7 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
             try {
                 AuthApiModels.AssetStatsResponse stats = AuthApiClient.GSON.fromJson(cachedStats, AuthApiModels.AssetStatsResponse.class);
                 if (stats != null && stats.data != null) {
-                    tvTotalValue.setText("¥ " + String.format("%.2f", stats.data.totalValue));
-                    tvTotalCount.setText(stats.data.totalCount + " 件物品");
-                    tvDailyAvg.setText("日总 ¥" + String.format("%.1f", stats.data.dailyAvgCost));
+                    renderStats(stats.data);
                 }
             } catch (Exception ignored) {}
         }
@@ -130,13 +215,70 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
             try {
                 AuthApiModels.AssetListResponse list = AuthApiClient.GSON.fromJson(cachedList, AuthApiModels.AssetListResponse.class);
                 if (list != null && list.data != null && list.data.items != null) {
-                    adapter.updateData(list.data.items);
-                    boolean empty = list.data.items.isEmpty();
-                    tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-                    rvAssets.setVisibility(empty ? View.GONE : View.VISIBLE);
+                    loadedAssets.clear();
+                    loadedAssets.addAll(list.data.items);
+                    unfilteredSnapshot.clear();
+                    unfilteredSnapshot.addAll(list.data.items);
+                    updateActiveRatioFromItems(unfilteredSnapshot);
+                    applySearchFilter();
                 }
             } catch (Exception ignored) {}
         }
+    }
+
+    private void renderStats(AuthApiModels.AssetStatsData data) {
+        tvTotalValue.setText(String.format(Locale.CHINA, "¥ %.2f", data.totalValue));
+        tvTotalCount.setText(data.totalCount + " 件物品");
+        tvDailyAvg.setText(String.format(Locale.CHINA, "¥%.1f/天", data.dailyAvgCost));
+    }
+
+    private void updateActiveRatioFromItems(List<AuthApiModels.AssetItemData> items) {
+        if (items == null || items.isEmpty()) {
+            tvActiveRatioLabel.setText("在用 0 · 闲置 0");
+            pbActiveRatio.setProgress(0);
+            return;
+        }
+        int active = 0;
+        int idle = 0;
+        for (AuthApiModels.AssetItemData item : items) {
+            if ("active".equals(item.status)) {
+                active++;
+            } else if ("idle".equals(item.status)) {
+                idle++;
+            }
+        }
+        int total = items.size();
+        int ratio = Math.round((active * 100f) / total);
+        tvActiveRatioLabel.setText("在用 " + active + " · 闲置 " + idle);
+        pbActiveRatio.setProgress(ratio);
+    }
+
+    private void applySearchFilter() {
+        List<AuthApiModels.AssetItemData> visible = new ArrayList<>();
+        String q = searchQuery.toLowerCase(Locale.ROOT);
+        for (AuthApiModels.AssetItemData item : loadedAssets) {
+            if (q.isEmpty() || matchesSearch(item, q)) {
+                visible.add(item);
+            }
+        }
+        adapter.updateData(visible);
+        boolean empty = visible.isEmpty();
+        llEmptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        rvAssets.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) {
+            if (!q.isEmpty() || selectedCategory != null || selectedStatus != null) {
+                tvEmpty.setText("没有找到符合筛选条件的资产\n试试切换分类或清空搜索关键词");
+            } else {
+                tvEmpty.setText("还没有添加资产\n点击右下角 + 记录你的好物");
+            }
+        }
+    }
+
+    private boolean matchesSearch(AuthApiModels.AssetItemData item, String lowerQuery) {
+        if (item == null) return false;
+        if (item.name != null && item.name.toLowerCase(Locale.ROOT).contains(lowerQuery)) return true;
+        if (item.category != null && item.category.toLowerCase(Locale.ROOT).contains(lowerQuery)) return true;
+        return item.note != null && item.note.toLowerCase(Locale.ROOT).contains(lowerQuery);
     }
 
     private void saveListCache(AuthApiModels.AssetListResponse response) {
@@ -155,7 +297,6 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
 
     private void refreshData() {
         swipeRefresh.setRefreshing(true);
-        // 用户下拉刷新：强制重置节流时间戳，确保请求发出
         lastLoadAssetsTs = 0;
         lastLoadStatsTs = 0;
         loadCategories();
@@ -202,23 +343,18 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
     private void addCategoryChip(String text, boolean isSelected) {
         TextView chip = new TextView(this);
         chip.setText(text);
-        chip.setTextSize(11);
-        chip.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4));
+        chip.setTextSize(12);
+        chip.setPadding(dpToPx(14), dpToPx(6), dpToPx(14), dpToPx(6));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        params.setMargins(0, 0, dpToPx(6), 0);
+        params.setMargins(0, 0, dpToPx(8), 0);
         chip.setLayoutParams(params);
 
-        if (isSelected) {
-            chip.setBackgroundResource(R.drawable.bg_chip_selected);
-            chip.setTextColor(Color.WHITE);
-        } else {
-            chip.setBackgroundResource(R.drawable.bg_chip_default);
-            chip.setTextColor(Color.parseColor("#666666"));
-        }
+        applyChipStyle(chip, isSelected);
+        LiquidWaterRippleDrawable.attachTapRipple(chip, 999f, RIPPLE_EMERALD);
 
         chip.setOnClickListener(v -> {
             selectedCategory = text.equals("全部") ? null : text;
@@ -238,60 +374,24 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
                 String chipText = chip.getText().toString();
                 boolean isSelected = (selectedCategory == null && chipText.equals("全部")) ||
                         (selectedCategory != null && selectedCategory.equals(chipText));
-                if (isSelected) {
-                    chip.setBackgroundResource(R.drawable.bg_chip_selected);
-                    chip.setTextColor(Color.WHITE);
-                } else {
-                    chip.setBackgroundResource(R.drawable.bg_chip_default);
-                    chip.setTextColor(Color.parseColor("#666666"));
-                }
+                applyChipStyle(chip, isSelected);
             }
         }
     }
 
-    private void setupStatusFilters() {
-        llStatusFilters.removeAllViews();
-        String[] statuses = {"全部", "在用", "闲置", "已处置"};
-        String[] statusValues = {null, "active", "idle", "disposed"};
-
-        for (int i = 0; i < statuses.length; i++) {
-            TextView chip = new TextView(this);
-            chip.setText(statuses[i]);
-            chip.setTextSize(10);
-            chip.setPadding(dpToPx(8), dpToPx(3), dpToPx(8), dpToPx(3));
-
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            params.setMargins(0, 0, dpToPx(6), 0);
-            chip.setLayoutParams(params);
-
-            String statusValue = statusValues[i];
-            boolean isSelected = statusValue == null
-                    ? selectedStatus == null
-                    : statusValue.equals(selectedStatus);
-            if (isSelected) {
-                chip.setBackgroundResource(R.drawable.bg_chip_selected);
-                chip.setTextColor(Color.WHITE);
-            } else {
-                chip.setBackgroundResource(R.drawable.bg_chip_default);
-                chip.setTextColor(Color.parseColor("#666666"));
-            }
-
-            chip.setOnClickListener(v -> {
-                selectedStatus = statusValue;
-                setupStatusFilters();
-                swipeRefresh.setRefreshing(true);
-                loadAssets();
-            });
-
-            llStatusFilters.addView(chip);
+    private void applyChipStyle(TextView chip, boolean selected) {
+        if (selected) {
+            chip.setBackgroundResource(R.drawable.bg_ceramic_chip_selected_emerald);
+            chip.setTextColor(Color.WHITE);
+            chip.setTypeface(null, Typeface.BOLD);
+        } else {
+            chip.setBackgroundResource(R.drawable.bg_ceramic_chip_unselected);
+            chip.setTextColor(ContextCompat.getColor(this, R.color.text_body));
+            chip.setTypeface(null, Typeface.NORMAL);
         }
     }
 
     private void loadStats() {
-        // 节流：2 秒内不重复请求
         long now = System.currentTimeMillis();
         if (now - lastLoadStatsTs < LOAD_THROTTLE_MS) {
             return;
@@ -303,9 +403,7 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
                 runOnUiThread(() -> {
                     if (response.data != null) {
                         saveStatsCache(response);
-                        tvTotalValue.setText("¥ " + String.format("%.2f", response.data.totalValue));
-                        tvTotalCount.setText(response.data.totalCount + " 件物品");
-                        tvDailyAvg.setText("日总 ¥" + String.format("%.1f", response.data.dailyAvgCost));
+                        renderStats(response.data);
                     }
                 });
             }
@@ -369,17 +467,19 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
                                 return;
                             }
                             swipeRefresh.setRefreshing(false);
+                            loadedAssets.clear();
                             if (response != null && response.data != null && response.data.items != null) {
-                                saveListCache(response);
-                                adapter.updateData(response.data.items);
-                                boolean empty = response.data.items.isEmpty();
-                                tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-                                rvAssets.setVisibility(empty ? View.GONE : View.VISIBLE);
-                            } else {
-                                adapter.updateData(new ArrayList<>());
-                                tvEmpty.setVisibility(View.VISIBLE);
-                                rvAssets.setVisibility(View.GONE);
+                                loadedAssets.addAll(response.data.items);
+                                if (requestCategory == null && requestStatus == null) {
+                                    saveListCache(response);
+                                    unfilteredSnapshot.clear();
+                                    unfilteredSnapshot.addAll(response.data.items);
+                                    updateActiveRatioFromItems(unfilteredSnapshot);
+                                } else if (unfilteredSnapshot.isEmpty()) {
+                                    updateActiveRatioFromItems(loadedAssets);
+                                }
                             }
+                            applySearchFilter();
                         });
                     }
 
@@ -398,9 +498,8 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
     }
 
     private boolean isCurrentAssetFilter(String requestCategory, String requestStatus) {
-        boolean categoryMatches = isSameFilter(requestCategory, selectedCategory);
-        boolean statusMatches = isSameFilter(requestStatus, selectedStatus);
-        return categoryMatches && statusMatches;
+        return isSameFilter(requestCategory, selectedCategory)
+                && isSameFilter(requestStatus, selectedStatus);
     }
 
     private boolean isSameFilter(String first, String second) {
@@ -417,7 +516,8 @@ public class AssetsActivity extends AppCompatActivity implements AssetAdapter.On
     @Override
     protected void onResume() {
         super.onResume();
-        setupStatusFilters();
+        SystemBarUtils.refreshInsets(findViewById(R.id.assets_root));
+        updateStatusSegmentStyles();
         loadStats();
         loadAssets();
     }

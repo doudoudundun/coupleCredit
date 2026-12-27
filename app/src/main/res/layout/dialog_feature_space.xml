@@ -4,83 +4,86 @@
     android:id="@+id/feature_space_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_feature_space_sheet"
+    android:background="@android:color/transparent"
     android:orientation="vertical">
 
     <View
-        android:layout_width="32dp"
+        android:layout_width="38dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
         android:background="@drawable/feature_hub_handle"
         android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="46dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="18dp"
+        android:paddingEnd="14dp">
 
         <TextView
             android:id="@+id/tv_feature_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="-0.025"
             android:text="所有功能"
             android:textColor="@color/text_title"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
-        <LinearLayout
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/layout_manage_navigation"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/feature_hub_green_pill"
+            android:layout_height="34dp"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
             android:gravity="center"
-            android:minWidth="96dp"
+            android:minWidth="94dp"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp">
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            app:lgCornerRadius="@dimen/lg_radius_pill"
+            app:lgElevationEnabled="false"
+            app:lgInteractive="true"
+            app:lgSurfaceStyle="outlined">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_grid_view"
-                app:tint="@color/primary_color" />
+                app:tint="@color/brand_green_deep" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="5dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="管理导航"
-                android:textColor="@color/primary_color"
+                android:textColor="@color/brand_green_deep"
                 android:textSize="13sp"
                 android:textStyle="bold" />
-        </LinearLayout>
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-        <android.widget.Button
+        <com.example.couplecredit.widget.liquid.LiquidButton
             android:id="@+id/btn_cancel_layout"
-            style="?android:attr/borderlessButtonStyle"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/feature_hub_green_pill"
-            android:backgroundTint="@null"
+            android:layout_height="40dp"
             android:minWidth="56dp"
-            android:minHeight="48dp"
+            android:minHeight="40dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:stateListAnimator="@null"
             android:text="取消"
             android:textAllCaps="false"
             android:textColor="@color/primary_color"
             android:textSize="14sp"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:lgGlassStyle="outlined" />
 
         <ImageButton
             android:id="@+id/btn_feature_close"
@@ -196,13 +199,15 @@
     <EditText
         android:id="@+id/et_feature_search"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="6dp"
         android:background="@drawable/feature_hub_search_field"
         android:drawableStart="@drawable/ic_chat_search"
         android:drawablePadding="8dp"
-        android:drawableTint="@color/text_secondary"
+        android:drawableTint="@color/text_muted"
         android:hint="搜索功能、别名或子操作"
         android:imeOptions="actionSearch"
         android:inputType="text"
@@ -212,6 +217,25 @@
         android:textColor="@color/text_title"
         android:textColorHint="@color/text_disabled"
         android:textSize="14sp" />
+
+    <HorizontalScrollView
+        android:id="@+id/hs_feature_group_filters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/layout_feature_group_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <LinearLayout
         android:id="@+id/layout_feature_edit_hint"
@@ -253,6 +277,14 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0.6dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="#1418201C"
+        android:importantForAccessibility="no" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -263,10 +295,11 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:overScrollMode="never"
             android:paddingStart="12dp"
-            android:paddingTop="2dp"
+            android:paddingTop="6dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="20dp" />
 
         <TextView
             android:id="@+id/tv_feature_empty"
@@ -281,16 +314,20 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <LinearLayout
+    <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
         android:id="@+id/layout_edit_actions"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@android:color/white"
+        android:layout_height="60dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:visibility="gone">
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:visibility="gone"
+        app:lgCornerRadius="20dp"
+        app:lgSurfaceStyle="panel">
 
         <HorizontalScrollView
             android:layout_width="0dp"
@@ -359,21 +396,18 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <android.widget.Button
+        <com.example.couplecredit.widget.liquid.LiquidButton
             android:id="@+id/btn_save_layout"
-            style="?android:attr/borderlessButtonStyle"
             android:layout_width="104dp"
-            android:layout_height="48dp"
-            android:background="@drawable/feature_hub_save_button"
-            android:backgroundTint="@null"
+            android:layout_height="40dp"
             android:minWidth="104dp"
-            android:minHeight="48dp"
+            android:minHeight="40dp"
             android:padding="0dp"
-            android:stateListAnimator="@null"
             android:text="保存布局"
             android:textAllCaps="false"
             android:textColor="@android:color/white"
             android:textSize="14sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:textStyle="bold"
+            app:lgGlassStyle="accent" />
+    </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 </LinearLayout>

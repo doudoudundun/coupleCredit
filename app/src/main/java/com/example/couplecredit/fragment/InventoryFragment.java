@@ -559,12 +559,12 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(20));
         if (active) {
-            bg.setColor(Color.parseColor("#E5F5E9"));
-            bg.setStroke(dp(1), Color.parseColor("#B9DFC2"));
-            tag.setTextColor(Color.parseColor("#246B40"));
+            bg.setColor(Color.parseColor("#181C19"));
+            tag.setTextColor(Color.WHITE);
         } else {
-            bg.setColor(Color.parseColor("#EEF1EF"));
-            tag.setTextColor(Color.parseColor("#59645D"));
+            bg.setColor(Color.WHITE);
+            bg.setStroke(dp(1), Color.parseColor("#DDDAD1"));
+            tag.setTextColor(Color.parseColor("#4D544F"));
         }
         // Keep the visible chip separate from its larger touch area.
         tag.setBackground(new InsetDrawable(bg, 0, dp(visibleInset), 0, dp(visibleInset)));
@@ -976,7 +976,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                 EditText input = new EditText(requireContext());
                 input.setHint("输入分类名称");
                 input.setSingleLine(true);
-                new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
+                AlertDialog customCatDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
                         .setTitle("自定义分类")
                         .setView(input)
                         .setPositiveButton("确定", (d, w) -> {
@@ -996,7 +996,8 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                             buildCategoryTags();
                         })
                         .setNegativeButton("取消", (d, w) -> spinnerCategoryDialog.setSelection(0))
-                        .show();
+                        .create();
+                DialogHelper.showLiquid(customCatDialog);
             }
 
             @Override
@@ -1017,7 +1018,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                 EditText input = new EditText(requireContext());
                 input.setHint("输入单位名称");
                 input.setSingleLine(true);
-                new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
+                AlertDialog customUnitDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
                         .setTitle("自定义单位")
                         .setView(input)
                         .setPositiveButton("确定", (d, w) -> {
@@ -1035,7 +1036,8 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                             spinnerUnit.setSelection(Math.max(idx, 0));
                         })
                         .setNegativeButton("取消", (d, w) -> spinnerUnit.setSelection(lastUnitSelection[0]))
-                        .show();
+                        .create();
+                DialogHelper.showLiquid(customUnitDialog);
             }
 
             @Override
@@ -1387,7 +1389,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
         }
         builder.setItems(items, (dialog, which) -> showReplenishDialog(lowStockList.get(which)));
         builder.setPositiveButton("关闭", null);
-        builder.show();
+        DialogHelper.showLiquid(builder.create(), DialogHelper.RIPPLE_AMBER);
     }
 
     public void showConsumeDialog(InventoryItem item) {
@@ -1480,6 +1482,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
         tvInfo.setText("确定删除\"" + item.name + "\"吗？此操作不可撤销。");
         etAmount.setVisibility(View.GONE);
         btnConfirm.setText("删除");
+        btnConfirm.setBackgroundResource(R.drawable.bg_bead_danger_btn);
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnConfirm.setOnClickListener(v -> {
@@ -1487,7 +1490,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
             InventoryUtils.deleteInventory(requireContext(), item.id, new ToastMutationCallback("删除成功"));
         });
 
-        DialogHelper.showWide(dialog, requireContext());
+        DialogHelper.showWide(dialog, requireContext(), DialogHelper.RIPPLE_CORAL);
     }
 
     private void openLoginPage() {
@@ -1540,7 +1543,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
 
     private void showImageSourcePicker() {
         String[] options = {"拍照", "从图库选择"};
-        new AlertDialog.Builder(requireContext())
+        AlertDialog pickerDialog = new AlertDialog.Builder(requireContext())
                 .setTitle("选择图片来源")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
@@ -1555,7 +1558,8 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        DialogHelper.showLiquid(pickerDialog);
     }
 
     private String resolveImageUrl(String imageUrl) {

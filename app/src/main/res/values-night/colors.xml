@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式弹窗与底抽屉真磨砂玻璃填充/高光描边 -->
+    <color name="lg_dialog_glass_fill">#BF1D2025</color>
+    <color name="lg_dialog_glass_stroke">#38FFFFFF</color>
+    <color name="lg_sheet_glass_fill">#C41B1E23</color>
+</resources>

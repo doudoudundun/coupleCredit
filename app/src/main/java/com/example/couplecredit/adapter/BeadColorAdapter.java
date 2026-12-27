@@ -8,12 +8,14 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.utils.BeadUtils;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -140,13 +142,20 @@ public class BeadColorAdapter extends RecyclerView.Adapter<BeadColorAdapter.View
         BeadColorDisplayItem item = items.get(position);
         holder.tvCode.setText(item.colorCode);
         holder.tvQuantity.setText(String.valueOf(item.quantity));
+        holder.tvQuantity.setTextColor(item.isLowStock
+                ? 0xFFC94A3F
+                : ContextCompat.getColor(holder.itemView.getContext(), R.color.text_title));
         holder.tvLowStock.setVisibility(item.isLowStock ? View.VISIBLE : View.GONE);
+        if (holder.tvThreshold != null) {
+            holder.tvThreshold.setText(String.format(Locale.getDefault(), "告急线 %d", item.getEffectiveThreshold()));
+        }
 
         GradientDrawable swatch = (GradientDrawable) holder.viewSwatch.getBackground();
         if (swatch == null) {
             swatch = new GradientDrawable();
             swatch.setShape(GradientDrawable.OVAL);
-            swatch.setStroke(1, Color.parseColor("#D1D5DB"));
+            float d = holder.itemView.getResources().getDisplayMetrics().density;
+            swatch.setStroke(Math.max(2, Math.round(d * 1.15f)), Color.parseColor("#D4D0C5"));
             holder.viewSwatch.setBackground(swatch);
         }
         swatch.setColor(BeadUtils.parseColorSafely(item.hexColor));
@@ -168,6 +177,7 @@ public class BeadColorAdapter extends RecyclerView.Adapter<BeadColorAdapter.View
         TextView tvCode;
         TextView tvQuantity;
         TextView tvLowStock;
+        TextView tvThreshold;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -175,6 +185,8 @@ public class BeadColorAdapter extends RecyclerView.Adapter<BeadColorAdapter.View
             tvCode = itemView.findViewById(R.id.tv_bead_color_code);
             tvQuantity = itemView.findViewById(R.id.tv_bead_quantity);
             tvLowStock = itemView.findViewById(R.id.tv_bead_low_stock);
+            tvThreshold = itemView.findViewById(R.id.tv_bead_threshold);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 18f, 0xFF07C160);
         }
     }
 }

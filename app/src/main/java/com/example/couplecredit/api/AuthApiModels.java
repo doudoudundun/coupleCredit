@@ -1522,13 +1522,29 @@ public class AuthApiModels {
     public static class CreatePeriodRequest {
         public final int userId;
         public final String startDate;
+        public final String endDate;
         public final String note;
 
         public CreatePeriodRequest(int userId, String startDate, String note) {
+            this(userId, startDate, null, note);
+        }
+
+        public CreatePeriodRequest(int userId, String startDate, String endDate, String note) {
             this.userId = userId;
             this.startDate = startDate;
+            this.endDate = endDate;
             this.note = note;
         }
+    }
+
+    public static class CreatePeriodData {
+        public int id;
+    }
+
+    public static class CreatePeriodResponse {
+        public boolean ok;
+        public CreatePeriodData data;
+        public ErrorBody error;
     }
 
     public static class UpdatePeriodRequest {

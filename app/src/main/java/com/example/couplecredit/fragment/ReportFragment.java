@@ -275,7 +275,7 @@ public class ReportFragment extends Fragment {
 
     private void applyTypeState(TextView view, boolean selected) {
         view.setBackgroundResource(selected ? R.drawable.report_redesign_type_selected : 0);
-        view.setTextColor(selected ? Color.WHITE : COLOR_SECONDARY);
+        view.setTextColor(selected ? 0xFF161816 : 0xFF6B726D);
         view.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
         view.setSelected(selected);
     }

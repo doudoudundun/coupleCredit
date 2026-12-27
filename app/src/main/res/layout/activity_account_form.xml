@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/account_form_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_page"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Header -->
+    <!-- Silk & Ceramic Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@color/primary_color"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -19,51 +18,56 @@
 
         <ImageButton
             android:id="@+id/iv_back"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_period_circle_btn"
             android:contentDescription="返回"
-            android:padding="6dp"
+            android:padding="9dp"
             android:src="@drawable/ic_arrow_back"
-            app:tint="@color/white" />
+            app:tint="@color/text_title" />
 
         <TextView
             android:id="@+id/tv_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
             android:text="添加账号"
-            android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textColor="@color/text_title"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
-        <!-- 占位，让标题居中 -->
         <View
-            android:layout_width="36dp"
-            android:layout_height="36dp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp" />
     </LinearLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="28dp">
 
-            <!-- 平台图标预览 -->
+            <!-- Platform Emblem Preview Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_white"
+                android:background="@drawable/bg_vault_hero_card"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="20dp">
+                android:padding="18dp">
 
                 <FrameLayout
                     android:layout_width="56dp"
@@ -80,285 +84,354 @@
                         android:id="@+id/tv_platform_initial"
                         android:layout_width="56dp"
                         android:layout_height="56dp"
-                        android:background="@color/border_color"
+                        android:background="@drawable/bg_vault_avatar_default"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center"
                         android:text="?"
                         android:textColor="@color/white"
-                        android:textSize="24sp"
+                        android:textSize="23sp"
                         android:textStyle="bold" />
                 </FrameLayout>
 
-                <TextView
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:text="输入平台名后会自动匹配图标"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="平台图标预览"
+                        android:textColor="@color/text_title"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="输入平台名称自动匹配品牌图标或彩色首字徽章"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- 表单字段 -->
+            <!-- Section 1: Core Credentials -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_period_record_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="18dp">
 
-                <!-- 平台名 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="基础凭据"
+                    android:textColor="@color/text_title"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
                     android:text="平台名称 *"
-                    android:textColor="@color/text_disabled"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <AutoCompleteTextView
                     android:id="@+id/et_platform_name"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/input_background"
                     android:completionThreshold="1"
                     android:hint="如：微信、支付宝、淘宝"
                     android:inputType="text"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:textSize="14sp" />
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
 
-                <!-- 账号 -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:text="账号 *"
-                    android:textColor="@color/text_disabled"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <EditText
                     android:id="@+id/et_account"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/input_background"
                     android:hint="用户名 / 登录账号"
                     android:inputType="text"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:textSize="14sp" />
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
 
-                <!-- 密码（带显示切换 + 随机生成） -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:text="密码"
-                    android:textColor="@color/text_disabled"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <EditText
                         android:id="@+id/et_password"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="46dp"
                         android:layout_weight="1"
                         android:background="@drawable/input_background"
-                        android:hint="密码"
+                        android:hint="输入或点击右侧随机生成"
                         android:inputType="textPassword"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
-                        android:textSize="14sp" />
+                        android:textColor="@color/text_title"
+                        android:textColorHint="@color/text_disabled"
+                        android:textSize="14.5sp" />
 
                     <ImageView
                         android:id="@+id/iv_toggle_password"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        android:layout_marginStart="6dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_period_input_field"
                         android:contentDescription="显示/隐藏密码"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_visibility_off" />
+                        android:padding="9dp"
+                        android:src="@drawable/ic_visibility_off"
+                        app:tint="@color/text_body" />
 
                     <ImageView
                         android:id="@+id/iv_generate_password"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
-                        android:layout_marginStart="2dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_vault_pill_soft_indigo"
                         android:contentDescription="生成随机密码"
-                        android:padding="8dp"
+                        android:padding="9dp"
                         android:src="@drawable/ic_refresh"
-                        app:tint="@color/text_muted" />
+                        app:tint="@color/vault_indigo_deep" />
                 </LinearLayout>
 
-                <!-- 手机号 -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="注册手机号"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_phone"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/input_background"
-                    android:hint="手机号"
-                    android:inputType="phone"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textSize="14sp" />
-
-                <!-- 邮箱 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="注册邮箱"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_email"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/input_background"
-                    android:hint="邮箱"
-                    android:inputType="textEmailAddress"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textSize="14sp" />
-
-                <!-- 网站链接 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="网站/APP 链接"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_website"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/input_background"
-                    android:hint="https://"
-                    android:inputType="textUri"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textSize="14sp" />
-
-                <!-- 安全问题 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="安全问题"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_security_question"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/input_background"
-                    android:hint="如：你的宠物叫什么？"
-                    android:inputType="text"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textSize="14sp" />
-
-                <!-- 安全答案 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="安全答案"
-                    android:textColor="@color/text_disabled"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_security_answer"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/input_background"
-                    android:hint="答案"
-                    android:inputType="textPassword"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textSize="14sp" />
-
-                <!-- 分类 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:text="分类"
-                    android:textColor="@color/text_disabled"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <Spinner
                     android:id="@+id/spinner_category"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/spinner_background"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp" />
+            </LinearLayout>
 
-                <!-- 备注 -->
+            <!-- Section 2: Bindings & Links -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_period_record_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="绑定信息（选填）"
+                    android:textColor="@color/text_title"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
+                    android:text="注册手机号"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_phone"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/input_background"
+                    android:hint="手机号"
+                    android:inputType="phone"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="注册邮箱"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/input_background"
+                    android:hint="邮箱"
+                    android:inputType="textEmailAddress"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="网站 / APP 链接"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_website"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/input_background"
+                    android:hint="https://"
+                    android:inputType="textUri"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
+            </LinearLayout>
+
+            <!-- Section 3: Security & Notes -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_period_record_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="安全验证与备注（选填）"
+                    android:textColor="@color/text_title"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="安全问题"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_security_question"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/input_background"
+                    android:hint="如：你的宠物叫什么？"
+                    android:inputType="text"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="安全答案"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_security_answer"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/input_background"
+                    android:hint="答案"
+                    android:inputType="textPassword"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
                     android:text="备注"
-                    android:textColor="@color/text_disabled"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <EditText
                     android:id="@+id/et_note"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/input_background"
                     android:gravity="top"
-                    android:hint="备注信息"
+                    android:hint="补充说明或恢复提示"
                     android:inputType="textMultiLine"
-                    android:minLines="2"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:paddingTop="10dp"
-                    android:paddingBottom="10dp"
-                    android:textSize="14sp" />
+                    android:minLines="3"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_disabled"
+                    android:textSize="14.5sp" />
             </LinearLayout>
 
-            <!-- 保存按钮 -->
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_save"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="24dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="20dp"
                 android:background="@drawable/button_primary_background"
-                app:backgroundTint="@null"
-                android:text="保存"
+                android:text="安全保存"
                 android:textColor="@color/white"
-                android:textSize="15sp" />
+                android:textSize="15.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

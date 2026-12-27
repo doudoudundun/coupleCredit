@@ -12,7 +12,7 @@
         android:clipToPadding="false"
         android:paddingBottom="120dp">
 
-        <!-- 遵循 Apple Liquid Glass 规范：#FFFFFF 与 #EFEFF4 交替画布，一格一组件，充足留白 -->
+        <!-- 遵循 Apple Liquid Glass 规范：#FFFFFF 与 #EFEFF4 交替画布，一格一组件，完整 6 大单动词 -->
         <LinearLayout
             android:id="@+id/demo_content"
             android:layout_width="match_parent"
@@ -31,15 +31,15 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:paddingStart="24dp"
-                android:paddingTop="40dp"
+                android:paddingTop="36dp"
                 android:paddingEnd="24dp"
-                android:paddingBottom="40dp">
+                android:paddingBottom="36dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="20dp"
-                    android:text="主操作按钮"
+                    android:layout_marginBottom="18dp"
+                    android:text="1. 主操作按钮 · Press"
                     android:textColor="@color/lg_text_secondary"
                     android:textSize="12sp" />
 
@@ -86,15 +86,15 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:paddingStart="32dp"
-                android:paddingTop="40dp"
+                android:paddingTop="36dp"
                 android:paddingEnd="32dp"
-                android:paddingBottom="40dp">
+                android:paddingBottom="36dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="20dp"
-                    android:text="分段选项卡"
+                    android:layout_marginBottom="18dp"
+                    android:text="2. 分段选项卡 · Slide"
                     android:textColor="@color/lg_text_secondary"
                     android:textSize="12sp" />
 
@@ -116,15 +116,15 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:paddingStart="24dp"
-                android:paddingTop="40dp"
+                android:paddingTop="36dp"
                 android:paddingEnd="24dp"
-                android:paddingBottom="40dp">
+                android:paddingBottom="36dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="20dp"
-                    android:text="液态开关"
+                    android:layout_marginBottom="18dp"
+                    android:text="3. 液态开关 · Flip"
                     android:textColor="@color/lg_text_secondary"
                     android:textSize="12sp" />
 
@@ -136,7 +136,66 @@
                     android:contentDescription="液态开关演示" />
             </LinearLayout>
 
-            <!-- 4. 悬浮胶囊按钮组（Float） -->
+            <!-- 4. 透镜滑块（放大成透镜 Magnify） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/lg_canvas_gray"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="32dp"
+                android:paddingTop="36dp"
+                android:paddingEnd="32dp"
+                android:paddingBottom="36dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="18dp"
+                    android:text="4. 透镜滑块 · Magnify"
+                    android:textColor="@color/lg_text_secondary"
+                    android:textSize="12sp" />
+
+                <com.example.couplecredit.widget.liquid.LiquidSeekBar
+                    android:id="@+id/demo_slider"
+                    android:layout_width="260dp"
+                    android:layout_height="44dp"
+                    android:max="100"
+                    android:progress="62" />
+            </LinearLayout>
+
+            <!-- 5. 搜索输入框（捏出清除按钮 Pinch Out） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/lg_canvas_white"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="28dp"
+                android:paddingTop="36dp"
+                android:paddingEnd="28dp"
+                android:paddingBottom="36dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="18dp"
+                    android:text="5. 搜索输入框 · Pinch Out"
+                    android:textColor="@color/lg_text_secondary"
+                    android:textSize="12sp" />
+
+                <com.example.couplecredit.widget.liquid.LiquidSearchBar
+                    android:id="@+id/demo_search_bar"
+                    android:layout_width="280dp"
+                    android:layout_height="@dimen/lg_height_regular"
+                    android:hint="输入文字体验捏出清除按钮" />
+            </LinearLayout>
+
+            <!-- 6. 悬浮胶囊按钮组（Float） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -146,15 +205,15 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:paddingStart="24dp"
-                android:paddingTop="40dp"
+                android:paddingTop="36dp"
                 android:paddingEnd="24dp"
-                android:paddingBottom="40dp">
+                android:paddingBottom="36dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="20dp"
-                    android:text="悬浮操作按钮"
+                    android:layout_marginBottom="18dp"
+                    android:text="6. 悬浮操作胶囊组"
                     android:textColor="@color/lg_text_secondary"
                     android:textSize="12sp" />
 

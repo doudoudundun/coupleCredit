@@ -76,6 +76,10 @@ public final class FloatingNavigationInsets {
 
             // The category sidebar ends in a fixed action, below its weighted list.
             addControl(root.findViewById(R.id.btn_add_category));
+
+            // Bead blueprint list floating pill CTA and detail fixed build CTA.
+            addControl(root.findViewById(R.id.fab_add_bead_blueprint));
+            addControl(root.findViewById(R.id.btn_build_blueprint));
         }
 
         void collect(View view) {

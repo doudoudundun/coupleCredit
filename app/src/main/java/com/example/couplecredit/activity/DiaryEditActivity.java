@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -29,8 +30,11 @@ import com.example.couplecredit.api.DiaryModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.diary.DiaryDraftIdentity;
 import com.example.couplecredit.diary.DiaryImageLoader;
+import com.example.couplecredit.diary.DiaryUiHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -82,10 +86,22 @@ public class DiaryEditActivity extends AppCompatActivity {
         mediaCount = findViewById(R.id.tv_media_count);
         photoContainer = findViewById(R.id.photo_container);
         ((TextView) findViewById(R.id.tv_title)).setText(diaryId == null ? "写小记" : "编辑小记");
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_occurred_date).setOnClickListener(v -> pickDate());
-        findViewById(R.id.btn_add_photo).setOnClickListener(v -> chooseImages());
-        findViewById(R.id.btn_preview_publish).setOnClickListener(v -> previewPublish());
+
+        View btnBack = findViewById(R.id.btn_back);
+        View btnDate = findViewById(R.id.btn_occurred_date);
+        View btnAddPhoto = findViewById(R.id.btn_add_photo);
+        View btnPublish = findViewById(R.id.btn_preview_publish);
+
+        btnBack.setOnClickListener(v -> finish());
+        btnDate.setOnClickListener(v -> pickDate());
+        btnAddPhoto.setOnClickListener(v -> chooseImages());
+        btnPublish.setOnClickListener(v -> previewPublish());
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDate, 14f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAddPhoto, 16f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnPublish, 999f, 0xFFFFFFFF);
+
         bindMoods();
         bindImagePicker();
         Calendar now = Calendar.getInstance();
@@ -111,6 +127,7 @@ public class DiaryEditActivity extends AppCompatActivity {
         if (restoredOwnerMismatch || !java.util.Objects.equals(draftOwner, currentDraftOwner())) {
             closeForIdentityChange();
         }
+        SystemBarUtils.refreshInsets(findViewById(R.id.diary_root));
     }
 
     @Override
@@ -145,7 +162,9 @@ public class DiaryEditActivity extends AppCompatActivity {
         for (int i = 0; i < ids.length; i++) {
             final int id = ids[i];
             final String code = codes[i];
-            findViewById(id).setOnClickListener(v -> {
+            View btn = findViewById(id);
+            LiquidWaterRippleDrawable.attachTapRipple(btn, 14f, DiaryUiHelper.RIPPLE_EMERALD);
+            btn.setOnClickListener(v -> {
                 moodCode = moodCode.equals(code) ? "" : code;
                 selectMood(ids, id);
             });
@@ -155,8 +174,10 @@ public class DiaryEditActivity extends AppCompatActivity {
     private void selectMood(int[] ids, int selectedId) {
         for (int id : ids) {
             Button button = findViewById(id);
+            boolean active = id == selectedId && !moodCode.isEmpty();
             button.setBackground(ContextCompat.getDrawable(this,
-                    id == selectedId && !moodCode.isEmpty() ? R.drawable.bg_diary_selected : R.drawable.bg_diary_card));
+                    active ? R.drawable.bg_diary_selected : R.drawable.bg_diary_soft));
+            button.setTextColor(getColor(active ? R.color.brand_green_deep : R.color.text_body));
         }
     }
 
@@ -209,9 +230,11 @@ public class DiaryEditActivity extends AppCompatActivity {
 
     private void pickDate() {
         Calendar now = Calendar.getInstance();
-        new DatePickerDialog(this, (view, year, month, day) ->
+        DatePickerDialog dialog = new DatePickerDialog(this, (view, year, month, day) ->
                 occurredDate.setText(String.format("%04d.%02d.%02d", year, month + 1, day)),
-                now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show();
+                now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH));
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, DiaryUiHelper.RIPPLE_EMERALD);
     }
 
     private void bindImagePicker() {
@@ -337,14 +360,19 @@ public class DiaryEditActivity extends AppCompatActivity {
         mediaCount.setText(mediaItems.size() + " / 9");
         for (MediaItem item : mediaItems) {
             LinearLayout row = new LinearLayout(this);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(0, 0, 0, dp(6));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(R.drawable.bg_diary_comment_preview);
+            row.setPadding(dp(8), dp(8), dp(12), dp(8));
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = dp(8);
+
             ImageView image = new ImageView(this);
             image.setContentDescription("待发布图片");
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            image.setBackgroundResource(R.drawable.bg_diary_card);
+            image.setBackgroundResource(R.drawable.bg_diary_photo_frame);
             image.setClipToOutline(true);
-            row.addView(image, new LinearLayout.LayoutParams(dp(72), dp(72)));
+            row.addView(image, new LinearLayout.LayoutParams(dp(64), dp(64)));
             if (item.media != null && item.media.thumbnailUrl != null && !item.media.thumbnailUrl.isEmpty()) {
                 DiaryImageLoader.load(image, item.media.thumbnailUrl);
             } else if (item.uri != null) {
@@ -352,12 +380,13 @@ public class DiaryEditActivity extends AppCompatActivity {
             } else {
                 image.setImageResource(R.drawable.bg_image_placeholder);
             }
+
             TextView status = new TextView(this);
             status.setText(item.status);
-            status.setTextColor(getColor(item.status.startsWith("上传失败") || item.status.equals("读取失败")
-                    ? R.color.expense_red : R.color.text_muted));
+            boolean failed = item.status.startsWith("上传失败") || item.status.equals("读取失败");
+            status.setTextColor(getColor(failed ? R.color.expense_red : R.color.text_body));
             status.setTextSize(13f);
-            status.setPadding(dp(10), 0, dp(10), 0);
+            status.setPadding(dp(12), 0, dp(10), 0);
             status.setOnClickListener(v -> {
                 if (item.status.startsWith("上传失败")) {
                     item.status = "等待上传";
@@ -367,17 +396,20 @@ public class DiaryEditActivity extends AppCompatActivity {
             });
             row.addView(status, new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
             TextView remove = new TextView(this);
             remove.setText("移除");
+            remove.setBackgroundResource(R.drawable.bg_diary_pill_coral_soft);
             remove.setTextColor(getColor(R.color.expense_red));
-            remove.setTextSize(13f);
-            remove.setPadding(dp(8), dp(12), dp(8), dp(12));
+            remove.setTextSize(12f);
+            remove.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            remove.setPadding(dp(12), dp(6), dp(12), dp(6));
             remove.setOnClickListener(v -> {
                 mediaItems.remove(item);
                 renderMedia();
             });
             row.addView(remove);
-            photoContainer.addView(row);
+            photoContainer.addView(row, rowParams);
         }
     }
 
@@ -403,24 +435,29 @@ public class DiaryEditActivity extends AppCompatActivity {
             return;
         }
         if (hasFailed()) {
-            new AlertDialog.Builder(this)
+            AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle("有图片未上传成功")
                     .setMessage("可以返回重试，或移除失败图片后仅发布其余内容")
                     .setNegativeButton("返回处理", null)
-                    .setPositiveButton("移除失败图片", (dialog, which) -> {
+                    .setPositiveButton("移除失败图片", (d, which) -> {
                         mediaItems.removeIf(item -> item.status.startsWith("上传失败") || item.status.equals("读取失败"));
                         renderMedia();
                         previewPublish();
-                    }).show();
+                    })
+                    .create();
+            dialog.show();
+            LiquidWindowStyler.applyLiquidDialogStyle(dialog, DiaryUiHelper.RIPPLE_CORAL);
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog confirmDialog = new AlertDialog.Builder(this)
                 .setTitle(diaryId == null ? "发布小记？" : "保存修改？")
                 .setMessage("正文 " + bodyInput.getText().toString().codePointCount(0, bodyInput.getText().length())
                         + " 字，图片 " + readyIds.size() + " 张。发布后你们两人可见。")
                 .setNegativeButton("继续编辑", null)
-                .setPositiveButton("确认", (dialog, which) -> publish())
-                .show();
+                .setPositiveButton("确认", (d, which) -> publish())
+                .create();
+        confirmDialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(confirmDialog, DiaryUiHelper.RIPPLE_EMERALD);
     }
 
     private void publish() {
@@ -533,6 +570,14 @@ public class DiaryEditActivity extends AppCompatActivity {
         moodCode = drafts().getString("mood_" + scopedKey, "");
         idempotencyKey = drafts().getString("key_" + scopedKey, null);
         if (idempotencyKey == null) idempotencyKey = UUID.randomUUID().toString();
+        if (!moodCode.isEmpty()) {
+            int[] ids = {R.id.btn_mood_happy, R.id.btn_mood_calm, R.id.btn_mood_moved,
+                    R.id.btn_mood_tired, R.id.btn_mood_sad, R.id.btn_mood_complex};
+            String[] codes = {"happy", "calm", "moved", "tired", "sad", "complex"};
+            int selected = -1;
+            for (int i = 0; i < codes.length; i++) if (codes[i].equals(moodCode)) selected = ids[i];
+            selectMood(ids, selected);
+        }
         if (!body.isEmpty()) {
             bodyInput.setText(body);
             draftHint.setText("已恢复本机草稿 · 仅你可见");
@@ -550,7 +595,7 @@ public class DiaryEditActivity extends AppCompatActivity {
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DiaryUiHelper.dp(this, value);
     }
 
     private static final class MediaItem {

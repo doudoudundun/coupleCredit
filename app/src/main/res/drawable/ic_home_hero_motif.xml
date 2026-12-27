@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="148dp"
+    android:height="128dp"
+    android:viewportWidth="148"
+    android:viewportHeight="128">
+    <!-- 外层柔雾圆晕（贴合情侣共同空间双环意象） -->
+    <path
+        android:fillColor="#125BE8A5"
+        android:pathData="M56,28a40,40 0 1,0 0,80a40,40 0 1,0 0,-80z" />
+    <path
+        android:fillColor="#10FFFFFF"
+        android:pathData="M96,36a40,40 0 1,0 0,80a40,40 0 1,0 0,-80z" />
+    <!-- 交叠相扣的极细双环 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M56,30a38,38 0 1,0 0,76a38,38 0 1,0 0,-76z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#2EFFFFFF" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M96,38a38,38 0 1,0 0,76a38,38 0 1,0 0,-76z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#3A6CF0B0" />
+    <!-- 交汇处极小微光星点 -->
+    <path
+        android:fillColor="#488FF5C5"
+        android:pathData="M76,66 L77.6,70.4 L82,72 L77.6,73.6 L76,78 L74.4,73.6 L70,72 L74.4,70.4 Z" />
+    <!-- 右上轻盈陪衬细环 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M112,18a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z"
+        android:strokeWidth="1.1"
+        android:strokeColor="#1FFFFFFF" />
+</vector>

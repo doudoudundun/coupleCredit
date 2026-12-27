@@ -108,7 +108,7 @@
     <View
         android:id="@+id/v_detail_row_divider"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#EEF1EF"
+        android:layout_height="0.85dp"
+        android:background="#EAE7DF"
         android:importantForAccessibility="no" />
 </LinearLayout>

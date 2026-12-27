@@ -1,18 +1,19 @@
 package com.example.couplecredit.fragment;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.content.Intent;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -24,16 +25,17 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
+import com.example.couplecredit.activity.MainActivity;
 import com.example.couplecredit.adapter.BeadBulkReplenishAdapter;
 import com.example.couplecredit.adapter.BeadColorAdapter;
 import com.example.couplecredit.utils.BeadUtils;
 import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +47,10 @@ public class BeadInventoryFragment extends Fragment {
     private BeadInventoryViewModel viewModel;
     private BeadColorAdapter adapter;
     private TextView tvSummary;
+    private TextView tvStatusBadge;
+    private TextView tvKpiTotalColors;
+    private TextView tvKpiLowStock;
+    private TextView tvKpiConsumed;
     private EditText etSearch;
     private TextView btnAll;
     private TextView btnLowStock;
@@ -67,6 +73,10 @@ public class BeadInventoryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(BeadInventoryViewModel.class);
         tvSummary = view.findViewById(R.id.tv_bead_summary);
+        tvStatusBadge = view.findViewById(R.id.tv_bead_status_badge);
+        tvKpiTotalColors = view.findViewById(R.id.tv_kpi_total_colors);
+        tvKpiLowStock = view.findViewById(R.id.tv_kpi_low_stock);
+        tvKpiConsumed = view.findViewById(R.id.tv_kpi_consumed);
         etSearch = view.findViewById(R.id.et_bead_search);
         btnAll = view.findViewById(R.id.btn_bead_all);
         btnLowStock = view.findViewById(R.id.btn_bead_low_stock);
@@ -80,10 +90,24 @@ public class BeadInventoryFragment extends Fragment {
         adapter.setOnBeadColorClickListener(this::showQuantityDialog);
         recyclerView.setAdapter(adapter);
 
-        view.findViewById(R.id.btn_bead_back).setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
-        view.findViewById(R.id.btn_bead_bulk_replenish).setOnClickListener(v -> showBulkReplenishDialog());
+        View btnBack = view.findViewById(R.id.btn_bead_back);
+        View btnOpenBlueprints = view.findViewById(R.id.btn_bead_open_blueprints);
+        View btnBulkReplenish = view.findViewById(R.id.btn_bead_bulk_replenish);
+
+        btnBack.setOnClickListener(v -> navigateBack());
+        if (btnOpenBlueprints != null) {
+            btnOpenBlueprints.setOnClickListener(v -> openBlueprintList());
+            LiquidWaterRippleDrawable.attachTapRipple(btnOpenBlueprints, 18f, 0xFF07C160);
+        }
+        btnBulkReplenish.setOnClickListener(v -> showBulkReplenishDialog());
         btnAll.setOnClickListener(v -> setLowStockOnly(false));
         btnLowStock.setOnClickListener(v -> setLowStockOnly(true));
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAll, 16f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnLowStock, 16f, 0xFFC94A3F);
+        LiquidWaterRippleDrawable.attachTapRipple(btnBulkReplenish, 18f, 0xFFFFFFFF);
+
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { applyFilters(); }
@@ -92,6 +116,7 @@ public class BeadInventoryFragment extends Fragment {
 
         buildGroupChips();
         buildFeatureCards(view);
+        setLowStockOnly(false);
 
         viewModel.getDataVersion().observe(getViewLifecycleOwner(), version -> bindData());
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> progressBar.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
@@ -104,7 +129,7 @@ public class BeadInventoryFragment extends Fragment {
 
         if (!UserInfoManager.isUserLoggedIn(requireContext())) {
             Toast.makeText(requireContext(), "请先登录后查看拼豆库存", Toast.LENGTH_SHORT).show();
-            requireActivity().getSupportFragmentManager().popBackStack();
+            navigateBack();
             return;
         }
 
@@ -112,6 +137,16 @@ public class BeadInventoryFragment extends Fragment {
             viewModel.loadInventory();
         } else {
             bindData();
+        }
+    }
+
+    private void navigateBack() {
+        if (requireActivity().getSupportFragmentManager().getBackStackEntryCount() > 0) {
+            requireActivity().getSupportFragmentManager().popBackStack();
+        } else if (requireActivity() instanceof MainActivity) {
+            ((MainActivity) requireActivity()).navigateToLastTab();
+        } else {
+            requireActivity().getOnBackPressedDispatcher().onBackPressed();
         }
     }
 
@@ -124,31 +159,33 @@ public class BeadInventoryFragment extends Fragment {
 
     private void buildGroupChips() {
         groupChipContainer.removeAllViews();
-        TextView allChip = createGroupChip("全部", null);
-        allChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_color));
-        groupChipContainer.addView(allChip);
-
+        groupChipContainer.addView(createGroupChip("全部", null));
         for (String group : COLOR_GROUPS) {
-            TextView chip = createGroupChip(group, group);
-            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
-            groupChipContainer.addView(chip);
+            groupChipContainer.addView(createGroupChip(group + " 组", group));
         }
+        updateGroupChipColors();
     }
 
     private TextView createGroupChip(String label, String groupValue) {
         TextView chip = new TextView(requireContext());
         chip.setText(label);
-        chip.setTextSize(13);
-        int padH = dpToPx(14);
-        int padV = dpToPx(7);
+        chip.setTextSize(12.5f);
+        int padH = dpToPx(13);
+        int padV = dpToPx(6);
         chip.setPadding(padH, padV, padH, padV);
-        chip.setBackground(ContextCompat.getDrawable(requireContext(), R.drawable.category_tag_background));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.setMarginEnd(dpToPx(6));
+        chip.setLayoutParams(params);
+        chip.setTag(groupValue);
         chip.setOnClickListener(v -> {
             selectedGroup = groupValue;
             updateGroupChipColors();
             applyFilters();
         });
-        chip.setTag(groupValue);
+        LiquidWaterRippleDrawable.attachTapRipple(chip, 16f, 0xFF07C160);
         return chip;
     }
 
@@ -156,10 +193,16 @@ public class BeadInventoryFragment extends Fragment {
         for (int i = 0; i < groupChipContainer.getChildCount(); i++) {
             View child = groupChipContainer.getChildAt(i);
             if (child instanceof TextView) {
+                TextView tv = (TextView) child;
                 Object tag = child.getTag();
                 boolean isSelected = (selectedGroup == null && tag == null) || (selectedGroup != null && selectedGroup.equals(tag));
-                ((TextView) child).setTextColor(ContextCompat.getColor(requireContext(),
-                        isSelected ? R.color.primary_color : R.color.text_secondary));
+                tv.setBackgroundResource(isSelected
+                        ? R.drawable.bg_ceramic_chip_selected_emerald
+                        : R.drawable.bg_ceramic_chip_unselected);
+                tv.setTextColor(isSelected
+                        ? Color.WHITE
+                        : ContextCompat.getColor(requireContext(), R.color.text_muted));
+                tv.setTypeface(null, isSelected ? Typeface.BOLD : Typeface.NORMAL);
             }
         }
     }
@@ -168,21 +211,45 @@ public class BeadInventoryFragment extends Fragment {
         LinearLayout container = rootView.findViewById(R.id.ll_bead_features);
         container.removeAllViews();
         String[][] features = {
-                {"🖼", "图片转拼豆", "convert"},
-                {"🔍", "图纸识图", "recognize"},
-                {"📋", "我的图纸", "blueprints"}
+                {"图片转拼豆", "像素化配色", "convert"},
+                {"图纸识图", "AI 读色号", "recognize"},
+                {"我的图纸", "图库与制作", "blueprints"}
         };
-        int[] bgColors = {0xFFE8F5E9, 0xFFE3F2FD, 0xFFF3E5F5};
+        int[] iconRes = {R.drawable.ic_image, R.drawable.ic_ai, R.drawable.ic_grid_view};
+        int[] iconBg = {R.drawable.bg_bead_icon_emerald, R.drawable.bg_bead_icon_indigo, R.drawable.bg_bead_icon_rose};
+        int[] iconTint = {
+                ContextCompat.getColor(requireContext(), R.color.brand_green_deep),
+                0xFF4F5FD5,
+                0xFFD95B7A
+        };
+        int[] rippleTint = {0xFF07C160, 0xFF4F5FD5, 0xFFD95B7A};
+
         for (int i = 0; i < features.length; i++) {
             View card = LayoutInflater.from(requireContext()).inflate(R.layout.item_bead_feature_card, container, false);
-            TextView tvIcon = card.findViewById(R.id.tv_feature_icon);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+            );
+            if (i < features.length - 1) {
+                params.setMarginEnd(dpToPx(8));
+            }
+            card.setLayoutParams(params);
+
+            View iconBox = card.findViewById(R.id.fl_feature_icon_box);
+            ImageView ivIcon = card.findViewById(R.id.iv_feature_icon);
             TextView tvLabel = card.findViewById(R.id.tv_feature_label);
-            tvIcon.setText(features[i][0]);
-            tvLabel.setText(features[i][1]);
-            View root = card.findViewById(R.id.ll_feature_card_root);
-            root.setBackgroundColor((int) bgColors[i]);
+            TextView tvSub = card.findViewById(R.id.tv_feature_sub);
+
+            if (iconBox != null) iconBox.setBackgroundResource(iconBg[i]);
+            if (ivIcon != null) {
+                ivIcon.setImageResource(iconRes[i]);
+                ivIcon.setColorFilter(iconTint[i]);
+            }
+            tvLabel.setText(features[i][0]);
+            if (tvSub != null) tvSub.setText(features[i][1]);
+
             String action = features[i][2];
             card.setOnClickListener(v -> onFeatureCardClick(action));
+            LiquidWaterRippleDrawable.attachTapRipple(card, 18f, rippleTint[i]);
             container.addView(card);
         }
     }
@@ -209,8 +276,16 @@ public class BeadInventoryFragment extends Fragment {
 
     private void setLowStockOnly(boolean enabled) {
         lowStockOnly = enabled;
-        btnAll.setTextColor(ContextCompat.getColor(requireContext(), enabled ? R.color.text_secondary : R.color.primary_color));
-        btnLowStock.setTextColor(ContextCompat.getColor(requireContext(), enabled ? R.color.primary_color : R.color.text_secondary));
+        btnAll.setBackgroundResource(enabled ? 0 : R.drawable.bg_ceramic_segment_active);
+        btnAll.setTextColor(ContextCompat.getColor(requireContext(),
+                enabled ? R.color.text_muted : R.color.brand_green_deep));
+        btnAll.setTypeface(null, enabled ? Typeface.NORMAL : Typeface.BOLD);
+
+        btnLowStock.setBackgroundResource(enabled ? R.drawable.bg_ceramic_segment_active : 0);
+        btnLowStock.setTextColor(enabled
+                ? 0xFFC94A3F
+                : ContextCompat.getColor(requireContext(), R.color.text_muted));
+        btnLowStock.setTypeface(null, enabled ? Typeface.BOLD : Typeface.NORMAL);
         applyFilters();
     }
 
@@ -221,6 +296,29 @@ public class BeadInventoryFragment extends Fragment {
         BeadInventoryViewModel.BeadSummary summary = viewModel.getSummary();
         tvSummary.setText(String.format(Locale.getDefault(), "%d 色 · %d 色告急 · 理论消耗 %d 颗",
                 summary.totalColors, summary.lowStockCount, summary.totalConsumptionReference));
+        if (tvKpiTotalColors != null) {
+            tvKpiTotalColors.setText(String.valueOf(summary.totalColors));
+        }
+        if (tvKpiLowStock != null) {
+            tvKpiLowStock.setText(String.valueOf(summary.lowStockCount));
+            tvKpiLowStock.setTextColor(summary.lowStockCount > 0
+                    ? 0xFFC94A3F
+                    : ContextCompat.getColor(requireContext(), R.color.brand_green_deep));
+        }
+        if (tvKpiConsumed != null) {
+            tvKpiConsumed.setText(String.format(Locale.getDefault(), "%d 颗", summary.totalConsumptionReference));
+        }
+        if (tvStatusBadge != null) {
+            if (summary.lowStockCount > 0) {
+                tvStatusBadge.setText(String.format(Locale.getDefault(), "%d 色告急", summary.lowStockCount));
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_diary_pill_coral_soft);
+                tvStatusBadge.setTextColor(0xFFC94A3F);
+            } else {
+                tvStatusBadge.setText("库存平稳");
+                tvStatusBadge.setBackgroundResource(R.drawable.bg_diary_pill_emerald_soft);
+                tvStatusBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.brand_green_deep));
+            }
+        }
         applyFilters();
     }
 
@@ -245,15 +343,41 @@ public class BeadInventoryFragment extends Fragment {
         View content = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_bead_quantity, null);
         AlertDialog dialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle).setView(content).create();
         TextView title = content.findViewById(R.id.tv_bead_dialog_title);
+        TextView sub = content.findViewById(R.id.tv_bead_dialog_sub);
+        View swatchView = content.findViewById(R.id.view_bead_dialog_swatch);
         EditText etQuantity = content.findViewById(R.id.et_bead_quantity);
         EditText etThreshold = content.findViewById(R.id.et_bead_threshold);
+
         title.setText("更新 " + item.colorCode);
+        if (sub != null) {
+            sub.setText(String.format(Locale.getDefault(), "当前库存 %d 颗 · 告急线 %d",
+                    item.quantity, item.getEffectiveThreshold()));
+        }
+        if (swatchView != null) {
+            GradientDrawable swatch = new GradientDrawable();
+            swatch.setShape(GradientDrawable.OVAL);
+            swatch.setStroke(Math.max(2, dpToPx(1)), Color.parseColor("#D4D0C5"));
+            swatch.setColor(BeadUtils.parseColorSafely(item.hexColor));
+            swatchView.setBackground(swatch);
+        }
+
         etQuantity.setText(String.valueOf(item.quantity));
         if (item.thresholdOverride != null) {
             etThreshold.setText(String.valueOf(item.thresholdOverride));
         }
-        content.findViewById(R.id.btn_bead_dialog_cancel).setOnClickListener(v -> dialog.dismiss());
-        content.findViewById(R.id.btn_bead_dialog_save).setOnClickListener(v -> {
+
+        bindQuickDeltaChip(content.findViewById(R.id.btn_bead_delta_minus50), etQuantity, -50, 0xFFC94A3F);
+        bindQuickDeltaChip(content.findViewById(R.id.btn_bead_delta_plus50), etQuantity, 50, 0xFF07C160);
+        bindQuickDeltaChip(content.findViewById(R.id.btn_bead_delta_plus100), etQuantity, 100, 0xFF07C160);
+        bindQuickDeltaChip(content.findViewById(R.id.btn_bead_delta_plus200), etQuantity, 200, 0xFF07C160);
+
+        View btnCancel = content.findViewById(R.id.btn_bead_dialog_cancel);
+        View btnSave = content.findViewById(R.id.btn_bead_dialog_save);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 22f, 0xFFFFFFFF);
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnSave.setOnClickListener(v -> {
             Integer quantity = parseIntAllowNegative(etQuantity.getText().toString());
             if (quantity == null) {
                 Toast.makeText(requireContext(), "请输入有效库存数量", Toast.LENGTH_SHORT).show();
@@ -281,6 +405,17 @@ public class BeadInventoryFragment extends Fragment {
         DialogHelper.showWide(dialog, requireContext());
     }
 
+    private void bindQuickDeltaChip(@Nullable View chip, EditText target, int delta, int rippleColor) {
+        if (chip == null) return;
+        LiquidWaterRippleDrawable.attachTapRipple(chip, 16f, rippleColor);
+        chip.setOnClickListener(v -> {
+            Integer current = parseIntAllowNegative(target.getText().toString());
+            int next = Math.max(0, (current == null ? 0 : current) + delta);
+            target.setText(String.valueOf(next));
+            target.setSelection(target.getText().length());
+        });
+    }
+
     // --- Bulk Replenish ---
 
     private void showBulkReplenishDialog() {
@@ -306,8 +441,13 @@ public class BeadInventoryFragment extends Fragment {
 
         bulkAdapter.submitList(viewModel.getInventoryList());
 
-        content.findViewById(R.id.btn_bulk_cancel).setOnClickListener(v -> dialog.dismiss());
-        content.findViewById(R.id.btn_bulk_replenish).setOnClickListener(v -> {
+        View btnCancel = content.findViewById(R.id.btn_bulk_cancel);
+        View btnReplenish = content.findViewById(R.id.btn_bulk_replenish);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnReplenish, 22f, 0xFFFFFFFF);
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnReplenish.setOnClickListener(v -> {
             List<String> codeList = bulkAdapter.getSelectedCodesInDisplayOrder();
             if (codeList.isEmpty()) {
                 Toast.makeText(requireContext(), "请至少选择一种颜色", Toast.LENGTH_SHORT).show();
@@ -327,8 +467,8 @@ public class BeadInventoryFragment extends Fragment {
                 return;
             }
 
-            content.findViewById(R.id.btn_bulk_replenish).setEnabled(false);
-            executeBulkReplenish(codeList, amount, 0, bulkAdapter, tvProgress, content.findViewById(R.id.btn_bulk_replenish));
+            btnReplenish.setEnabled(false);
+            executeBulkReplenish(codeList, amount, 0, bulkAdapter, tvProgress, btnReplenish);
         });
 
         DialogHelper.showWide(dialog, requireContext());
@@ -338,42 +478,54 @@ public class BeadInventoryFragment extends Fragment {
         container.removeAllViews();
         String[] dialogGroup = {null};
 
-        TextView allChip = createDialogGroupChip(container, "全部", null, dialogGroup, listener);
-        allChip.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_color));
-
+        createDialogGroupChip(container, "全部", null, dialogGroup, listener);
         for (String group : COLOR_GROUPS) {
-            createDialogGroupChip(container, group, group, dialogGroup, listener);
+            createDialogGroupChip(container, group + " 组", group, dialogGroup, listener);
         }
+        styleDialogGroupChips(container, null);
     }
 
     private TextView createDialogGroupChip(LinearLayout container, String label, String groupValue,
                                             String[] dialogGroup, OnGroupSelectedListener listener) {
         TextView chip = new TextView(requireContext());
         chip.setText(label);
-        chip.setTextSize(13);
-        int padH = dpToPx(14);
-        int padV = dpToPx(7);
+        chip.setTextSize(12.5f);
+        int padH = dpToPx(13);
+        int padV = dpToPx(6);
         chip.setPadding(padH, padV, padH, padV);
-        chip.setBackground(ContextCompat.getDrawable(requireContext(), R.drawable.category_tag_background));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.setMarginEnd(dpToPx(6));
+        chip.setLayoutParams(params);
         chip.setTag(groupValue);
         chip.setOnClickListener(v -> {
             dialogGroup[0] = groupValue;
-            for (int i = 0; i < container.getChildCount(); i++) {
-                View child = container.getChildAt(i);
-                if (child instanceof TextView) {
-                    Object tag = child.getTag();
-                    boolean sel = (groupValue == null && tag == null) || (groupValue != null && groupValue.equals(tag));
-                    ((TextView) child).setTextColor(ContextCompat.getColor(requireContext(),
-                            sel ? R.color.primary_color : R.color.text_secondary));
-                }
-            }
+            styleDialogGroupChips(container, groupValue);
             listener.onGroupSelected(groupValue);
         });
-        if (groupValue != null) {
-            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary));
-        }
+        LiquidWaterRippleDrawable.attachTapRipple(chip, 16f, 0xFF07C160);
         container.addView(chip);
         return chip;
+    }
+
+    private void styleDialogGroupChips(LinearLayout container, String activeGroup) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (child instanceof TextView) {
+                TextView tv = (TextView) child;
+                Object tag = child.getTag();
+                boolean sel = (activeGroup == null && tag == null) || (activeGroup != null && activeGroup.equals(tag));
+                tv.setBackgroundResource(sel
+                        ? R.drawable.bg_ceramic_chip_selected_emerald
+                        : R.drawable.bg_ceramic_chip_unselected);
+                tv.setTextColor(sel
+                        ? Color.WHITE
+                        : ContextCompat.getColor(requireContext(), R.color.text_muted));
+                tv.setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+            }
+        }
     }
 
     private interface OnGroupSelectedListener {

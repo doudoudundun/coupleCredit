@@ -442,6 +442,9 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
         if (!reportRedesign) dialogBuilder.setTitle("账单详情");
         mDialog = dialogBuilder.create();
         mDialog.show();
+        if (!reportRedesign) {
+            com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(mDialog);
+        }
         final Runnable detailWindowCleanup = reportRedesign
                 ? configureReportDetailDialogWindow(mDialog, dialogView) : null;
         if (reportRedesign) reportDetailWindowCleanup = detailWindowCleanup;
@@ -698,7 +701,8 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
     private void configureReportDeleteDialogWindow(AlertDialog dialog) {
         Window window = dialog.getWindow();
         if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(
+                dialog, com.example.couplecredit.utils.DialogHelper.RIPPLE_CORAL);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int margin = Math.round(24 * getResources().getDisplayMetrics().density);
@@ -712,9 +716,12 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
     private Runnable configureReportDetailDialogWindow(android.app.Dialog dialog, View overlay) {
         Window window = dialog.getWindow();
         if (window == null) return () -> { };
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidOverlayBlur(window);
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.attachDialogWaterRipple(
+                dialog, com.example.couplecredit.utils.DialogHelper.RIPPLE_EMERALD);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(0.32f);
+        window.setDimAmount(com.example.couplecredit.widget.liquid.LiquidWindowStyler.isCrossWindowBlurAvailable(window)
+                ? 0.22f : 0.32f);
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
@@ -954,12 +961,14 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
             configureReportDeleteDialogWindow(confirmDialog);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog legacyDelete = new MaterialAlertDialogBuilder(this)
                 .setTitle("删除确认")
                 .setMessage("确定要删除这条账单记录吗？")
                 .setPositiveButton("确定", (dialog, which) -> deleteBill(bill))
                 .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .show();
+                .create();
+        com.example.couplecredit.utils.DialogHelper.showLiquid(legacyDelete,
+                com.example.couplecredit.utils.DialogHelper.RIPPLE_CORAL);
     }
     
     private void deleteBill(BillBean bill) {

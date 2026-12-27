@@ -4,65 +4,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_page">
+    android:background="@color/bg_page"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- 顶部工具栏 -->
-    <LinearLayout
-        android:id="@+id/top_section"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_chat_toolbar"
-        android:elevation="2dp"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <!-- 搜索栏（默认隐藏，点击搜索图标展开） -->
-        <LinearLayout
-            android:id="@+id/search_bar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:gravity="center_vertical"
-            android:visibility="gone">
-
-            <EditText
-                android:id="@+id/et_search"
-                android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chat_input"
-                android:hint="搜索聊天记录"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textSize="14sp"
-                android:textColorHint="@color/text_disabled"
-                android:textColor="@color/text_body"
-                android:inputType="text"
-                android:imeOptions="actionSearch"
-                android:singleLine="true" />
-
-            <TextView
-                android:id="@+id/btn_search_cancel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:text="取消"
-                android:textColor="@color/brand_green"
-                android:textSize="14sp"
-                android:padding="4dp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- 聊天消息列表 -->
+    <!-- 聊天消息列表（底部延伸至液态玻璃输入条下方，滚动时呈现真实实时模糊与折射） -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@id/top_section"
-        app:layout_constraintBottom_toTopOf="@id/input_section">
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipe_refresh_layout"
@@ -74,107 +25,180 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingTop="4dp"
-                android:paddingBottom="8dp" />
+                android:paddingTop="6dp"
+                android:paddingBottom="80dp" />
 
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-        <!-- 加载新消息指示器 -->
-        <LinearLayout
+        <!-- 加载新消息液态悬浮指示胶囊 -->
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/loading_newer_indicator"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top"
-            android:orientation="horizontal"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:background="#E8F5E9"
-            android:padding="6dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
             android:visibility="gone"
-            android:elevation="2dp">
+            app:lgCornerRadius="@dimen/lg_radius_pill"
+            app:lgSurfaceStyle="chip"
+            app:lgTintColor="@color/brand_green">
 
             <ProgressBar
+                style="?android:attr/progressBarStyleSmall"
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:layout_marginEnd="6dp"
-                style="?android:attr/progressBarStyleSmall" />
+                android:layout_marginEnd="6dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="加载新消息..."
+                android:textColor="@color/brand_green"
                 android:textSize="12sp"
-                android:textColor="@color/brand_green" />
-        </LinearLayout>
+                android:textStyle="bold" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-        <!-- 加载历史消息指示器 -->
-        <LinearLayout
+        <!-- 加载历史消息液态悬浮指示胶囊 -->
+        <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
             android:id="@+id/loading_older_indicator"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:orientation="horizontal"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="82dp"
             android:gravity="center"
-            android:background="#E8F5E9"
-            android:padding="6dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
             android:visibility="gone"
-            android:elevation="2dp">
+            app:lgCornerRadius="@dimen/lg_radius_pill"
+            app:lgSurfaceStyle="chip"
+            app:lgTintColor="@color/brand_green">
 
             <ProgressBar
+                style="?android:attr/progressBarStyleSmall"
                 android:layout_width="14dp"
                 android:layout_height="14dp"
-                android:layout_marginEnd="6dp"
-                style="?android:attr/progressBarStyleSmall" />
+                android:layout_marginEnd="6dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="加载历史消息..."
+                android:textColor="@color/brand_green"
                 android:textSize="12sp"
-                android:textColor="@color/brand_green" />
-        </LinearLayout>
+                android:textStyle="bold" />
+        </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
     </FrameLayout>
 
-    <!-- 底部输入区 -->
-    <LinearLayout
+    <!-- 顶部悬浮液态玻璃搜索栏 -->
+    <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
+        android:id="@+id/top_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="12dp"
+        android:orientation="vertical"
+        app:lgCornerRadius="20dp"
+        app:lgLiveBlur="true"
+        app:lgSurfaceStyle="panel"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/et_search"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_chat_input"
+                android:hint="搜索聊天记录"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:singleLine="true"
+                android:textColor="@color/text_body"
+                android:textColorHint="@color/text_disabled"
+                android:textSize="14sp" />
+
+            <com.example.couplecredit.widget.liquid.LiquidChipView
+                android:id="@+id/btn_search_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="8dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="取消"
+                android:textColor="@color/brand_green"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
+
+    <!-- 底部悬浮液态玻璃输入胶囊区（开启实时背景模糊与凸面边缘折射） -->
+    <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
         android:id="@+id/input_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="4dp"
         android:orientation="vertical"
-        android:background="@drawable/bg_chat_toolbar"
-        android:elevation="4dp"
+        app:lgCornerRadius="26dp"
+        app:lgLiveBlur="true"
+        app:lgSurfaceStyle="panel"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <!-- 输入行 -->
+        <!-- 输入行（无多余双层圆环，图标清爽无框） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
             android:paddingTop="6dp"
+            android:paddingEnd="6dp"
             android:paddingBottom="6dp">
 
-            <!-- 搜索图标 -->
             <ImageView
                 android:id="@+id/btn_search_icon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="9dp"
                 android:src="@drawable/ic_chat_search"
-                android:padding="6dp"
-                android:layout_marginEnd="2dp" />
+                app:tint="@color/text_muted" />
 
-            <!-- + 展开按钮（无输入时显示） -->
             <ImageView
                 android:id="@+id/btn_plus"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
                 android:src="@drawable/ic_add"
-                android:padding="6dp"
-                android:layout_marginEnd="2dp"
-                android:visibility="visible" />
+                android:visibility="visible"
+                app:tint="@color/text_muted" />
 
-            <!-- 消息输入框 -->
             <EditText
                 android:id="@+id/et_message_input"
                 android:layout_width="0dp"
@@ -186,92 +210,97 @@
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxHeight="100dp"
                 android:maxLines="4"
-                android:minHeight="36dp"
+                android:minHeight="38dp"
                 android:paddingStart="14dp"
-                android:paddingEnd="14dp"
                 android:paddingTop="8dp"
+                android:paddingEnd="14dp"
                 android:paddingBottom="8dp"
                 android:scrollbars="vertical"
-                android:textSize="15sp"
-                android:textColor="@color/text_body"
-                android:textColorHint="@color/text_disabled" />
+                android:textColor="@color/text_title"
+                android:textColorHint="@color/text_disabled"
+                android:textSize="15sp" />
 
-            <!-- 发送按钮（有输入时显示） -->
             <ImageView
                 android:id="@+id/btn_send"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:src="@drawable/ic_chat_send"
-                android:background="@drawable/bg_send_btn"
-                android:padding="8dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="6dp"
+                android:background="@drawable/bg_send_btn"
+                android:elevation="4dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_chat_send"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- + 展开的功能面板 -->
+        <!-- + 展开的玻璃功能面板 -->
         <LinearLayout
             android:id="@+id/action_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:background="@drawable/bg_chat_action_panel"
-            android:padding="16dp"
             android:gravity="start"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp"
             android:visibility="gone">
 
-            <!-- 拍照 -->
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/action_camera"
-                android:layout_width="wrap_content"
+                android:layout_width="76dp"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:layout_marginEnd="14dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
-                android:layout_marginEnd="24dp">
+                android:orientation="vertical"
+                android:padding="12dp"
+                app:lgCornerRadius="20dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <ImageView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:src="@drawable/ic_chat_camera"
-                    android:background="@drawable/bg_chat_input"
-                    android:padding="10dp"
-                    android:elevation="1dp" />
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_chat_camera" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
                     android:text="拍照"
-                    android:textSize="12sp"
-                    android:textColor="@color/text_muted"
-                    android:layout_marginTop="6dp" />
-            </LinearLayout>
+                    android:textColor="@color/text_title"
+                    android:textSize="12sp" />
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
-            <!-- 相册 -->
-            <LinearLayout
+            <com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout
                 android:id="@+id/action_album"
-                android:layout_width="wrap_content"
+                android:layout_width="76dp"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
+                android:layout_marginEnd="14dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
-                android:layout_marginEnd="24dp">
+                android:orientation="vertical"
+                android:padding="12dp"
+                app:lgCornerRadius="20dp"
+                app:lgInteractive="true"
+                app:lgSurfaceStyle="card">
 
                 <ImageView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:src="@drawable/ic_image"
-                    android:background="@drawable/bg_chat_input"
-                    android:padding="10dp"
-                    android:elevation="1dp" />
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_image" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
                     android:text="相册"
-                    android:textSize="12sp"
-                    android:textColor="@color/text_muted"
-                    android:layout_marginTop="6dp" />
-            </LinearLayout>
-
+                    android:textColor="@color/text_title"
+                    android:textSize="12sp" />
+            </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

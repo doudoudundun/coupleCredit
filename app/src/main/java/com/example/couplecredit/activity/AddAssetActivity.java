@@ -31,6 +31,7 @@ import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.AssetImageDisplay;
+import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
 
 import java.io.ByteArrayInputStream;
@@ -162,6 +163,7 @@ public class AddAssetActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_asset);
+        SystemBarUtils.apply(this, findViewById(R.id.add_asset_root), true);
 
         currentUserId = UserInfoManager.getCurrentUserId(this);
         if (currentUserId == -1) {
@@ -213,6 +215,7 @@ public class AddAssetActivity extends AppCompatActivity {
         btnRemoveBg.setEnabled(!busy);
         btnRemoveBg.setAlpha(busy ? 0.5f : 1.0f);
         if (photo.imageUrl != null) {
+            ivAssetImage.setPadding(0, 0, 0, 0);
             String baseUrl = ApiConfigManager.getBaseUrl(this);
             AssetImageDisplay.load(ivAssetImage, baseUrl, photo.imageUrl, 0, 800, false, 0);
         }

@@ -7,53 +7,65 @@
     android:background="@color/bg_page"
     android:orientation="vertical">
 
+    <!-- Silk & Ceramic Editorial Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@color/brand_green"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
         <ImageButton
             android:id="@+id/btn_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_period_circle_btn"
             android:contentDescription="返回"
-            android:padding="12dp"
+            android:padding="9dp"
             android:src="@drawable/ic_arrow_back"
-            app:tint="@color/white" />
+            app:tint="@color/text_title" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
             android:text="小记详情"
-            android:textColor="@color/white"
-            android:textSize="18sp"
+            android:textColor="@color/text_title"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btn_edit"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_diary_pill_emerald_soft"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
             android:text="编辑"
-            android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textColor="@color/brand_green_deep"
+            android:textSize="13sp"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/btn_delete"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_diary_pill_coral_soft"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
             android:text="删除"
-            android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textColor="@color/expense_red"
+            android:textSize="13sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -61,19 +73,28 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:paddingStart="16dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
+            <!-- Main Journal Ceramic Card -->
             <LinearLayout
                 style="@style/Diary.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:elevation="1.5dp"
+                android:orientation="vertical"
+                android:padding="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -83,54 +104,68 @@
 
                     <ImageView
                         android:id="@+id/iv_avatar"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
                         android:contentDescription="作者头像"
                         android:src="@drawable/diary_avatar_green" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="11dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tv_author"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_title"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tv_author"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:textColor="@color/text_title"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_edited"
+                                android:layout_width="wrap_content"
+                                android:layout_height="19dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_diary_comment_preview"
+                                android:gravity="center"
+                                android:paddingStart="7dp"
+                                android:paddingEnd="7dp"
+                                android:text="已编辑"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp"
+                                android:visibility="gone" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tv_occurred"
                             style="@style/Diary.Meta"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp" />
+                            android:layout_marginTop="2dp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tv_mood"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_diary_chip_green"
-                        android:paddingStart="8dp"
-                        android:paddingTop="5dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="5dp"
-                        android:textColor="#52735D"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/tv_edited"
-                        style="@style/Diary.Meta"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="已编辑"
+                        android:layout_height="26dp"
+                        android:background="@drawable/bg_diary_chip_pink"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:textColor="#B84B6B"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -139,30 +174,50 @@
                     style="@style/Diary.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp" />
+                    android:layout_marginTop="16dp"
+                    android:textSize="15.5sp" />
 
                 <LinearLayout
                     android:id="@+id/media_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="14dp"
                     android:orientation="vertical" />
 
-                <TextView
-                    android:id="@+id/tv_published"
-                    style="@style/Diary.Meta"
+                <View
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" />
+                    android:layout_height="0.85dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@color/divider_soft" />
 
-                <TextView
-                    android:id="@+id/tv_seen"
-                    style="@style/Diary.Meta"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="#52735D"
-                    android:visibility="gone" />
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_published"
+                        style="@style/Diary.Meta"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tv_seen"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_diary_pill_emerald_soft"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:paddingStart="9dp"
+                        android:paddingEnd="9dp"
+                        android:textColor="@color/brand_green_deep"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
@@ -171,16 +226,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:background="@drawable/bg_diary_card"
                 android:gravity="center"
                 android:padding="20dp"
                 android:visibility="gone" />
 
+            <!-- Sticker Reaction Ceramic Card -->
             <LinearLayout
                 android:id="@+id/reaction_section"
+                style="@style/Diary.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical">
+                android:layout_marginTop="12dp"
+                android:elevation="1dp"
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <TextView
                     style="@style/Diary.Section"
@@ -192,16 +252,19 @@
                     android:id="@+id/reaction_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal" />
             </LinearLayout>
 
+            <!-- Comments Header -->
             <TextView
                 android:id="@+id/tv_comment_title"
                 style="@style/Diary.Section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="8dp"
                 android:text="评论" />
 
             <TextView
@@ -209,9 +272,9 @@
                 style="@style/Diary.Meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_diary_card"
                 android:gravity="center"
-                android:padding="16dp"
+                android:padding="22dp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -227,71 +290,96 @@
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_diary_outline_button"
                 android:backgroundTint="@null"
+                android:fontFamily="sans-serif-medium"
                 android:padding="0dp"
+                android:stateListAnimator="@null"
                 android:text="加载更多评论"
                 android:textAllCaps="false"
-                android:textColor="@color/brand_green"
+                android:textColor="@color/brand_green_deep"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Bottom Frosted Ceramic Comment Dock -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="10dp">
+        android:background="@color/surface_card"
+        android:elevation="4dp"
+        android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/et_comment"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_diary_input"
-            android:hint="说点什么…"
-            android:inputType="textCapSentences"
-            android:maxLength="500"
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.85dp"
+            android:background="@color/border_card" />
+
+        <TextView
+            android:id="@+id/tv_pending_comment_image"
+            style="@style/Diary.Meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/brand_green_soft"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="6dp"
+            android:textColor="@color/brand_green_deep"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="12dp"
+            android:paddingTop="10dp"
             android:paddingEnd="12dp"
-            android:textColor="@color/text_body"
-            android:textColorHint="@color/text_disabled"
-            android:textSize="14sp" />
+            android:paddingBottom="10dp">
 
-        <ImageButton
-            android:id="@+id/btn_comment_image"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_diary_soft"
-            android:backgroundTint="@null"
-            android:contentDescription="给评论添加图片"
-            android:padding="12dp"
-            android:src="@drawable/ic_image"
-            app:tint="@color/brand_green" />
+            <EditText
+                android:id="@+id/et_comment"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_ceramic_search_bar"
+                android:hint="说点什么…"
+                android:inputType="textCapSentences"
+                android:maxLength="500"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textColor="@color/text_body"
+                android:textColorHint="@color/text_disabled"
+                android:textSize="14sp" />
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_send_comment"
-            android:layout_width="68dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_diary_button"
-            android:backgroundTint="@null"
-            android:padding="0dp"
-            android:text="发送"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="14sp" />
+            <ImageButton
+                android:id="@+id/btn_comment_image"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_period_circle_btn"
+                android:backgroundTint="@null"
+                android:contentDescription="给评论添加图片"
+                android:padding="10dp"
+                android:src="@drawable/ic_image"
+                app:tint="@color/brand_green_deep" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_send_comment"
+                android:layout_width="68dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_diary_button"
+                android:backgroundTint="@null"
+                android:fontFamily="sans-serif-medium"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="发送"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tv_pending_comment_image"
-        style="@style/Diary.Meta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/white"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp"
-        android:visibility="gone" />
 </LinearLayout>

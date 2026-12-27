@@ -91,7 +91,7 @@ public class ClassicViewModel extends AndroidViewModel {
     private void updateMonthTitle() {
         String[] months = {"1月", "2月", "3月", "4月", "5月", "6月",
                 "7月", "8月", "9月", "10月", "11月", "12月"};
-        String text = "我们的" + months[Math.max(1, Math.min(12, currentMonth)) - 1] + " >";
+        String text = "我们的" + months[Math.max(1, Math.min(12, currentMonth)) - 1] + " ›";
         monthTitle.postValue(text);
     }
 

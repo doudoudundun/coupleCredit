@@ -44,6 +44,7 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
     private static final String STATE_EDITING = "editing";
     private static final String STATE_MY_LAYOUT = "my_layout";
     private static final String STATE_QUERY = "query";
+    private static final String STATE_GROUP_FILTER = "group_filter";
     private static final String STATE_CLOSING = "closing";
     private static final String STATE_PENDING_FEATURE = "pending_feature";
 
@@ -54,6 +55,8 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
     private boolean editing;
     private boolean showingMyLayout = true;
     private String query = "";
+    @Nullable
+    private String selectedGroupFilter = null;
     private String pendingLoadIssue;
     private boolean closing;
     private boolean exitAnimationFinished;
@@ -100,6 +103,8 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
     private Boolean renderedEditing;
     private View editActions;
     private Button editorTools;
+    private View groupFilterScroll;
+    private LinearLayout groupFilterContainer;
 
     public static FeatureSpaceDialogFragment newInstance(boolean startEditing) {
         FeatureSpaceDialogFragment fragment = new FeatureSpaceDialogFragment();
@@ -144,6 +149,7 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
         if (savedInstanceState != null) {
             showingMyLayout = savedInstanceState.getBoolean(STATE_MY_LAYOUT, true);
             query = savedInstanceState.getString(STATE_QUERY, "");
+            selectedGroupFilter = savedInstanceState.getString(STATE_GROUP_FILTER);
             closing = savedInstanceState.getBoolean(STATE_CLOSING, false);
             pendingOpenFeatureId = savedInstanceState.getString(STATE_PENDING_FEATURE);
             // A recreated host has no exit animation to finish.
@@ -178,6 +184,8 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
         slotToggle.setFocusable(false);
         editActions = view.findViewById(R.id.layout_edit_actions);
         editorTools = view.findViewById(R.id.btn_editor_tools);
+        groupFilterScroll = view.findViewById(R.id.hs_feature_group_filters);
+        groupFilterContainer = view.findViewById(R.id.layout_feature_group_filters);
         editorTools.setOnClickListener(v -> showEditorToolsDialog());
         manageNavigation.setOnClickListener(v -> setEditing(true));
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
@@ -201,6 +209,8 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
             }
         });
         recyclerView.setLayoutManager(layoutManager);
+        recyclerView.setHasFixedSize(true);
+        recyclerView.setItemViewCacheSize(20);
         recyclerView.setAdapter(adapter);
         androidx.recyclerview.widget.DefaultItemAnimator itemAnimator =
                 new androidx.recyclerview.widget.DefaultItemAnimator();
@@ -308,6 +318,7 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
         outState.putBoolean(STATE_EDITING, editing);
         outState.putBoolean(STATE_MY_LAYOUT, showingMyLayout);
         outState.putString(STATE_QUERY, query);
+        outState.putString(STATE_GROUP_FILTER, selectedGroupFilter);
         outState.putBoolean(STATE_CLOSING, closing);
         outState.putString(STATE_PENDING_FEATURE, pendingOpenFeatureId);
     }
@@ -496,6 +507,123 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
             dragHint.setVisibility(View.VISIBLE);
         }
         if (editing) renderBottomSlots();
+        renderGroupFilters(landscape);
+    }
+
+    private void renderGroupFilters(boolean landscape) {
+        if (groupFilterScroll == null || groupFilterContainer == null) return;
+        boolean show = !editing && query.trim().isEmpty() && !landscape;
+        groupFilterScroll.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+
+        FeatureLayout layout = editor.getDraft();
+        List<LayoutGroup> nonEmptyGroups = new ArrayList<>();
+        boolean filterStillValid = selectedGroupFilter == null;
+        for (LayoutGroup group : layout.getGroups()) {
+            boolean hasVisible = false;
+            for (LayoutCard card : layout.getCards()) {
+                if (group.getId().equals(card.getGroupId()) && card.isVisible()
+                        && FeatureRegistry.get(card.getFeatureId()) != null) {
+                    hasVisible = true;
+                    break;
+                }
+            }
+            if (hasVisible) {
+                nonEmptyGroups.add(group);
+                if (group.getId().equals(selectedGroupFilter)) filterStillValid = true;
+            }
+        }
+        if (!filterStillValid) {
+            selectedGroupFilter = null;
+        }
+
+        groupFilterContainer.removeAllViews();
+        addGroupFilterChip(null, "全部", 0xFF1B1F1C, 0xFF1B1F1C, 0xFF1B1F1C);
+        for (LayoutGroup group : nonEmptyGroups) {
+            int tint = groupFilterTint(group.getId());
+            int chipBg = groupFilterBg(group.getId());
+            int border = groupFilterBorder(group.getId());
+            addGroupFilterChip(group.getId(), group.getTitle(), tint, chipBg, border);
+        }
+    }
+
+    private void addGroupFilterChip(@Nullable String groupId, @NonNull String label,
+                                    int tintColor, int activeBg, int activeBorder) {
+        boolean active = (groupId == null && selectedGroupFilter == null)
+                || (groupId != null && groupId.equals(selectedGroupFilter));
+        TextView chip = new TextView(requireContext());
+        chip.setText(label);
+        chip.setTextSize(12f);
+        chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+        chip.setTextColor(active ? (groupId == null ? Color.WHITE : tintColor) : 0xFF6B726D);
+        chip.setGravity(android.view.Gravity.CENTER);
+        chip.setPadding(dp(11), dp(5), dp(11), dp(5));
+        chip.setMinHeight(dp(30));
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(15));
+        if (active) {
+            bg.setColor(activeBg);
+            bg.setStroke(Math.max(1, Math.round(0.85f * getResources().getDisplayMetrics().density)),
+                    activeBorder);
+        } else {
+            bg.setColor(0xB8FFFFFF);
+            bg.setStroke(Math.max(1, Math.round(0.85f * getResources().getDisplayMetrics().density)),
+                    0xFFE2DFD7);
+        }
+        chip.setBackground(bg);
+
+        if (groupId != null) {
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(tintColor);
+            dot.setAlpha(active ? 255 : 165);
+            int dotSize = dp(6);
+            dot.setBounds(0, 0, dotSize, dotSize);
+            chip.setCompoundDrawables(dot, null, null, null);
+            chip.setCompoundDrawablePadding(dp(5));
+        }
+
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            selectedGroupFilter = groupId;
+            refreshRows();
+            if (recyclerView != null) recyclerView.scrollToPosition(0);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(dp(6));
+        groupFilterContainer.addView(chip, lp);
+    }
+
+    private static int groupFilterTint(String groupId) {
+        if ("inventory".equals(groupId)) return 0xFF0D9488;
+        if ("food".equals(groupId)) return 0xFFD97706;
+        if ("together".equals(groupId)) return 0xFFE05282;
+        if ("life".equals(groupId)) return 0xFF4F5FD5;
+        if ("manage".equals(groupId)) return 0xFF2F6FED;
+        return 0xFF067A43;
+    }
+
+    private static int groupFilterBg(String groupId) {
+        if ("inventory".equals(groupId)) return 0xFFE6F6F4;
+        if ("food".equals(groupId)) return 0xFFFEF4E7;
+        if ("together".equals(groupId)) return 0xFFFCEBF1;
+        if ("life".equals(groupId)) return 0xFFEEF0FC;
+        if ("manage".equals(groupId)) return 0xFFEBF3FE;
+        return 0xFFE6F6EE;
+    }
+
+    private static int groupFilterBorder(String groupId) {
+        if ("inventory".equals(groupId)) return 0xFFC6E9E3;
+        if ("food".equals(groupId)) return 0xFFF6DFC2;
+        if ("together".equals(groupId)) return 0xFFF4D3DF;
+        if ("life".equals(groupId)) return 0xFFD4D9F7;
+        if ("manage".equals(groupId)) return 0xFFCFE0FC;
+        return 0xFFC7E7D6;
     }
 
     private void postRowsRefresh() {
@@ -527,7 +655,9 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
         List<FeatureSpaceAdapter.Row> rows = new ArrayList<>();
         FeatureLayout layout = editor.getDraft();
         if (!editing || showingMyLayout) {
+            boolean applyFilter = !editing && query.trim().isEmpty() && selectedGroupFilter != null;
             for (LayoutGroup group : layout.getGroups()) {
+                if (applyFilter && !selectedGroupFilter.equals(group.getId())) continue;
                 List<LayoutCard> matchingCards = new ArrayList<>();
                 for (LayoutCard card : layout.getCards()) {
                     if (!group.getId().equals(card.getGroupId())) continue;
@@ -576,7 +706,10 @@ public final class FeatureSpaceDialogFragment extends DialogFragment implements 
             return;
         }
         editing = value;
-        if (editing) slotBodyExpanded = true;
+        if (editing) {
+            slotBodyExpanded = true;
+            selectedGroupFilter = null;
+        }
         if (!editing) showingMyLayout = true;
         refreshRows();
     }

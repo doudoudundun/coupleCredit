@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@android:color/white"
-    android:padding="10dp">
+    android:background="@drawable/dialog_background"
+    android:padding="18dp">
 
     <!-- 操作按钮 -->
     <LinearLayout
@@ -61,19 +61,18 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/rounded_card_background"
-        android:elevation="2dp"
-        android:padding="12dp"
-        android:layout_marginBottom="8dp">
+        android:background="@drawable/bg_diary_card"
+        android:padding="14dp"
+        android:layout_marginBottom="10dp">
         
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="分类"
-            android:textSize="16sp"
-            android:textColor="@color/income_orange"
+            android:textSize="13sp"
+            android:textColor="@color/text_muted"
             android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="10dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -109,18 +108,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/rounded_card_background"
-        android:elevation="2dp"
-        android:padding="12dp">
+        android:background="@drawable/bg_diary_card"
+        android:padding="14dp">
         
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="账单"
-            android:textSize="16sp"
-            android:textColor="@color/income_orange"
+            android:textSize="13sp"
+            android:textColor="@color/text_muted"
             android:textStyle="bold"
-            android:layout_marginBottom="16dp" />
+            android:layout_marginBottom="14dp" />
 
         <!-- 金额 -->
         <LinearLayout
@@ -134,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="金额"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textColor="@color/text_muted" />
             
             <TextView
@@ -143,7 +141,7 @@
                 android:layout_height="wrap_content"
                 android:text="¥1.00"
                 android:textSize="18sp"
-                android:textColor="@color/bill_blue"
+                android:textColor="@color/brand_green_deep"
                 android:textStyle="bold" />
 
             <EditText
@@ -152,7 +150,7 @@
                 android:layout_height="wrap_content"
                 android:text="1.00"
                 android:textSize="18sp"
-                android:textColor="@color/bill_blue"
+                android:textColor="@color/brand_green_deep"
                 android:textStyle="bold"
                 android:background="@android:color/transparent"
                 android:inputType="numberDecimal"
@@ -190,11 +188,10 @@
         android:id="@+id/ll_note_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/rounded_card_background"
-        android:elevation="2dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_diary_card"
         android:orientation="vertical"
-        android:padding="12dp"
+        android:padding="14dp"
         android:visibility="gone">
 
         <TextView

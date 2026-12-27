@@ -1,25 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center"
-    android:minHeight="48dp"
-    android:orientation="vertical"
-    android:padding="2dp">
+    android:layout_height="46dp">
 
+    <!-- Continuous range strip behind day circle -->
+    <View
+        android:id="@+id/v_range_band"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:layout_gravity="center_vertical"
+        android:visibility="gone" />
+
+    <!-- Day number badge -->
     <TextView
         android:id="@+id/tv_day"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_gravity="center"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
-        android:textColor="#FF6B5566"
+        android:textColor="#2A2826"
         android:textSize="13.5sp" />
 
+    <!-- Subtle bottom indicator dot -->
     <View
         android:id="@+id/v_indicator"
-        android:layout_width="5dp"
-        android:layout_height="5dp"
-        android:layout_marginTop="1dp"
+        android:layout_width="4.5dp"
+        android:layout_height="4.5dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="1.5dp"
         android:background="@drawable/bg_period_day"
         android:visibility="gone" />
-</LinearLayout>
+</FrameLayout>

@@ -17,16 +17,29 @@ import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.NicknameCache;
 import com.example.couplecredit.utils.UserInfoManager;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     
     private static final int TYPE_DATE_HEADER = 0;
     private static final int TYPE_BILL_ITEM = 1;
+    private static final int MAX_ROW_POOL_SIZE = 32;
     
     private List<Object> items; // 混合数据：Map<String, List<BillBean>>(日期组) 
     private Context context;
+    private final LayoutInflater inflater;
+    private final float density;
+    private final int dividerColor;
+    private final int expenseRedColor;
+    private final int incomeGreenColor;
+    private final int dividerHeightPx;
+    private final int dividerStartMarginPx;
+    private final int dividerEndMarginPx;
+    private final ArrayDeque<BillRowHolder> recycledRowPool = new ArrayDeque<>(MAX_ROW_POOL_SIZE);
     private OnItemClickListener mListener;
     private int currentUserId = -1;
     private Integer currentRelationshipId = null;
@@ -44,6 +57,14 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     
     public BillAdapter(Context context, List<Object> items, OnItemClickListener listener) {
         this.context = context;
+        this.inflater = LayoutInflater.from(context);
+        this.density = context.getResources().getDisplayMetrics().density;
+        this.dividerColor = context.getResources().getColor(R.color.divider_soft);
+        this.expenseRedColor = context.getResources().getColor(R.color.expense_red);
+        this.incomeGreenColor = context.getResources().getColor(R.color.brand_green_deep);
+        this.dividerHeightPx = Math.max(1, Math.round(0.5f * density));
+        this.dividerStartMarginPx = Math.round(68f * density);
+        this.dividerEndMarginPx = Math.round(16f * density);
         this.items = items;
         this.mListener = listener;
         
@@ -221,7 +242,7 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_date_header, parent, false);
+        View view = inflater.inflate(R.layout.item_date_header, parent, false);
         return new DateHeaderViewHolder(view);
     }
 
@@ -244,54 +265,72 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
             dateHolder.tvDate.setText(displayDate);
             
-            // 清空之前的账单项
-            dateHolder.llBillsContainer.removeAllViews();
-            
-            // 动态添加账单项
-            for (BillBean bill : bills) {
-                View billView = LayoutInflater.from(context).inflate(R.layout.item_bill, dateHolder.llBillsContainer, false);
-                
-                TextView tvKind = billView.findViewById(R.id.tv_category_name);
-                TextView tvMoney = billView.findViewById(R.id.tv_amount);
-                TextView tvOwner = billView.findViewById(R.id.tv_owner);
-                ImageView ivIcon = billView.findViewById(R.id.iv_category_icon);
-                LinearLayout llImageBadge = billView.findViewById(R.id.ll_image_badge);
-                TextView tvImageCount = billView.findViewById(R.id.tv_image_count);
+            int needed = bills.size();
+            List<BillRowHolder> attached = dateHolder.attachedRows;
+            // 多余行回收到池中而非销毁重建，滚动期间实现零 XML 充气
+            while (attached.size() > needed) {
+                BillRowHolder surplus = attached.remove(attached.size() - 1);
+                dateHolder.llBillsContainer.removeView(surplus.divider);
+                dateHolder.llBillsContainer.removeView(surplus.root);
+                if (recycledRowPool.size() < MAX_ROW_POOL_SIZE) {
+                    recycledRowPool.addLast(surplus);
+                }
+            }
+            while (attached.size() < needed) {
+                BillRowHolder rowHolder = recycledRowPool.pollLast();
+                if (rowHolder == null) {
+                    View billView = inflater.inflate(R.layout.item_bill, dateHolder.llBillsContainer, false);
+                    View divider = new View(context);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dividerHeightPx);
+                    lp.setMarginStart(dividerStartMarginPx);
+                    lp.setMarginEnd(dividerEndMarginPx);
+                    divider.setLayoutParams(lp);
+                    divider.setBackgroundColor(dividerColor);
+                    rowHolder = new BillRowHolder(billView, divider);
+                    final BillRowHolder clickHolder = rowHolder;
+                    billView.setOnClickListener(v -> {
+                        if (mListener != null && clickHolder.boundBill != null) {
+                            mListener.onItemClick(v, clickHolder.boundPosition, clickHolder.boundBill);
+                        }
+                    });
+                }
+                dateHolder.llBillsContainer.addView(rowHolder.root);
+                dateHolder.llBillsContainer.addView(rowHolder.divider);
+                attached.add(rowHolder);
+            }
 
-                tvKind.setText(bill.getTitle());
-                tvMoney.setText(String.format("%.2f", bill.getFare()));
-                setOwnerText(tvOwner, bill);
+            for (int i = 0; i < needed; i++) {
+                BillBean bill = bills.get(i);
+                BillRowHolder row = attached.get(i);
+                row.tvKind.setText(bill.getTitle());
+                setOwnerText(row.tvOwner, bill);
 
                 int imageCount = bill.getImageCount();
-                if (llImageBadge != null) {
-                    llImageBadge.setVisibility(imageCount > 0 ? View.VISIBLE : View.GONE);
+                if (row.llImageBadge != null) {
+                    row.llImageBadge.setVisibility(imageCount > 0 ? View.VISIBLE : View.GONE);
                 }
-                if (tvImageCount != null) {
-                    tvImageCount.setText(String.valueOf(imageCount));
+                if (row.tvImageCount != null && imageCount > 0) {
+                    row.tvImageCount.setText(String.valueOf(imageCount));
                 }
                 
-                // 设置分类图标
-                ivIcon.setImageResource(bill.getIconResId());
-                ivIcon.setBackground(null); // 移除默认背景
+                int iconRes = bill.getIconResId();
+                if (row.boundIconRes != iconRes) {
+                    row.boundIconRes = iconRes;
+                    row.ivIcon.setImageResource(iconRes);
+                }
                 
-                // 设置颜色（根据收入支出类型判断）
                 if (bill.getIncomeType() == 0) { // 支出
-                    tvMoney.setTextColor(context.getResources().getColor(android.R.color.holo_red_dark));
-                    tvMoney.setText("-" + String.format("%.2f", bill.getFare()));
+                    row.tvMoney.setTextColor(expenseRedColor);
+                    row.tvMoney.setText(String.format(Locale.US, "-%.2f", bill.getFare()));
                 } else { // 收入
-                    tvMoney.setTextColor(context.getResources().getColor(android.R.color.holo_green_dark));
-                    tvMoney.setText("+" + String.format("%.2f", bill.getFare()));
+                    row.tvMoney.setTextColor(incomeGreenColor);
+                    row.tvMoney.setText(String.format(Locale.US, "+%.2f", bill.getFare()));
                 }
                 
-                // 为动态添加的账单项设置点击监听器
-                final BillBean finalBill = bill;
-                billView.setOnClickListener(v -> {
-                    if (mListener != null) {
-                        mListener.onItemClick(v, position, finalBill);
-                    }
-                });
-                
-                dateHolder.llBillsContainer.addView(billView);
+                row.boundBill = bill;
+                row.boundPosition = position;
+                row.divider.setVisibility(i < needed - 1 ? View.VISIBLE : View.GONE);
             }
         }
     }
@@ -301,9 +340,36 @@ public class BillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return items.size();
     }
     
+    static final class BillRowHolder {
+        final View root;
+        final View divider;
+        final TextView tvKind;
+        final TextView tvMoney;
+        final TextView tvOwner;
+        final ImageView ivIcon;
+        final LinearLayout llImageBadge;
+        final TextView tvImageCount;
+        int boundIconRes;
+        BillBean boundBill;
+        int boundPosition;
+
+        BillRowHolder(@NonNull View root, @NonNull View divider) {
+            this.root = root;
+            this.divider = divider;
+            this.tvKind = root.findViewById(R.id.tv_category_name);
+            this.tvMoney = root.findViewById(R.id.tv_amount);
+            this.tvOwner = root.findViewById(R.id.tv_owner);
+            this.ivIcon = root.findViewById(R.id.iv_category_icon);
+            this.llImageBadge = root.findViewById(R.id.ll_image_badge);
+            this.tvImageCount = root.findViewById(R.id.tv_image_count);
+            this.ivIcon.setBackground(null);
+        }
+    }
+
     static class DateHeaderViewHolder extends RecyclerView.ViewHolder {
         TextView tvDate;
         LinearLayout llBillsContainer;
+        final List<BillRowHolder> attachedRows = new ArrayList<>();
         
         public DateHeaderViewHolder(@NonNull View itemView) {
             super(itemView);

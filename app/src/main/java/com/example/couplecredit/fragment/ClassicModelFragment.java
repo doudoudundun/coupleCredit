@@ -58,6 +58,10 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     private View fabQuickAddBill;
     private TextView tvExpenseAmount;
     private TextView tvIncomeAmount;
+    private TextView tvBalanceAmount;
+    private TextView tvBillCount;
+    private double latestIncome = 0.0;
+    private double latestExpense = 0.0;
     private AlertDialog mDialog;
     private View dialogView;
     private ClassicViewModel viewModel;
@@ -125,6 +129,8 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         rvBillList = view.findViewById(R.id.rv_bill_list);
         tvExpenseAmount = view.findViewById(R.id.tv_expense_amount);
         tvIncomeAmount = view.findViewById(R.id.tv_income_amount);
+        tvBalanceAmount = view.findViewById(R.id.tv_balance_amount);
+        tvBillCount = view.findViewById(R.id.tv_bill_count);
         tvLoginPrompt = view.findViewById(R.id.tv_login_prompt);
         llEmptyState = view.findViewById(R.id.ll_empty_state);
         fabQuickAddBill = view.findViewById(R.id.fab_quick_add_bill);
@@ -141,6 +147,8 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         LinearLayoutManager layoutManager = new LinearLayoutManager(getContext());
         layoutManager.setOrientation(LinearLayoutManager.VERTICAL);
         rvBillList.setLayoutManager(layoutManager);
+        rvBillList.setHasFixedSize(true);
+        rvBillList.setItemViewCacheSize(6);
 
         viewModel = new ViewModelProvider(this).get(ClassicViewModel.class);
         displayItems = viewModel.getDisplayItemsRef();
@@ -151,16 +159,25 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
             if (billAdapter != null) {
                 billAdapter.notifyDataSetChanged();
             }
+            updateBillCount();
             updateEmptyState();
         });
         viewModel.getTotalIncome().observe(getViewLifecycleOwner(), income -> {
-            if (tvIncomeAmount != null && income != null) {
-                tvIncomeAmount.setText("￥ " + String.format("%.2f", income));
+            if (income != null) {
+                latestIncome = income;
+                if (tvIncomeAmount != null) {
+                    tvIncomeAmount.setText(formatSummaryAmount(income));
+                }
+                updateBalanceSummary();
             }
         });
         viewModel.getTotalExpense().observe(getViewLifecycleOwner(), expense -> {
-            if (tvExpenseAmount != null && expense != null) {
-                tvExpenseAmount.setText("￥ " + String.format("%.2f", expense));
+            if (expense != null) {
+                latestExpense = expense;
+                if (tvExpenseAmount != null) {
+                    tvExpenseAmount.setText(formatSummaryAmount(expense));
+                }
+                updateBalanceSummary();
             }
         });
         viewModel.getIsLoggedIn().observe(getViewLifecycleOwner(), loggedIn -> {
@@ -169,6 +186,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
             } else {
                 showLoginPrompt();
             }
+            updateBillCount();
             updateEmptyState();
         });
         viewModel.getMonthTitle().observe(getViewLifecycleOwner(), title -> {
@@ -187,6 +205,52 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     public void onDestroyView() {
         DataRefreshBus.unsubscribe(refreshListener);
         super.onDestroyView();
+    }
+
+    private void updateBalanceSummary() {
+        if (tvBalanceAmount != null) {
+            tvBalanceAmount.setText(formatSummaryAmount(latestIncome - latestExpense));
+        }
+    }
+
+    private void updateBillCount() {
+        if (tvBillCount == null) {
+            return;
+        }
+        if (viewModel != null && !Boolean.TRUE.equals(viewModel.getIsLoggedIn().getValue())) {
+            tvBillCount.setVisibility(View.GONE);
+            return;
+        }
+        int count = 0;
+        if (displayItems != null) {
+            for (Object item : displayItems) {
+                if (item instanceof java.util.Map<?, ?>) {
+                    for (Object value : ((java.util.Map<?, ?>) item).values()) {
+                        if (value instanceof List<?>) {
+                            count += ((List<?>) value).size();
+                        }
+                    }
+                }
+            }
+        }
+        tvBillCount.setVisibility(View.VISIBLE);
+        tvBillCount.setText(count + " 笔账单");
+    }
+
+    private static CharSequence formatSummaryAmount(double amount) {
+        boolean negative = amount < -0.005;
+        double abs = Math.abs(amount) < 0.005 ? 0.0 : Math.abs(amount);
+        String text = String.format(java.util.Locale.US, "%s%.2f", negative ? "-¥" : "¥", abs);
+        android.text.SpannableString span = new android.text.SpannableString(text);
+        int currencyIndex = negative ? 1 : 0;
+        span.setSpan(new android.text.style.RelativeSizeSpan(0.74f), currencyIndex, currencyIndex + 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int dot = text.indexOf('.');
+        if (dot > 0) {
+            span.setSpan(new android.text.style.RelativeSizeSpan(0.78f), dot, text.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return span;
     }
 
     private void openAddBillTab() {
@@ -248,6 +312,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
                 .setView(dialogView)
                 .create();
         mDialog.show();
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(mDialog, 0xFF07C160);
 
         ImageView ivCategoryIcon = dialogView.findViewById(R.id.iv_category_icon);
         TextView tvCategoryName = dialogView.findViewById(R.id.tv_category_name);
@@ -433,7 +498,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     }
 
     private void showWarningDialog(BillBean bill) {
-        new MaterialAlertDialogBuilder(requireContext())
+        androidx.appcompat.app.AlertDialog deleteDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("删除账单（此举不可逆）")
                 .setPositiveButton("确定", (dialog, which) -> BillUtils.deleteBill(getContext(), bill, new BillUtils.DeleteBillCallback() {
                     @Override
@@ -463,7 +528,9 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
                     }
                 }))
                 .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .show();
+                .create();
+        com.example.couplecredit.utils.DialogHelper.showLiquid(deleteDialog,
+                com.example.couplecredit.utils.DialogHelper.RIPPLE_CORAL);
     }
 
     private void showLoginPrompt() {

@@ -72,6 +72,9 @@ public class LiquidExtendedFab extends ExtendedFloatingActionButton {
         glassSurface.setStyle(darkSurface ? LiquidGlassSurface.STYLE_ACCENT : LiquidGlassSurface.STYLE_FROSTED);
         if (darkSurface) {
             glassSurface.setAccentColor(color);
+            LiquidGlassSurface.applyTintedShadowColor(this, color);
+        } else {
+            LiquidGlassSurface.applySoftShadowColors(this);
         }
     }
 

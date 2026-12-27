@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.view.LayoutInflater;
@@ -16,6 +17,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.bumptech.glide.Glide;
@@ -28,6 +30,7 @@ import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.ImageCompressor;
 import com.example.couplecredit.view.BeadGridView;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -99,14 +102,23 @@ public class BeadConvertDialog {
         View[] smoothBtns = {content.findViewById(R.id.btn_smooth_low), content.findViewById(R.id.btn_smooth_medium), content.findViewById(R.id.btn_smooth_high)};
         setupTriState(fragment.requireContext(), smoothBtns, smoothLevel, idx -> smoothLevel = idx);
 
-        content.findViewById(R.id.btn_select_image).setOnClickListener(v -> {
+        View btnSelect = content.findViewById(R.id.btn_select_image);
+        View btnConvert = content.findViewById(R.id.btn_convert);
+        View btnCancel = content.findViewById(R.id.btn_cancel);
+        View btnSave = content.findViewById(R.id.btn_save);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSelect, 21f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnConvert, 20f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 22f, 0xFFFFFFFF);
+
+        btnSelect.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
             fragment.startActivityForResult(intent, REQUEST_IMAGE_PICK);
         });
 
-        content.findViewById(R.id.btn_convert).setOnClickListener(v -> doConvert());
-        content.findViewById(R.id.btn_cancel).setOnClickListener(v -> dialog.dismiss());
-        content.findViewById(R.id.btn_save).setOnClickListener(v -> {
+        btnConvert.setOnClickListener(v -> doConvert());
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnSave.setOnClickListener(v -> {
             if (convertResult == null) {
                 Toast.makeText(fragment.requireContext(), "请先转换图片", Toast.LENGTH_SHORT).show();
                 return;
@@ -146,20 +158,22 @@ public class BeadConvertDialog {
     private void setupTriState(Context ctx, View[] btns, int current, java.util.function.IntConsumer setter) {
         for (int i = 0; i < btns.length; i++) {
             final int idx = i;
+            TextView initial = (TextView) btns[i];
+            applySegmentState(ctx, initial, i == current);
+            LiquidWaterRippleDrawable.attachTapRipple(initial, 14f, 0xFF07C160);
             btns[i].setOnClickListener(v -> {
                 setter.accept(idx);
                 for (int j = 0; j < btns.length; j++) {
-                    TextView tv = (TextView) btns[j];
-                    if (j == idx) {
-                        tv.setBackground(ctx.getDrawable(R.drawable.button_background));
-                        tv.setTextColor(ctx.getResources().getColor(android.R.color.white));
-                    } else {
-                        tv.setBackground(ctx.getDrawable(R.drawable.category_tag_background));
-                        tv.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
-                    }
+                    applySegmentState(ctx, (TextView) btns[j], j == idx);
                 }
             });
         }
+    }
+
+    private void applySegmentState(Context ctx, TextView tv, boolean active) {
+        tv.setBackgroundResource(active ? R.drawable.bg_ceramic_segment_active : 0);
+        tv.setTextColor(ContextCompat.getColor(ctx, active ? R.color.brand_green_deep : R.color.text_muted));
+        tv.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     private void doConvert() {

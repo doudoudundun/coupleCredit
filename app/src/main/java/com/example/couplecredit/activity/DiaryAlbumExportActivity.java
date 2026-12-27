@@ -10,12 +10,11 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.MediaStore;
-import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.view.View;
@@ -32,7 +31,9 @@ import com.example.couplecredit.api.ApiError;
 import com.example.couplecredit.api.DiaryApiClient;
 import com.example.couplecredit.api.DiaryModels;
 import com.example.couplecredit.diary.DiaryImageLoader;
+import com.example.couplecredit.diary.DiaryUiHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -68,11 +69,21 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
         if (month == null) month = "";
         tvState = findViewById(R.id.tv_state);
         tvMissing = findViewById(R.id.tv_missing);
-        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_save_export).setOnClickListener(v -> saveToGallery());
-        findViewById(R.id.btn_share_export).setOnClickListener(v -> shareFiles());
-        findViewById(R.id.btn_save_export).setEnabled(false);
-        findViewById(R.id.btn_share_export).setEnabled(false);
+
+        View btnBack = findViewById(R.id.btn_back);
+        View btnSave = findViewById(R.id.btn_save_export);
+        View btnShare = findViewById(R.id.btn_share_export);
+
+        btnBack.setOnClickListener(v -> finish());
+        btnSave.setOnClickListener(v -> saveToGallery());
+        btnShare.setOnClickListener(v -> shareFiles());
+        btnSave.setEnabled(false);
+        btnShare.setEnabled(false);
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 999f, DiaryUiHelper.RIPPLE_EMERALD);
+        LiquidWaterRippleDrawable.attachTapRipple(btnShare, 999f, 0xFFFFFFFF);
+
         loadPage("");
     }
 
@@ -144,7 +155,7 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
     }
 
     private List<PosterEntry> measureEntries() {
-        TextPaint bodyPaint = textPaint(31, Color.rgb(51, 51, 51), false);
+        TextPaint bodyPaint = textPaint(31, Color.rgb(46, 50, 47), false);
         List<PosterEntry> entries = new ArrayList<>();
         String currentDate = "";
         for (DiaryModels.Post post : posts) {
@@ -156,12 +167,12 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
             if (body.codePointCount(0, body.length()) > 200) {
                 body = body.substring(0, body.offsetByCodePoints(0, 200)) + "…";
             }
-            entry.body = StaticLayout.Builder.obtain(body, 0, body.length(), bodyPaint, WIDTH - 96)
-                    .setIncludePad(false).setLineSpacing(12, 1).build();
-            int height = entry.body.getHeight() + 96;
-            if (entry.showDate) height += 64;
-            for (DiaryModels.Media media : post.media) height += imageHeight(media) + 16;
-            entry.height = height;
+            entry.body = StaticLayout.Builder.obtain(body, 0, body.length(), bodyPaint, WIDTH - 144)
+                    .setIncludePad(false).setLineSpacing(14, 1).build();
+            int cardHeight = 84 + entry.body.getHeight() + 28;
+            for (DiaryModels.Media media : post.media) cardHeight += imageHeight(media) + 18;
+            entry.cardHeight = cardHeight;
+            entry.height = cardHeight + 28 + (entry.showDate ? 68 : 0);
             entries.add(entry);
         }
         return entries;
@@ -170,12 +181,12 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
     private List<PosterSegment> segment(List<PosterEntry> entries) {
         List<PosterSegment> segments = new ArrayList<>();
         PosterSegment current = new PosterSegment();
-        current.height = 176;
+        current.height = 196;
         for (PosterEntry entry : entries) {
-            if (!current.entries.isEmpty() && current.height + entry.height > MAX_SEGMENT_HEIGHT - 48) {
+            if (!current.entries.isEmpty() && current.height + entry.height > MAX_SEGMENT_HEIGHT - 56) {
                 segments.add(current);
                 current = new PosterSegment();
-                current.height = 176;
+                current.height = 196;
             }
             current.entries.add(entry);
             current.height += entry.height;
@@ -186,50 +197,72 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
 
     private void renderSegment(Bitmap bitmap, PosterSegment segment, int index, int total) {
         Canvas canvas = new Canvas(bitmap);
-        canvas.drawColor(Color.WHITE);
-        TextPaint title = textPaint(42, Color.rgb(26, 26, 26), true);
-        TextPaint meta = textPaint(26, Color.rgb(102, 102, 102), false);
-        TextPaint author = textPaint(28, Color.rgb(26, 26, 26), true);
-        TextPaint date = textPaint(34, Color.rgb(26, 26, 26), true);
-        TextPaint body = textPaint(31, Color.rgb(51, 51, 51), false);
-        canvas.drawText("我们的小记 · " + month, 48, 64, title);
-        canvas.drawText("第 " + index + "/" + total + " 张" + (index > 1 ? " · 续" : ""), 48, 112, meta);
-        int y = 160;
+        // Warm Silk & Ceramic porcelain linen canvas
+        canvas.drawColor(Color.parseColor("#ECEAE4"));
+
+        Paint cardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cardFill.setColor(Color.WHITE);
+        Paint cardStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cardStroke.setStyle(Paint.Style.STROKE);
+        cardStroke.setStrokeWidth(2f);
+        cardStroke.setColor(Color.parseColor("#DDDAD1"));
+        Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        dotPaint.setColor(Color.parseColor("#07C160"));
+        Paint placeholderFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        placeholderFill.setColor(Color.parseColor("#F1EFE9"));
+
+        TextPaint title = textPaint(44, Color.parseColor("#161816"), true);
+        TextPaint meta = textPaint(26, Color.parseColor("#6B726D"), false);
+        TextPaint author = textPaint(29, Color.parseColor("#161816"), true);
+        TextPaint date = textPaint(32, Color.parseColor("#067A43"), true);
+        TextPaint body = textPaint(31, Color.parseColor("#2E322F"), false);
+
+        canvas.drawText("我们的小记 · " + month, 48, 76, title);
+        canvas.drawText("第 " + index + "/" + total + " 张" + (index > 1 ? " · 续" : " · 月度回忆册"), 48, 122, meta);
+
+        int y = 166;
         for (PosterEntry entry : segment.entries) {
             DiaryModels.Post post = entry.post;
             if (entry.showDate) {
-                canvas.drawText(post.occurredOn, 48, y + 38, date);
-                y += 64;
+                canvas.drawCircle(58, y + 32, 8f, dotPaint);
+                canvas.drawText(post.occurredOn, 80, y + 42, date);
+                y += 68;
             }
-            String mood = post.moodText.isEmpty() ? post.moodCode : post.moodText;
-            canvas.drawText(post.author.nickname + (mood.isEmpty() ? "" : " · " + mood), 48, y + 34, author);
-            y += 48;
+            RectF cardRect = new RectF(44, y, WIDTH - 44, y + entry.cardHeight);
+            canvas.drawRoundRect(cardRect, 28f, 28f, cardFill);
+            canvas.drawRoundRect(cardRect, 28f, 28f, cardStroke);
+
+            int innerY = y + 54;
+            String mood = DiaryUiHelper.formatMood(post.moodCode, post.moodText);
+            canvas.drawText(post.author.nickname + (mood.isEmpty() ? "" : " · " + mood), 72, innerY, author);
+            innerY += 28;
             canvas.save();
-            canvas.translate(48, y);
+            canvas.translate(72, innerY);
             entry.body.draw(canvas);
             canvas.restore();
-            y += entry.body.getHeight() + 16;
+            innerY += entry.body.getHeight() + 20;
+
             for (DiaryModels.Media media : post.media) {
                 int height = imageHeight(media);
+                Rect destination = new Rect(72, innerY, WIDTH - 72, innerY + height);
                 try {
-                    Bitmap photo = DiaryImageLoader.getBitmap(this, media.url, WIDTH - 96, height);
-                    Rect destination = new Rect(48, y, WIDTH - 48, y + height);
+                    Bitmap photo = DiaryImageLoader.getBitmap(this, media.url, WIDTH - 144, height);
                     canvas.drawBitmap(photo, null, destination, null);
                     photo.recycle();
                 } catch (Exception error) {
                     missingImages++;
-                    canvas.drawRect(48, y, WIDTH - 48, y + height, meta);
-                    canvas.drawText("图片未能载入", 64, y + Math.min(height / 2, 60), body);
+                    canvas.drawRoundRect(new RectF(destination), 16f, 16f, placeholderFill);
+                    canvas.drawText("图片未能载入", 92, innerY + Math.min(height / 2, 60), body);
                 }
-                y += height + 16;
+                innerY += height + 18;
             }
-            y += 32;
+            y += entry.cardHeight + 28;
         }
     }
 
     private int imageHeight(DiaryModels.Media media) {
         if (media.width > 0 && media.height > 0) {
-            return Math.min(360, Math.max(160, Math.round((WIDTH - 96) * media.height / (float) media.width)));
+            return Math.min(360, Math.max(160, Math.round((WIDTH - 144) * media.height / (float) media.width)));
         }
         return 240;
     }
@@ -244,7 +277,7 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
 
     private void showPreview() {
         tvState.setText("正文超过200字时仅收录摘要 · 已生成 " + outputFiles.size() + " 张");
-        ((TextView) findViewById(R.id.tv_segments)).setText("共" + outputFiles.size() + "张");
+        ((TextView) findViewById(R.id.tv_segments)).setText("共 " + outputFiles.size() + " 张");
         if (missingImages > 0) {
             tvMissing.setVisibility(View.VISIBLE);
             tvMissing.setText("有 " + missingImages + " 张照片未能载入，长图中已用占位标记");
@@ -256,6 +289,8 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
             image.setContentDescription("回忆册长图分段");
             image.setAdjustViewBounds(true);
             image.setBackgroundResource(R.drawable.bg_diary_card);
+            image.setClipToOutline(true);
+            image.setElevation(dp(2));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = dp(12);
@@ -337,13 +372,14 @@ public class DiaryAlbumExportActivity extends AppCompatActivity {
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DiaryUiHelper.dp(this, value);
     }
 
     private static final class PosterEntry {
         DiaryModels.Post post;
         StaticLayout body;
         boolean showDate;
+        int cardHeight;
         int height;
     }
 

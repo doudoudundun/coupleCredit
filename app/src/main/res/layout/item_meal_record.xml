@@ -4,9 +4,12 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     android:background="@drawable/calorie_home_card"
-    android:foreground="?attr/selectableItemBackground"
+    android:elevation="1dp"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,10 +19,10 @@
 
         <View
             android:id="@+id/view_meal_color"
-            android:layout_width="3dp"
+            android:layout_width="4dp"
             android:layout_height="24dp"
-            android:layout_marginEnd="8dp"
-            android:background="#00B95D"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_meal_accent_bar"
             android:importantForAccessibility="no" />
 
         <LinearLayout
@@ -35,9 +38,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:textColor="#27302A"
-                android:textSize="15sp"
+                android:textColor="@color/text_body"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -46,13 +50,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/calorie_home_badge"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:paddingStart="8dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="2dp"
-                android:textColor="#00A856"
-                android:textSize="12sp" />
+                android:paddingStart="9dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="9dp"
+                android:paddingBottom="3dp"
+                android:textColor="@color/brand_green_deep"
+                android:textSize="11.5sp" />
         </LinearLayout>
 
         <TextView
@@ -60,46 +65,50 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
             android:gravity="end"
             android:includeFontPadding="false"
-            android:maxWidth="128dp"
-            android:textColor="#111713"
-            android:textSize="21sp"
+            android:maxWidth="136dp"
+            android:textColor="@color/text_title"
+            android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <FrameLayout
         android:id="@+id/meal_photo_container"
         android:layout_width="match_parent"
-        android:layout_height="120dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="128dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/calorie_home_photo"
         android:clipToOutline="true"
         android:visibility="gone">
+
         <ImageView
             android:id="@+id/iv_meal_photo"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="食物照片"
             android:scaleType="centerCrop" />
+
         <TextView
             android:id="@+id/tv_meal_photo_status"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
             android:padding="12dp"
-            android:textColor="#78867D"
-            android:textSize="14sp" />
+            android:textColor="@color/text_muted"
+            android:textSize="13.5sp" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/tv_meal_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
+        android:fontFamily="sans-serif-medium"
         android:includeFontPadding="false"
-        android:textColor="#161D18"
-        android:textSize="17sp"
+        android:textColor="@color/text_title"
+        android:textSize="16.5sp"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -113,10 +122,15 @@
         android:id="@+id/tv_meal_macros"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_diary_comment_preview"
         android:includeFontPadding="false"
-        android:textColor="#78827C"
-        android:textSize="13sp"
+        android:paddingStart="10dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp"
         android:visibility="gone" />
 
     <TextView
@@ -124,43 +138,50 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="#78827C"
+        android:textColor="@color/text_muted"
         android:textSize="13sp"
         android:visibility="gone" />
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="14dp"
-        android:background="#EAEFEC" />
+        android:layout_height="0.85dp"
+        android:layout_marginTop="12dp"
+        android:background="#EAE7DF" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
         <TextView
             android:id="@+id/tv_meal_open_detail"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:minHeight="48dp"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
+            android:minHeight="44dp"
             android:text="查看食材热量 ›"
-            android:textColor="#78827C"
+            android:textColor="@color/brand_green_deep"
             android:textSize="13sp" />
+
         <TextView
             android:id="@+id/btn_delete_meal"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_diary_pill_coral_soft"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:minWidth="56dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="删除"
-            android:textColor="#EB4545"
-            android:textSize="13sp"
+            android:textColor="@color/expense_red"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

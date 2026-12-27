@@ -19,6 +19,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -37,6 +38,8 @@ import com.example.couplecredit.utils.CalorieFormatUtils;
 import com.example.couplecredit.utils.DataRefreshBus;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -64,6 +67,7 @@ public class CartActivity extends AppCompatActivity {
     private LinearLayout llCartEmpty;
     private TextView tvMealCalories;
     private TextView tvTodayCalories;
+    private TextView tvCartCountPill;
     private TextView btnCookAll;
     private TextView btnAddMore;
     private TextView tvScopeStatus;
@@ -117,11 +121,16 @@ public class CartActivity extends AppCompatActivity {
         TextView tvDate = findViewById(R.id.tv_cart_date);
         tvMealCalories = findViewById(R.id.tv_cart_meal_calories);
         tvTodayCalories = findViewById(R.id.tv_cart_today_calories);
+        tvCartCountPill = findViewById(R.id.tv_cart_count_pill);
 
         SimpleDateFormat sdf = new SimpleDateFormat("M月d日 EEEE", Locale.CHINESE);
         tvDate.setText(sdf.format(new Date()));
 
         btnBack.setOnClickListener(v -> finish());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAddMore, 24f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCookAll, 24f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnReviewLegacy, 22f, 0xFFD97706);
 
         rvCartList.setLayoutManager(new LinearLayoutManager(this));
         cartAdapter = new CartAdapter();
@@ -233,11 +242,16 @@ public class CartActivity extends AppCompatActivity {
     }
 
     private void showScopedDialog(AlertDialog dialog) {
+        showScopedDialog(dialog, 0xFF07C160);
+    }
+
+    private void showScopedDialog(AlertDialog dialog, int rippleTintColor) {
         scopedDialog = dialog;
         dialog.setOnDismissListener(ignored -> {
             if (scopedDialog == dialog) scopedDialog = null;
         });
         dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, rippleTintColor);
     }
 
     private void loadCart() {
@@ -259,6 +273,9 @@ public class CartActivity extends AppCompatActivity {
     private void updateEmptyState() {
         llCartEmpty.setVisibility(cartItems.isEmpty() ? View.VISIBLE : View.GONE);
         rvCartList.setVisibility(cartItems.isEmpty() ? View.GONE : View.VISIBLE);
+        if (tvCartCountPill != null) {
+            tvCartCountPill.setText(cartItems.size() + " 道菜");
+        }
     }
 
     private void removeFromCart(int position) {
@@ -487,6 +504,7 @@ public class CartActivity extends AppCompatActivity {
         }));
         scopedDialog = dialog;
         dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog);
     }
 
     private void actOnRecipe(AuthApiModels.RecipeItemData item) {
@@ -551,7 +569,7 @@ public class CartActivity extends AppCompatActivity {
                         Toast.makeText(this, "状态已变化，请重新核对", Toast.LENGTH_LONG).show();
                     }
                 }).create();
-        showScopedDialog(dialog);
+        showScopedDialog(dialog, 0xFFC94A3F);
     }
 
     private void confirmNewAttempt(AuthApiModels.RecipeItemData item) {
@@ -975,6 +993,11 @@ public class CartActivity extends AppCompatActivity {
         TextView tvStepsLabel = dialogView.findViewById(R.id.tv_detail_steps_label);
         LinearLayout llSteps = dialogView.findViewById(R.id.ll_detail_steps);
         TextView btnClose = dialogView.findViewById(R.id.btn_detail_close);
+        View btnDetailEdit = dialogView.findViewById(R.id.btn_detail_edit);
+        View btnDetailDelete = dialogView.findViewById(R.id.btn_detail_delete);
+        if (btnDetailEdit != null) btnDetailEdit.setVisibility(View.GONE);
+        if (btnDetailDelete != null) btnDetailDelete.setVisibility(View.GONE);
+        if (btnClose != null) LiquidWaterRippleDrawable.attachTapRipple(btnClose, 17f, 0xFF07C160);
 
         tvName.setText(item.title != null ? item.title : "");
         tvDesc.setText(item.description != null ? item.description : "");
@@ -1167,6 +1190,23 @@ public class CartActivity extends AppCompatActivity {
                 }
             }
             holder.tvStatus.setText(status);
+            int statusBg = R.drawable.bg_period_days_track;
+            int statusTextColor = ContextCompat.getColor(CartActivity.this, R.color.text_muted);
+            if (unreadable || (intent != null && (intent.state == RecipeCookIntentStore.State.SUBMITTING
+                    || intent.state == RecipeCookIntentStore.State.UNKNOWN
+                    || intent.state == RecipeCookIntentStore.State.NEEDS_CHOICES))) {
+                statusBg = R.drawable.bg_fin_pill_warn;
+                statusTextColor = 0xFFB26A00;
+            } else if (intent != null && intent.state == RecipeCookIntentStore.State.SUCCEEDED) {
+                statusBg = R.drawable.bg_diary_pill_emerald_soft;
+                statusTextColor = ContextCompat.getColor(CartActivity.this, R.color.brand_green_deep);
+            } else if (intent != null && (intent.state == RecipeCookIntentStore.State.FAILED
+                    || intent.state == RecipeCookIntentStore.State.CANCELLED)) {
+                statusBg = R.drawable.bg_diary_pill_coral_soft;
+                statusTextColor = ContextCompat.getColor(CartActivity.this, R.color.expense_red);
+            }
+            holder.tvStatus.setBackgroundResource(statusBg);
+            holder.tvStatus.setTextColor(statusTextColor);
             holder.btnAction.setText(action);
             boolean canAct = isCurrentScope() && !batchRunning && !verifyingPending
                     && !unreadable && (intent == null || intent.state != RecipeCookIntentStore.State.SUBMITTING);
@@ -1217,6 +1257,9 @@ public class CartActivity extends AppCompatActivity {
                 tvStatus = itemView.findViewById(R.id.tv_cart_status);
                 btnAction = itemView.findViewById(R.id.btn_cart_action);
                 btnRemove = itemView.findViewById(R.id.btn_cart_remove);
+                LiquidWaterRippleDrawable.attachTapRipple(itemView, 20f, 0xFF07C160);
+                LiquidWaterRippleDrawable.attachTapRipple(btnAction, 19f, 0xFF07C160);
+                LiquidWaterRippleDrawable.attachTapRipple(btnRemove, 19f, 0xFFC94A3F);
             }
         }
     }

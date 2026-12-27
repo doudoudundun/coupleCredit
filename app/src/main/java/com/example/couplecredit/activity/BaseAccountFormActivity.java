@@ -17,6 +17,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.utils.PlatformIconHelper;
+import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.security.SecureRandom;
 
@@ -53,8 +55,14 @@ abstract class BaseAccountFormActivity extends AppCompatActivity {
     }
 
     void setupForm(String title) {
+        View root = findViewById(R.id.account_form_root);
+        if (root != null) {
+            SystemBarUtils.apply(this, root, true);
+        }
         ((TextView) findViewById(R.id.tv_title)).setText(title);
-        findViewById(R.id.iv_back).setOnClickListener(v -> finish());
+        View btnBack = findViewById(R.id.iv_back);
+        btnBack.setOnClickListener(v -> finish());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, 0xFF4F5FD5);
 
         etPlatformName = findViewById(R.id.et_platform_name);
         etAccount = findViewById(R.id.et_account);
@@ -94,9 +102,13 @@ abstract class BaseAccountFormActivity extends AppCompatActivity {
         });
 
         // 密码显示/隐藏
-        findViewById(R.id.iv_toggle_password).setOnClickListener(v -> togglePasswordVisibility());
+        View btnToggle = findViewById(R.id.iv_toggle_password);
+        btnToggle.setOnClickListener(v -> togglePasswordVisibility());
+        LiquidWaterRippleDrawable.attachTapRipple(btnToggle, 12f, 0xFF4F5FD5);
         // 随机生成密码
-        findViewById(R.id.iv_generate_password).setOnClickListener(v -> generateRandomPassword());
+        View btnGen = findViewById(R.id.iv_generate_password);
+        btnGen.setOnClickListener(v -> generateRandomPassword());
+        LiquidWaterRippleDrawable.attachTapRipple(btnGen, 999f, 0xFF4F5FD5);
     }
 
     private void updatePlatformPreview(String name) {
@@ -110,7 +122,8 @@ abstract class BaseAccountFormActivity extends AppCompatActivity {
             tvInitial.setVisibility(View.VISIBLE);
             tvInitial.setText(PlatformIconHelper.getInitial(name));
             GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(18f * getResources().getDisplayMetrics().density);
             bg.setColor(PlatformIconHelper.getColorForPlatform(name));
             tvInitial.setBackground(bg);
         }

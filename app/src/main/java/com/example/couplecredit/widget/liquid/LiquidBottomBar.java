@@ -26,6 +26,7 @@ import android.util.TypedValue;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.MotionEvent;
 import android.view.HapticFeedbackConstants;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.os.Bundle;
@@ -83,6 +84,10 @@ public class LiquidBottomBar extends View {
         /** 点击了某个 tab（非编辑态）。 */
         void onTabSelected(@NonNull String featureId, int slotIndex);
 
+        /** 非编辑态横向拖动液滴滑过某有效槽位（实时切换主页面，不触发独立 Activity 或登录跳转）。 */
+        default void onTabScrubPreview(@NonNull String featureId, int slotIndex) {
+        }
+
         /** 点击了中央熔核（非编辑态）= 打开"所有功能"面板。 */
         void onCoreClick();
 
@@ -103,11 +108,13 @@ public class LiquidBottomBar extends View {
 
     // ================== 原厂常量 ==================
 
-    // Short, critically damped transitions: respond to the tap without bouncing past the slot.
+    // Crisp, well-damped Apple Liquid Glass springs: direct tracking and calm settle.
     private static final float SPRING_STIFFNESS = 650f;
-    private static final float DAMPING_PRESS = 1f;
-    private static final float DAMPING_RELEASE = 1f;
-    private static final float SCALE_PRESS = 1.015f;
+    private static final float INDICATOR_STIFFNESS = 440f;
+    private static final float INDICATOR_DAMPING = 0.86f;
+    private static final float DAMPING_PRESS = 0.76f;
+    private static final float DAMPING_RELEASE = 0.70f;
+    private static final float SCALE_PRESS_DOWN = 0.90f;
     private static final int GAP_ROTATION_CAPSULE_H = 12;
     private static final int CURVE_POWER = 7;
     private static final int MIX_CLEAR2 = 1;
@@ -133,7 +140,7 @@ public class LiquidBottomBar extends View {
     /** 拖拽越过胶囊边界 = 移出该槽位。 */
     private static final int DROP_REMOVE = -2;
 
-    private static final int LONG_PRESS_EDIT_MS = 350;
+    private static final int LONG_PRESS_EDIT_MS = 420;
     private static final float DRAG_SCALE = 1.16f;
     private static final float EDIT_CONTENT_SCALE = 0.86f;
     private static final float TOUCH_SLOP_DP = 8f;
@@ -167,6 +174,7 @@ public class LiquidBottomBar extends View {
     private final float indicatorRadius;
     private final float sideMargin;
     private final float touchSlop;
+    private final float density;
     private final float coreBulge;
     private final float dragLiftPx;
     private final float dragShadowDy;
@@ -175,6 +183,7 @@ public class LiquidBottomBar extends View {
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassEffectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint indicatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint coreIconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -193,19 +202,33 @@ public class LiquidBottomBar extends View {
     private final RectF capsuleRect = new RectF();
     private final RectF coreRect = new RectF();
     private final RectF scratch = new RectF();
+    private final RectF glassInsetRect = new RectF();
     private final Matrix shaderMatrix = new Matrix();
 
-    private LinearGradient strokeShader;
+    private android.graphics.Shader strokeShader;
+    private android.graphics.Shader opticalRimShader;
+    private LinearGradient glassBodyShader;
+    private LinearGradient glassTopSheenShader;
+    private LinearGradient glassDiagSheenShader;
+    private LinearGradient glassBottomBounceShader;
+    private LinearGradient indicatorGlassShader;
+    private LinearGradient indicatorActiveGlassShader;
+    private SweepGradient indicatorRimShader;
     private int shaderW = -1;
     private int shaderH = -1;
     private int shaderLevel = -1;
     private int shaderCoreKey = Integer.MIN_VALUE;
     private boolean shaderNight = false;
+    private boolean shaderLiveBlur = false;
+    private boolean lastDrawOpticalGlass = false;
 
     /** 投影 / 珠体渐变，按夜间模式缓存。 */
     private RadialGradient shadowShader;
     private RadialGradient dragShadowShader;
     private LinearGradient coreGradient;
+    private LinearGradient coreCrescentShader;
+    private LinearGradient coreCausticShader;
+    private SweepGradient coreRimShader;
     private boolean haloShaderNight;
     private boolean haloShaderReady;
 
@@ -231,6 +254,7 @@ public class LiquidBottomBar extends View {
     private boolean editing;
     private boolean editChanged;
     private boolean panelOpen;
+    private boolean nightModeCached;
     private Listener listener;
 
     // 触摸
@@ -238,8 +262,23 @@ public class LiquidBottomBar extends View {
     private boolean downOnCore;
     private float downX;
     private float downY;
+    private float touchX;
+    private float touchY;
     private boolean movedBeyondSlop;
     private boolean longPressConsumed;
+    private boolean liquidScrubbing;
+    private int scrubHoverSlot = NONE;
+    private int scrubStartSlot = NONE;
+    private float lastScrubX;
+    private long lastScrubEventTimeMs;
+    private float scrubVelX;
+    private float scrubVisualVelX;
+    private float scrubFingerX;
+    private float scrubEdgePull;
+    @Nullable
+    private VelocityTracker scrubVelocityTracker;
+    private boolean settleWobblePending;
+    private boolean indicatorWasFast;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
 
     // 拖拽
@@ -263,18 +302,36 @@ public class LiquidBottomBar extends View {
 
     // 弹簧
     private final SpringValue indicatorX = new SpringValue(0f);
+    private final SpringValue scrubOffset = new SpringValue(0f);
     private final SpringValue corePulse = new SpringValue(0f);
+    private final SpringValue corePress = new SpringValue(0f);
+    private final SpringValue coreScale = new SpringValue(1f);
+    private final SpringValue lensMorph = new SpringValue(0f);
+    private final SpringValue touchGlow = new SpringValue(0f);
+    private final SpringValue scrubWaveIntensity = new SpringValue(0f);
+    private final SpringValue barDragTx = new SpringValue(0f);
+    private final SpringValue barScaleX = new SpringValue(1f);
+    private final SpringValue barScaleY = new SpringValue(1f);
+    private final SpringValue indWobbleX = new SpringValue(1f);
+    private final SpringValue indWobbleY = new SpringValue(1f);
     private final SpringValue editT = new SpringValue(0f);
     private final SpringValue coreSpin = new SpringValue(0f);
     private final SpringValue dragLift = new SpringValue(0f);
     private final SpringValue dragSettle = new SpringValue(1f);
     private final SpringValue[] press = new SpringValue[SLOT_COUNT];
+    private final SpringValue[] pop = new SpringValue[SLOT_COUNT];
     private final SpringValue[] selectT = new SpringValue[SLOT_COUNT];
     private final SpringValue[] shiftOut = new SpringValue[SLOT_COUNT];
 
 
     private final Drawable[] iconCache = new Drawable[SLOT_COUNT];
     private final String[] iconCacheId = new String[SLOT_COUNT];
+    private final LiquidBackdropHelper backdropHelper;
+    private final Runnable backdropRefreshRunnable = this::onRefreshBackdropTick;
+
+    private void onRefreshBackdropTick() {
+        if (backdropHelper != null) backdropHelper.markDirty();
+    }
 
     private final ExploreByTouchHelper accessibilityHelper = new ExploreByTouchHelper(this) {
         @Override
@@ -430,10 +487,15 @@ public class LiquidBottomBar extends View {
         coreBulge = Math.max(0f, (coreDiameter - barHeight) / 2f);
         dragLiftPx = dim(R.dimen.lbar_drag_lift);
         dragShadowDy = dim(R.dimen.lbar_drag_shadow_dy);
-        touchSlop = TOUCH_SLOP_DP * getResources().getDisplayMetrics().density;
+        density = getResources().getDisplayMetrics().density;
+        nightModeCached = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        touchSlop = TOUCH_SLOP_DP * density;
 
-        selectedColor = ContextCompat.getColor(context, R.color.brand_green);
-        unselectedColor = ContextCompat.getColor(context, R.color.text_secondary);
+        selectedColor = ContextCompat.getColor(context,
+                isNightMode() ? R.color.brand_green : R.color.brand_green_deep);
+        // 对齐 Apple iOS 26 浅色液态玻璃高对比墨黑图标，确保超清透玻璃下图标依然利落醒目
+        unselectedColor = isNightMode() ? 0xFFD0D8D4 : 0xFF232825;
         coreIconColor = ContextCompat.getColor(context, R.color.lbar_core_icon);
         indicatorColor = resolveIndicatorColor();
         editingIndicatorColor = ContextCompat.getColor(context, isNightMode()
@@ -468,7 +530,7 @@ public class LiquidBottomBar extends View {
         dropHintPaint.setStrokeWidth(Math.max(1f, strokeWidth));
 
         labelPaint.setTextSize(labelSize);
-        labelPaint.setTypeface(Typeface.DEFAULT);
+        labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         labelPaint.setTextAlign(Paint.Align.CENTER);
         labelPaint.setAntiAlias(true);
 
@@ -489,9 +551,11 @@ public class LiquidBottomBar extends View {
 
         for (int i = 0; i < SLOT_COUNT; i++) {
             press[i] = new SpringValue(0f);
+            pop[i] = new SpringValue(1f);
             selectT[i] = new SpringValue(0f);
             shiftOut[i] = new SpringValue(0f);
             press[i].setListener(v -> invalidate());
+            pop[i].setListener(v -> invalidate());
             selectT[i].setListener(v -> invalidate());
             shiftOut[i].setListener(v -> invalidate());
             iconCacheId[i] = null;
@@ -499,9 +563,36 @@ public class LiquidBottomBar extends View {
 
         indicatorX.setListener(v -> {
             updateCorePulse();
+            if (settleWobblePending && !liquidScrubbing && selectionEnabled && selectedSlot >= 0) {
+                float speed = Math.abs(indicatorX.getVelocity());
+                float tabW = Math.max(1f, tabWidth());
+                if (speed > tabW * 1.4f) {
+                    indicatorWasFast = true;
+                }
+                if (indicatorWasFast && Math.abs(v - slotCenterX(selectedSlot)) < tabW * 0.10f) {
+                    settleWobblePending = false;
+                    indicatorWasFast = false;
+                    triggerIndicatorSettleWobble();
+                }
+            }
             invalidate();
         });
+        scrubOffset.setListener(offset -> {
+            if (liquidScrubbing) {
+                applyLiquidScrubPosition();
+            }
+        });
         corePulse.setListener(v -> invalidate());
+        corePress.setListener(v -> invalidate());
+        coreScale.setListener(v -> invalidate());
+        lensMorph.setListener(v -> invalidate());
+        touchGlow.setListener(v -> invalidate());
+        scrubWaveIntensity.setListener(v -> invalidate());
+        barDragTx.setListener(this::setTranslationX);
+        barScaleX.setListener(this::setScaleX);
+        barScaleY.setListener(this::setScaleY);
+        indWobbleX.setListener(v -> invalidate());
+        indWobbleY.setListener(v -> invalidate());
         editT.setListener(v -> {
             strokeShader = null;
             updateGeometry();
@@ -526,12 +617,27 @@ public class LiquidBottomBar extends View {
                 applyOutline(outline);
             }
         });
-        setElevation(dim(R.dimen.lbar_shadow_elevation));
+        float shadowElev = Math.max(dim(R.dimen.lbar_shadow_elevation),
+                18f * getResources().getDisplayMetrics().density);
+        setElevation(shadowElev);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            // Suppress the all-around ambient halo; keep only a light cast shadow below.
-            setOutlineAmbientShadowColor(Color.TRANSPARENT);
-            setOutlineSpotShadowColor(Color.argb(110, 35, 48, 41));
+            // Android 渲染管线会对 outline shadow alpha 再乘系统衰减系数（ambient≈0.04 / spot≈0.19），
+            // 此处抬高色值不透明度才能在纯白卡片上真正呈现 Apple 级别柔润空气感悬浮投影
+            setOutlineAmbientShadowColor(Color.argb(180, 12, 20, 18));
+            setOutlineSpotShadowColor(Color.argb(215, 12, 20, 18));
         }
+
+        backdropHelper = new LiquidBackdropHelper(this);
+        // 3.25x 降采样 + 22 small-px (~24dp ≈ 4σ) 采样边距，支撑 6.0dp 真 GPU 高斯模糊无暗边截断；
+        // 静止时整条底栏保持清澈通透（低底纱不发白）同时模糊更柔和，选中态静息胶囊柔层 10.5dp，
+        // 32ms 捕获间隔 + 尾帧补刷维持 120Hz 零卡顿。
+        backdropHelper.setDownsample(3.25f, 22);
+        backdropHelper.setMinCaptureIntervalMs(32L);
+        backdropHelper.setBlurRadiusDp(backdropHelper.isOpticalLensSupported() ? 6.0f : 16.0f);
+        backdropHelper.setInnerSoftBlurSigmaDp(10.5f);
+        backdropHelper.setOpticalLensEnabled(true);
+        backdropHelper.setIgnoreTranslation(true);
+        backdropHelper.setEnabled(true);
     }
 
     private void applyOutline(Outline outline) {
@@ -578,6 +684,7 @@ public class LiquidBottomBar extends View {
             if (selectionEnabled) selectedSlot = firstNonEmptySlot();
         }
         strokeShader = null;
+        backdropHelper.markDirty();
         snapSelection();
         invalidate();
         notifyAccessibilityStateChanged();
@@ -684,6 +791,7 @@ public class LiquidBottomBar extends View {
         }
         if (target == NONE) {
             selectionEnabled = false;
+            refreshBackdrop();
             for (int i = 0; i < SLOT_COUNT; i++) selectT[i].animateTo(0f, 320f, 0.9f);
             invalidate();
             notifyAccessibilityStateChanged();
@@ -691,14 +799,22 @@ public class LiquidBottomBar extends View {
         }
         boolean wasDisabled = !selectionEnabled;
         selectionEnabled = true;
+        refreshBackdrop();
+        if (liquidScrubbing) {
+            selectedSlot = target;
+            invalidate();
+            return;
+        }
         if (target == selectedSlot && !wasDisabled) {
             invalidate();
             return;
         }
         selectedSlot = target;
-        indicatorX.animateTo(slotCenterX(target), SPRING_STIFFNESS, DAMPING_RELEASE);
+        settleWobblePending = true;
+        indicatorWasFast = false;
+        indicatorX.animateTo(slotCenterX(target), INDICATOR_STIFFNESS, INDICATOR_DAMPING);
         for (int i = 0; i < SLOT_COUNT; i++) {
-            selectT[i].animateTo(i == target ? 1f : 0f, 320f, 0.9f);
+            selectT[i].animateTo(i == target ? 1f : 0f, 320f, 0.85f);
         }
         invalidate();
         notifyAccessibilityStateChanged();
@@ -719,6 +835,7 @@ public class LiquidBottomBar extends View {
 
     public void setEditing(boolean value) {
         if (editing == value) return;
+        cancelLiquidScrub(false);
         if (!value) {
             cancelDrag();
             releasePress();
@@ -744,13 +861,42 @@ public class LiquidBottomBar extends View {
     public void setCoreExpanded(boolean expanded) {
         if (panelOpen == expanded) return;
         panelOpen = expanded;
+        refreshBackdrop();
         updateCoreSpin();
         invalidate();
         notifyAccessibilityStateChanged();
     }
 
+    /** 通知底层实时玻璃折射重新采样（合帧防抖，避免切页瞬间连续两次全树软件捕获）。 */
+    public void refreshBackdrop() {
+        removeCallbacks(backdropRefreshRunnable);
+        post(backdropRefreshRunnable);
+    }
+
+    /** 限定底栏折射的底层采样源视图（例如仅采样主内容容器，跳过功能面板与蒙层兄弟节点）。 */
+    public void setBackdropSourceView(@Nullable View sourceView) {
+        if (backdropHelper != null) {
+            backdropHelper.setBackdropSourceView(sourceView);
+        }
+    }
+
+    /** 暂停/恢复全局滚动触发的底栏背景重捕（功能面板展开时背景已冻结，避免面板内列表滚动误触底栏重捕）。 */
+    public void setScrollCapturePaused(boolean paused) {
+        if (backdropHelper != null) {
+            backdropHelper.setCaptureOnScroll(!paused);
+            backdropHelper.setCaptureFrozen(paused);
+        }
+    }
+
+    /** 在 GPU 着色器内实时同步底层蒙层暗化系数（0..0.85），避免蒙层渐隐期间逐帧软件重捕。 */
+    public void setBackdropScrimAlpha(float alpha) {
+        if (backdropHelper != null) {
+            backdropHelper.setScrimAlpha(alpha);
+        }
+    }
+
     private void updateCoreSpin() {
-        coreSpin.animateTo(panelOpen || editing ? 1f : 0f, 500f, 1f);
+        coreSpin.animateTo(panelOpen || editing ? 1f : 0f, 440f, 0.72f);
     }
 
     /** 返回键 / 点击外部：编辑态先吞掉返回。 */
@@ -776,8 +922,10 @@ public class LiquidBottomBar extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        int desiredW = (int) Math.min(barMaxWidth, screenW - 2 * sideMargin);
+        int availableW = MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED
+                ? MeasureSpec.getSize(widthMeasureSpec)
+                : getResources().getDisplayMetrics().widthPixels;
+        int desiredW = (int) Math.max(0f, Math.min(barMaxWidth, availableW - 2 * sideMargin));
         int width = resolveSize(desiredW, widthMeasureSpec);
         int height = resolveSize((int) (barHeight + 2 * coreBulge + strokeWidth * 2),
                 heightMeasureSpec);
@@ -796,6 +944,7 @@ public class LiquidBottomBar extends View {
         capsulePath.addRoundRect(capsuleRect, r, r, Path.Direction.CW);
         updateGeometry();
         strokeShader = null;
+        backdropHelper.markDirty();
         snapSelection();
     }
 
@@ -877,6 +1026,12 @@ public class LiquidBottomBar extends View {
     // ==================================================================
 
     @Override
+    public void draw(Canvas canvas) {
+        if (LiquidBackdropHelper.shouldSkipForCapture(this)) return;
+        super.draw(canvas);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         if (getWidth() == 0 || getHeight() == 0) return;
         drawBackdrop(canvas);
@@ -891,21 +1046,222 @@ public class LiquidBottomBar extends View {
         return accessibilityHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event);
     }
 
-    private void drawBackdrop(Canvas canvas) {
-        fillPaint.setColor(resolveBcColor());
-        canvas.drawPath(mergedPath, fillPaint);
+    /** 综合交互抬起态（按压/滑动）与飞行速度态，得出当前液滴透镜形变权重（0..1）。 */
+    private float effectiveLensMorph() {
+        if (editing && editT.get() > 0.5f) return 0f;
+        float editFade = 1f - clampF(editT.get(), 0f, 1f);
+        float interactive = clampF(lensMorph.get(), 0f, 1f);
+        float tabW = Math.max(1f, tabWidth());
+        float flight = indicatorX.isIdle() ? 0f
+                : clampF(Math.abs(indicatorX.getVelocity()) / (tabW * 9.0f), 0f, 0.78f);
+        return clampF(Math.max(interactive, flight) * editFade, 0f, 1f);
+    }
 
-        // One light source at the upper left: bright rim above, faint shade below.
+    private void triggerIndicatorSettleWobble() {
+        indWobbleX.setVelocity(clampF(indWobbleX.getVelocity() + 0.72f, -1.6f, 1.8f));
+        indWobbleY.setVelocity(clampF(indWobbleY.getVelocity() - 0.52f, -1.6f, 1.4f));
+        indWobbleX.animateTo(1f, 360f, 0.44f);
+        indWobbleY.animateTo(1f, 310f, 0.44f);
+    }
+
+    private void triggerScrubSlotRipple(float strength) {
+        indWobbleX.setVelocity(clampF(indWobbleX.getVelocity() + 0.56f * strength, -1.4f, 1.6f));
+        indWobbleY.setVelocity(clampF(indWobbleY.getVelocity() - 0.42f * strength, -1.4f, 1.2f));
+        indWobbleX.animateTo(1f, 350f, 0.46f);
+        indWobbleY.animateTo(1f, 300f, 0.46f);
+    }
+
+    private float computeIndicatorBounds(@NonNull RectF out) {
+        boolean showForScrub = liquidScrubbing && !editing;
+        if (!showForScrub) {
+            if (!selectionEnabled) return 0f;
+            if (selectedSlot < 0 || selectedSlot >= SLOT_COUNT) return 0f;
+        }
+        if (dragSlot != NONE && dragArmed) return 0f;
+        float focusAlpha = 1f;
+        if (settlingSlot != NONE) {
+            // A selected release carries its own plate all the way home. For a different
+            // item, restore the real page selection only after the picked plate recedes.
+            if (settlingSlot == selectedSlot) return 0f;
+            focusAlpha = clampF((dragSettle.get() - 0.65f) / 0.35f, 0f, 1f);
+            if (focusAlpha <= 0f) return 0f;
+        }
+        float contentScale = lerp(1f, EDIT_CONTENT_SCALE, clampF(editT.get(), 0f, 1f));
+        float fullW = indicatorFullWidth() * contentScale;
+        float baseH = indicatorHeight() * contentScale;
+        if (fullW <= 0f || baseH <= 0f) return 0f;
+
+        float x = (indicatorX.isIdle() && !showForScrub) ? slotCenterX(selectedSlot) : indicatorX.get();
+        float tabW = Math.max(1f, tabWidth());
+        float vx = liquidScrubbing ? Math.abs(scrubVisualVelX)
+                : (indicatorX.isIdle() ? 0f : Math.abs(indicatorX.getVelocity()));
+        // 丝滑面积守恒流体拉伸（速度 + 拉边弹性，低通平滑杜绝换向骤缩骤胀）
+        float edgeStretch = liquidScrubbing ? Math.abs(scrubEdgePull) * 0.055f : 0f;
+        float velStretch = clampF(vx / (tabW * 8.5f), 0f, 0.145f) + edgeStretch;
+        float velSqueezeY = 1f - velStretch * 0.46f;
+        float morph = effectiveLensMorph();
+        float wX = clampF(indWobbleX.get(), 0.91f, 1.11f);
+        float wY = clampF(indWobbleY.get(), 0.91f, 1.09f);
+        float dp = getResources().getDisplayMetrics().density;
+
+        float w = Math.max(coreDiameter * 0.56f * contentScale,
+                fullW * (1f + velStretch) * (1f + 0.06f * morph) * wX);
+        float maxH = Math.max(baseH, capsuleRect.height() - 1.6f * dp);
+        float h = Math.min(maxH, baseH * velSqueezeY * (1f + 0.075f * morph) * wY);
+        float breath = (selectedSlot >= 0 && selectedSlot < SLOT_COUNT) ? slotBreath(selectedSlot) : 0f;
+        float top = capsuleRect.centerY() + breath - h / 2f;
+        out.set(x - w / 2f, top, x + w / 2f, top + h);
+        return focusAlpha;
+    }
+
+    private void drawBackdrop(Canvas canvas) {
+        boolean night = isNightMode();
+        boolean useGlass = (bcColorOverride == 0 && effectiveMixLevel() != MIX_BIG);
+
+        // 先将当前活跃指示器液滴坐标、形变强度及指尖光晕喂给 AGSL 光学着色器
+        if (useGlass && !capsuleRect.isEmpty() && backdropHelper.isOpticalLensActive()) {
+            float indAlpha = computeIndicatorBounds(scratch);
+            float editBlend = 1f - clampF(editT.get(), 0f, 1f);
+            float lensAlpha = indAlpha * editBlend;
+            if (lensAlpha > 0.02f) {
+                float contentScale = lerp(1f, EDIT_CONTENT_SCALE, clampF(editT.get(), 0f, 1f));
+                float indR = Math.min(indicatorRadius * contentScale, scratch.height() * 0.5f);
+                backdropHelper.setSecondaryLens(
+                        scratch.centerX() - capsuleRect.left,
+                        scratch.centerY() - capsuleRect.top,
+                        scratch.width() * 0.5f,
+                        scratch.height() * 0.5f,
+                        indR,
+                        lensAlpha,
+                        effectiveLensMorph());
+            } else {
+                backdropHelper.clearSecondaryLens();
+            }
+            float waveGlow = clampF(scrubWaveIntensity.get(), 0f, 0.72f);
+            float tapGlow = liquidScrubbing ? 0f : clampF(touchGlow.get(), 0f, 1f);
+            if (liquidScrubbing && waveGlow > 0.008f) {
+                backdropHelper.setTouchHighlight(
+                        scratch.centerX() - capsuleRect.left,
+                        scratch.centerY() - capsuleRect.top,
+                        waveGlow);
+            } else if (tapGlow > 0.008f) {
+                backdropHelper.setTouchHighlight(
+                        touchX - capsuleRect.left,
+                        touchY - capsuleRect.top,
+                        tapGlow);
+            } else {
+                backdropHelper.clearTouchHighlight();
+            }
+        } else {
+            backdropHelper.clearSecondaryLens();
+            backdropHelper.clearTouchHighlight();
+        }
+
+        boolean hasLiveBlur = false;
+        if (!capsuleRect.isEmpty()) {
+            hasLiveBlur = backdropHelper.drawBackdropClipped(canvas, mergedPath, capsuleRect, cornerRadius, 0f);
+        }
+        lastDrawOpticalGlass = hasLiveBlur && useGlass && backdropHelper.isOpticalLensActive();
+        ensureShader(hasLiveBlur);
+
+        if (lastDrawOpticalGlass) {
+            // API 33+ AGSL 光学引擎已完整绘制清透折射基底、色散、顶部收束天光与底部焦散；
+            // 此处不再叠任何乳白蒙层或死灰外框，只补一层矢量抗锯齿的菲涅尔对角高光细边。
+            if (!showOutline || opticalRimShader == null || capsuleRect.isEmpty()) return;
+            float dp = getResources().getDisplayMetrics().density;
+            int restore = canvas.save();
+            if (!coreClipPath.isEmpty()) canvas.clipOutPath(coreClipPath);
+
+            float rimWidth = Math.max(1.30f, 0.95f * dp);
+            // 仅在受光对角弧面叠加紧贴外切面的纯矢量抗锯齿晶钻亮边
+            float rimInset = 0.42f * dp + rimWidth * 0.45f;
+            glassInsetRect.set(capsuleRect.left + rimInset, capsuleRect.top + rimInset,
+                    capsuleRect.right - rimInset, capsuleRect.bottom - rimInset);
+            float rimR = Math.min(cornerRadius - rimInset, glassInsetRect.height() * 0.5f);
+            strokePaint.setStrokeWidth(rimWidth);
+            strokePaint.setShader(opticalRimShader);
+            strokePaint.setAlpha(255);
+            canvas.drawRoundRect(glassInsetRect, rimR, rimR, strokePaint);
+            strokePaint.setShader(null);
+            canvas.restoreToCount(restore);
+            return;
+        }
+
+        // Fallback（API < 33 或显式覆写底色）：克制通透玻璃层 + 收束顶部光泽
+        if (useGlass && glassBodyShader != null) {
+            fillPaint.setShader(glassBodyShader);
+            fillPaint.setAlpha(255);
+            canvas.drawPath(mergedPath, fillPaint);
+            fillPaint.setShader(null);
+        } else {
+            int bc = resolveBcColor();
+            if (hasLiveBlur && mixLevel != MIX_BIG) {
+                int targetAlpha = night ? 132 : 120;
+                bc = ColorUtils.setAlphaComponent(bc, Math.min(Color.alpha(bc), targetAlpha));
+            }
+            fillPaint.setColor(bc);
+            canvas.drawPath(mergedPath, fillPaint);
+        }
+
+        if (useGlass && !capsuleRect.isEmpty()) {
+            float dp = getResources().getDisplayMetrics().density;
+            int glassSave = canvas.save();
+            canvas.clipPath(mergedPath);
+
+            if (glassDiagSheenShader != null) {
+                glassEffectPaint.setStyle(Paint.Style.FILL);
+                glassEffectPaint.setShader(glassDiagSheenShader);
+                glassEffectPaint.setAlpha(255);
+                canvas.drawRect(capsuleRect, glassEffectPaint);
+            }
+
+            if (glassTopSheenShader != null) {
+                float inset = dp;
+                float topH = capsuleRect.height() * 0.30f;
+                glassInsetRect.set(capsuleRect.left + inset, capsuleRect.top + inset,
+                        capsuleRect.right - inset, capsuleRect.top + topH);
+                float r = Math.min(cornerRadius - inset, topH * 0.5f);
+                glassEffectPaint.setStyle(Paint.Style.FILL);
+                glassEffectPaint.setShader(glassTopSheenShader);
+                canvas.drawRoundRect(glassInsetRect, r, r, glassEffectPaint);
+            }
+
+            if (glassBottomBounceShader != null) {
+                glassEffectPaint.setStyle(Paint.Style.FILL);
+                glassEffectPaint.setShader(glassBottomBounceShader);
+                canvas.drawRect(capsuleRect.left, capsuleRect.bottom - capsuleRect.height() * 0.20f,
+                        capsuleRect.right, capsuleRect.bottom, glassEffectPaint);
+            }
+
+            glassEffectPaint.setShader(null);
+            canvas.restoreToCount(glassSave);
+        }
+
         if (!showOutline) return;
-        ensureShader();
         if (strokeShader == null) return;
-        strokePaint.setShader(strokeShader);
-        strokePaint.setAlpha(255);
+        float dp = getResources().getDisplayMetrics().density;
         int restore = canvas.save();
         if (!coreClipPath.isEmpty()) canvas.clipOutPath(coreClipPath);
-        canvas.drawPath(mergedPath, strokePaint);
+
+        if (useGlass && !capsuleRect.isEmpty()) {
+            float rimWidth = Math.max(1.4f, 1.0f * dp);
+            float rimInset = rimWidth * 0.55f;
+            glassInsetRect.set(capsuleRect.left + rimInset, capsuleRect.top + rimInset,
+                    capsuleRect.right - rimInset, capsuleRect.bottom - rimInset);
+            float rimR = Math.min(cornerRadius - rimInset, glassInsetRect.height() * 0.5f);
+            strokePaint.setStrokeWidth(rimWidth);
+            strokePaint.setShader(strokeShader);
+            strokePaint.setAlpha(255);
+            canvas.drawRoundRect(glassInsetRect, rimR, rimR, strokePaint);
+            strokePaint.setShader(null);
+        } else {
+            strokePaint.setStrokeWidth(strokeWidth);
+            strokePaint.setShader(strokeShader);
+            strokePaint.setAlpha(255);
+            canvas.drawPath(mergedPath, strokePaint);
+            strokePaint.setShader(null);
+        }
         canvas.restoreToCount(restore);
-        strokePaint.setShader(null);
     }
 
     /**
@@ -913,34 +1269,90 @@ public class LiquidBottomBar extends View {
      * 会像液体穿过柱子一样被"挤"一下，同时熔核胀大回应。
      */
     private void drawIndicator(Canvas canvas) {
-        if (!selectionEnabled) return;
-        if (selectedSlot < 0 || selectedSlot >= SLOT_COUNT) return;
-        if (dragSlot != NONE && dragArmed) return;
-        float focusAlpha = 1f;
-        if (settlingSlot != NONE) {
-            // A selected release carries its own plate all the way home. For a different
-            // item, restore the real page selection only after the picked plate recedes.
-            if (settlingSlot == selectedSlot) return;
-            focusAlpha = clampF((dragSettle.get() - 0.65f) / 0.35f, 0f, 1f);
-            if (focusAlpha <= 0f) return;
-        }
+        float focusAlpha = computeIndicatorBounds(scratch);
+        if (focusAlpha <= 0f) return;
         float contentScale = lerp(1f, EDIT_CONTENT_SCALE, clampF(editT.get(), 0f, 1f));
-        float fullW = indicatorFullWidth() * contentScale;
-        float h = indicatorHeight() * contentScale;
-        if (fullW <= 0f || h <= 0f) return;
-
-        float x = indicatorX.isIdle() ? slotCenterX(selectedSlot) : indicatorX.get();
-        float squeeze = coreSqueeze(x);
-        float w = Math.max(coreDiameter * 0.44f * contentScale, fullW * (1f - 0.25f * squeeze));
+        float h = scratch.height();
         float r = Math.min(indicatorRadius * contentScale, h / 2f);
-        float top = capsuleRect.centerY() + slotBreath(selectedSlot) - h / 2f;
-        scratch.set(x - w / 2f, top, x + w / 2f, top + h);
+        float dp = getResources().getDisplayMetrics().density;
+        boolean night = isNightMode();
 
-        // Keep the resting mint opaque so page content cannot muddy the selected plate.
+        if (lastDrawOpticalGlass && editT.get() < 0.85f) {
+            float glassWeight = focusAlpha * (1f - clampF(editT.get(), 0f, 1f));
+            float morph = effectiveLensMorph();
+            // 选中项专属微抬悬浮影：静息态轻盈托起、按压拖动时加深拉远，与整条统一清透底栏清晰分层
+            float shadowDy = lerp(0.9f, 1.8f, morph) * dp;
+            glassInsetRect.set(scratch.left, scratch.top + shadowDy * 0.65f,
+                    scratch.right, scratch.bottom + shadowDy);
+            indicatorPaint.setShader(null);
+            indicatorPaint.setColor(ColorUtils.setAlphaComponent(
+                    night ? 0x42000000 : 0x1A082014,
+                    Math.round(lerp(night ? 32 : 13, night ? 62 : 28, morph) * glassWeight)));
+            canvas.drawRoundRect(glassInsetRect, r, r, indicatorPaint);
+            // 选中项专属光学表面层：静息为立体珠光柔霜水晶，按压/拖动时化作晶莹悬浮放大液滴
+            if (indicatorGlassShader != null) {
+                canvas.save();
+                canvas.translate(scratch.centerX(), scratch.centerY());
+                glassInsetRect.set(-scratch.width() * 0.5f, -h * 0.5f,
+                        scratch.width() * 0.5f, h * 0.5f);
+                float restWeight = glassWeight * (1f - morph * 0.65f);
+                if (restWeight > 0.01f) {
+                    indicatorPaint.setShader(indicatorGlassShader);
+                    indicatorPaint.setAlpha(clamp(Math.round(255f * restWeight), 0, 255));
+                    canvas.drawRoundRect(glassInsetRect, r, r, indicatorPaint);
+                }
+                if (morph > 0.02f && indicatorActiveGlassShader != null) {
+                    indicatorPaint.setShader(indicatorActiveGlassShader);
+                    indicatorPaint.setAlpha(clamp(Math.round(255f * glassWeight * morph), 0, 255));
+                    canvas.drawRoundRect(glassInsetRect, r, r, indicatorPaint);
+                }
+                indicatorPaint.setShader(null);
+                indicatorPaint.setAlpha(255);
+
+                // 精致对角菲涅尔玻璃细边（抬起时微亮，凸显晶莹液滴边缘）
+                if (indicatorRimShader != null) {
+                    float inset = 0.50f * dp;
+                    glassInsetRect.inset(inset, inset);
+                    glassEffectPaint.setStyle(Paint.Style.STROKE);
+                    glassEffectPaint.setStrokeWidth(Math.max(1.05f, lerp(0.80f, 1.05f, morph) * dp));
+                    glassEffectPaint.setShader(indicatorRimShader);
+                    glassEffectPaint.setAlpha(clamp(Math.round(255f * glassWeight), 0, 255));
+                    canvas.drawRoundRect(glassInsetRect, Math.max(0f, r - inset),
+                            Math.max(0f, r - inset), glassEffectPaint);
+                    glassEffectPaint.setShader(null);
+                    glassEffectPaint.setAlpha(255);
+                }
+                canvas.restore();
+            }
+            if (editT.get() > 0.05f) {
+                int editCol = editingIndicatorColor;
+                indicatorPaint.setColor(ColorUtils.setAlphaComponent(editCol,
+                        Math.round(Color.alpha(editCol) * focusAlpha * clampF(editT.get(), 0f, 1f))));
+                canvas.drawRoundRect(scratch, r, r, indicatorPaint);
+            }
+            return;
+        }
+
+        // Fallback 指示器
         int color = currentIndicatorColor();
+        indicatorPaint.setShader(null);
         indicatorPaint.setColor(ColorUtils.setAlphaComponent(color,
                 Math.round(Color.alpha(color) * focusAlpha)));
         canvas.drawRoundRect(scratch, r, r, indicatorPaint);
+
+        if (focusAlpha > 0.1f) {
+            float inset = 0.5f * dp;
+            glassInsetRect.set(scratch.left + inset, scratch.top + inset,
+                    scratch.right - inset, scratch.bottom - inset);
+            glassEffectPaint.setStyle(Paint.Style.STROKE);
+            glassEffectPaint.setShader(null);
+            glassEffectPaint.setStrokeWidth(Math.max(1f, 0.75f * dp));
+            int rimBase = night ? 0x48FFFFFF : 0xD8FFFFFF;
+            glassEffectPaint.setColor(ColorUtils.setAlphaComponent(rimBase,
+                    Math.round(Color.alpha(rimBase) * focusAlpha)));
+            canvas.drawRoundRect(glassInsetRect, Math.max(0f, r - inset), Math.max(0f, r - inset),
+                    glassEffectPaint);
+        }
     }
 
     /** 0 = 与熔核无重叠，1 = 完全落在熔核上。 */
@@ -954,14 +1366,25 @@ public class LiquidBottomBar extends View {
     }
 
     private void updateCorePulse() {
-        if (!selectionEnabled || editing) {
-            if (corePulse.get() > 0.01f) corePulse.animateTo(0f, 320f, 0.9f);
+        if (liquidScrubbing || !selectionEnabled || editing) {
+            if (corePulse.get() > 0.01f) corePulse.animateTo(0f, 360f, 0.92f);
             return;
         }
         float squeeze = coreSqueeze(indicatorX.get());
         if (Math.abs(corePulse.get() - squeeze) > 0.02f) {
-            corePulse.animateTo(squeeze, 650f, 1f);
+            corePulse.animateTo(squeeze * 0.45f, 480f, 0.85f);
         }
+    }
+
+    /** 活跃放大液滴滑经某槽位时的实时透镜放大接近度（0..1）。 */
+    private float dropletProximity(int index) {
+        if (editing) return 0f;
+        float morph = effectiveLensMorph();
+        if (morph <= 0.02f) return 0f;
+        float tabW = Math.max(1f, tabWidth());
+        float d = Math.abs(indicatorX.get() - slotCenterX(index));
+        float prox = 1f - clampF(d / (tabW * 0.78f), 0f, 1f);
+        return prox * prox * morph;
     }
 
     private void drawSlots(Canvas canvas) {
@@ -984,11 +1407,14 @@ public class LiquidBottomBar extends View {
             return;
         }
 
-        float pressT = press[index].isIdle() ? 0f : press[index].get();
+        float pressT = press[index].isIdle() ? 0f : clampF(press[index].get(), 0f, 1.15f);
+        float popScale = pop[index].isIdle() ? 1f : clampF(pop[index].get(), 0.85f, 1.22f);
+        float lensMag = 1f + 0.10f * dropletProximity(index);
         float baseScale = lerp(1f, EDIT_CONTENT_SCALE, editT.get());
         float lift = lifted ? clampF(dragLift.get(), 0f, 1f) : 0f;
+        float pressScale = lerp(1f, SCALE_PRESS_DOWN, pressT);
         float scale = lifted ? lerp(baseScale, DRAG_SCALE, lift)
-                : baseScale * (1f + (SCALE_PRESS - 1f) * pressT);
+                : baseScale * pressScale * popScale * lensMag;
         int color = slotContentColor(index, lifted);
         float contentY = cy + slotBreath(index) - lift * dragLiftPx;
         if (lifted) {
@@ -1022,6 +1448,9 @@ public class LiquidBottomBar extends View {
         float selectedT = selectT[index].isIdle()
                 ? (selectionEnabled && index == selectedSlot ? 1f : 0f)
                 : selectT[index].get();
+        if (liquidScrubbing) {
+            selectedT = Math.max(selectedT * 0.35f, dropletProximity(index));
+        }
         return ColorUtils.blendARGB(unselectedColor, selectedColor, clampF(selectedT, 0f, 1f));
     }
 
@@ -1095,14 +1524,16 @@ public class LiquidBottomBar extends View {
         coreIconPaint.setColor(coreIconColor);
     }
 
-    /** 中央熔核：嵌在胶囊内的品牌绿圆核，+ 随编辑态旋成 ×。 */
+    /** 中央熔核：嵌在胶囊内的品牌绿圆核，+ 随编辑态旋成 ×，带按压回弹与微旋动效。 */
     private void drawCore(Canvas canvas) {
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
-        float rx = currentCoreRadiusX();
-        float ry = currentCoreRadiusY();
-        float oy = currentCoreOffsetY();
         float pulse = corePulse.get();
+        float cPress = clampF(corePress.get(), 0f, 1f);
+        float cScale = clampF(coreScale.get(), 0.84f, 1.14f) * (1f + 0.03f * pulse);
+        float rx = currentCoreRadiusX() * cScale;
+        float ry = currentCoreRadiusY() * cScale;
+        float oy = currentCoreOffsetY();
         float t = editT.get();
 
         ensureHaloShaders();
@@ -1113,7 +1544,7 @@ public class LiquidBottomBar extends View {
         canvas.clipPath(mergedPath);
 
         // 1) Cast the shadow down and right so the lit edge stays clean.
-        float shadowDy = dim(R.dimen.lbar_core_shadow_dy) * lerp(1f, 0.45f, t);
+        float shadowDy = dim(R.dimen.lbar_core_shadow_dy) * lerp(1f, 0.45f, t) * lerp(1f, 0.55f, cPress);
         shadowPaint.setShader(shadowShader);
         drawSoftCircle(canvas, cx + shadowDy * 0.6f, cy + oy + shadowDy,
                 rx * CORE_SHADOW_SPREAD, ry * CORE_SHADOW_SPREAD,
@@ -1123,9 +1554,7 @@ public class LiquidBottomBar extends View {
 
         canvas.restore();
 
-        // 2) 熔核本体：左上亮、右下深，与投影方向一致。
-        //    半径只多给 0.5px 吃掉抗锯齿，不做外扩 ——
-        //    外扩会在珠子与胶囊上边线的交界处顶出一个白色小台阶。
+        // 2) 通透翡翠玻璃珠本体：半透宝石绿让折射底色微光穿透，告别塑料实心圆片
         float rxo = rx + 0.5f;
         float ryo = ry + 0.5f;
         coreFillPaint.setShader(coreGradient);
@@ -1136,15 +1565,57 @@ public class LiquidBottomBar extends View {
         canvas.restore();
         coreFillPaint.setShader(null);
 
-        // 3) The core needs no extra ring; its shading defines the edge.
+        // 3) 现代 Apple 翡翠玻璃珠：全圆柔和天光漫射 + 右下微弱内反射回光 + 锐利菲涅尔玻璃切边（按压时亮泽微涨）
+        if (coreCrescentShader != null) {
+            glassEffectPaint.setStyle(Paint.Style.FILL);
+            glassEffectPaint.setShader(coreCrescentShader);
+            glassEffectPaint.setAlpha(clamp(Math.round(lerp(220f, 255f, cPress)), 0, 255));
+            canvas.save();
+            canvas.translate(cx, cy + oy);
+            canvas.scale(rxo / HALO_UNIT, ryo / HALO_UNIT);
+            canvas.drawCircle(0f, 0f, HALO_UNIT, glassEffectPaint);
+            canvas.restore();
+        }
+        if (coreCausticShader != null) {
+            glassEffectPaint.setStyle(Paint.Style.FILL);
+            glassEffectPaint.setShader(coreCausticShader);
+            glassEffectPaint.setAlpha(255);
+            canvas.save();
+            canvas.translate(cx, cy + oy);
+            canvas.scale(rxo / HALO_UNIT, ryo / HALO_UNIT);
+            canvas.drawCircle(0f, 0f, HALO_UNIT, glassEffectPaint);
+            canvas.restore();
+        }
+        if (coreRimShader != null) {
+            float dp = getResources().getDisplayMetrics().density;
+            float rimInset = 0.65f * dp;
+            glassEffectPaint.setStyle(Paint.Style.STROKE);
+            glassEffectPaint.setStrokeWidth(Math.max(1.2f, lerp(0.95f, 1.15f, cPress) * dp)
+                    * (HALO_UNIT / Math.max(1f, rxo)));
+            glassEffectPaint.setShader(coreRimShader);
+            glassEffectPaint.setAlpha(255);
+            canvas.save();
+            canvas.translate(cx, cy + oy);
+            canvas.scale(Math.max(1f, rxo - rimInset) / HALO_UNIT, Math.max(1f, ryo - rimInset) / HALO_UNIT);
+            canvas.drawCircle(0f, 0f, HALO_UNIT, glassEffectPaint);
+            canvas.restore();
+        }
+        glassEffectPaint.setShader(null);
 
-        // 4) + → ×：整组旋转 45°，+ 自然成为 ×。图标与圆核同心。
+        // 4) + → ×：整组旋转 45°，按压时附带微妙预备扭转与缩放动感。
         float arm = rx * lerp(CORE_ARM_RATIO, 0.26f, t);
-        float bump = 1f + 0.02f * pulse;
+        float bump = (1f + 0.02f * pulse) * lerp(1f, 0.94f, cPress);
+        float dp = getResources().getDisplayMetrics().density;
         canvas.save();
-        canvas.rotate(coreSpin.get() * 45f, cx, cy);
+        canvas.rotate(coreSpin.get() * 45f + cPress * (panelOpen || editing ? -8f : 8f), cx, cy);
         canvas.scale(bump, bump, cx, cy);
-        coreIconPaint.setAlpha((int) (255 * lerp(1f, 0.94f, t)));
+        float iconAlpha = lerp(1f, 0.94f, t);
+        coreIconPaint.setColor(ColorUtils.setAlphaComponent(0xFF043D1F, Math.round(64 * iconAlpha)));
+        float sOff = 0.7f * dp;
+        canvas.drawLine(cx - arm, cy + sOff, cx + arm, cy + sOff, coreIconPaint);
+        canvas.drawLine(cx, cy - arm + sOff, cx, cy + arm + sOff, coreIconPaint);
+        coreIconPaint.setColor(coreIconColor);
+        coreIconPaint.setAlpha((int) (255 * iconAlpha));
         canvas.drawLine(cx - arm, cy, cx + arm, cy, coreIconPaint);
         canvas.drawLine(cx, cy - arm, cx, cy + arm, coreIconPaint);
         coreIconPaint.setAlpha(255);
@@ -1271,9 +1742,18 @@ public class LiquidBottomBar extends View {
         iconCacheId[index] = null;
     }
 
+    @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        nightModeCached = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        haloShaderReady = false;
+        strokeShader = null;
+        invalidate();
+    }
+
     private boolean isNightMode() {
-        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return mode == Configuration.UI_MODE_NIGHT_YES;
+        return nightModeCached;
     }
 
     /** 编辑态把底衬降一档，透出后面的内容，暗示"这一层正在被操作"。 */
@@ -1327,15 +1807,32 @@ public class LiquidBottomBar extends View {
                         ColorUtils.setAlphaComponent(dragShade, 0)},
                 new float[]{0f, 0.35f, 0.70f, 1f}, Shader.TileMode.CLAMP);
 
-        // The core and capsule share an upper-left light source.
-        // 坐标用单位半径写死，实际大小由 drawSoftCircle 的缩放负责。
-        coreGradient = new LinearGradient(-HALO_UNIT * 0.7f, -HALO_UNIT,
-                HALO_UNIT * 0.7f, HALO_UNIT,
-                ContextCompat.getColor(getContext(),
-                        night ? R.color.lbar_core_top_night : R.color.lbar_core_top_light),
-                ContextCompat.getColor(getContext(),
-                        night ? R.color.lbar_core_fill_night : R.color.lbar_core_fill_light),
+        // 晶莹透亮翡翠水晶珠：72~81% 宝石绿清透质感，透出微弱底光同时保持中心 + 号饱满辨识度
+        coreGradient = new LinearGradient(-HALO_UNIT * 0.68f, -HALO_UNIT * 0.95f,
+                HALO_UNIT * 0.68f, HALO_UNIT * 0.95f,
+                night
+                        ? new int[]{0xCC1AD678, 0xC20DB05E, 0xD6088647}
+                        : new int[]{0xBE16DA74, 0xB809B85C, 0xCE068E47},
+                new float[]{0f, 0.48f, 1f},
                 Shader.TileMode.CLAMP);
+
+        // 全圆平滑上半球天光镜面漫射（晶莹通透，无硬边月牙贴片）
+        coreCrescentShader = new LinearGradient(-HALO_UNIT * 0.25f, -HALO_UNIT,
+                HALO_UNIT * 0.15f, HALO_UNIT * 0.14f,
+                new int[]{0x68FFFFFF, 0x1CFFFFFF, 0x00FFFFFF},
+                new float[]{0f, 0.44f, 1f}, Shader.TileMode.CLAMP);
+
+        // 全圆平滑右下内反射聚焦回光
+        coreCausticShader = new LinearGradient(-HALO_UNIT * 0.10f, HALO_UNIT * 0.14f,
+                HALO_UNIT * 0.45f, HALO_UNIT,
+                new int[]{0x009EFFD6, 0x249EFFD6, 0x5E9EFFD6},
+                new float[]{0f, 0.54f, 1f}, Shader.TileMode.CLAMP);
+
+        // 对角菲涅尔水晶亮边：左上璀璨纯白锐光 + 右下晶莹翠绿回光
+        coreRimShader = new SweepGradient(0f, 0f,
+                new int[]{0x28FFFFFF, 0xCC9EFFD6, 0x42FFFFFF, 0x12044825,
+                        0x42FFFFFF, 0xFAFFFFFF, 0xCCFFFFFF, 0x2AFFFFFF, 0x28FFFFFF},
+                new float[]{0f, 0.125f, 0.26f, 0.38f, 0.52f, 0.625f, 0.75f, 0.88f, 1f});
 
         haloShaderNight = night;
         haloShaderReady = true;
@@ -1381,24 +1878,99 @@ public class LiquidBottomBar extends View {
     // 超流体描边（20 段 SweepGradient）
     // ==================================================================
 
-    private void ensureShader() {
+    private void ensureShader(boolean liveBlur) {
         int w = getWidth();
         int h = getHeight();
         int level = effectiveMixLevel();
+        boolean night = isNightMode();
         if (strokeShader != null && shaderW == w && shaderH == h
-                && shaderLevel == level && shaderNight == isNightMode()) {
+                && shaderLevel == level && shaderNight == night && shaderLiveBlur == liveBlur) {
             return;
         }
         shaderW = w;
         shaderH = h;
         shaderLevel = level;
-        shaderNight = isNightMode();
-        boolean night = isNightMode();
-        strokeShader = new LinearGradient(0f, 0f, h * 0.65f, h,
-                new int[]{night ? 0x40FFFFFF : 0xF2FFFFFF,
-                        night ? 0x14FFFFFF : 0x50FFFFFF,
-                        night ? 0x12000000 : 0x0A23382D},
-                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+        shaderNight = night;
+        shaderLiveBlur = liveBlur;
+
+        float l = capsuleRect.isEmpty() ? 0f : capsuleRect.left;
+        float t = capsuleRect.isEmpty() ? 0f : capsuleRect.top;
+        float r = capsuleRect.isEmpty() ? w : capsuleRect.right;
+        float b = capsuleRect.isEmpty() ? h : capsuleRect.bottom;
+        float cw = Math.max(1f, r - l);
+        float ch = Math.max(1f, b - t);
+
+        float indH = Math.max(1f, indicatorHeight());
+        if (night) {
+            int[] body = liveBlur
+                    ? new int[]{0x762B3036, 0x52191D21, 0x6A22272D}
+                    : new int[]{0xDC262A2F, 0xCE1D2024, 0xD822262B};
+            glassBodyShader = new LinearGradient(l, t, l, b, body,
+                    new float[]{0f, 0.44f, 1f}, Shader.TileMode.CLAMP);
+            glassTopSheenShader = new LinearGradient(l, t, l, t + ch * 0.30f,
+                    new int[]{0x3CFFFFFF, 0x10FFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP);
+            glassDiagSheenShader = new LinearGradient(l + cw * 0.06f, t, l + cw * 0.62f, b,
+                    new int[]{0x00FFFFFF, 0x00FFFFFF, 0x1AFFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.34f, 0.48f, 0.66f}, Shader.TileMode.CLAMP);
+            glassBottomBounceShader = new LinearGradient(l, b - ch * 0.20f, l, b,
+                    new int[]{0x00FFFFFF, 0x22FFFFFF},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+            strokeShader = new SweepGradient(l + cw * 0.5f, t + ch * 0.5f,
+                    new int[]{0x18FFFFFF, 0x58FFFFFF, 0x1AFFFFFF, 0x0EFFFFFF,
+                            0x2EFFFFFF, 0x8EFFFFFF, 0x58FFFFFF, 0x1EFFFFFF, 0x18FFFFFF},
+                    new float[]{0f, 0.12f, 0.25f, 0.38f, 0.54f, 0.63f, 0.76f, 0.89f, 1f});
+            opticalRimShader = new SweepGradient(l + cw * 0.5f, t + ch * 0.5f,
+                    new int[]{0x08FFFFFF, 0x84FFFFFF, 0x16FFFFFF, 0x04FFFFFF,
+                            0x30FFFFFF, 0xC8FFFFFF, 0x6EFFFFFF, 0x14FFFFFF, 0x08FFFFFF},
+                    new float[]{0f, 0.12f, 0.25f, 0.38f, 0.54f, 0.63f, 0.76f, 0.89f, 1f});
+            indicatorGlassShader = new LinearGradient(0f, -indH * 0.5f, 0f, indH * 0.5f,
+                    new int[]{0x48FFFFFF, 0x181E563B, 0x2CFFFFFF},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
+            indicatorActiveGlassShader = new LinearGradient(0f, -indH * 0.5f, 0f, indH * 0.5f,
+                    new int[]{0x74FFFFFF, 0x101E5A3E, 0x4CFFFFFF},
+                    new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
+            indicatorRimShader = new SweepGradient(0f, 0f,
+                    new int[]{0x22FFFFFF, 0x8EFFFFFF, 0x26FFFFFF, 0x10000000,
+                            0x42FFFFFF, 0xCCFFFFFF, 0x7AFFFFFF, 0x22FFFFFF, 0x22FFFFFF},
+                    new float[]{0f, 0.125f, 0.25f, 0.38f, 0.53f, 0.625f, 0.76f, 0.88f, 1f});
+        } else {
+            int[] body = liveBlur
+                    ? new int[]{0x76FFFFFF, 0x44FFFFFF, 0x3EF4FAF7, 0x60FFFFFF}
+                    : new int[]{0xE8FFFFFF, 0xD4FFFFFF, 0xD0F5F7F5, 0xE2FFFFFF};
+            glassBodyShader = new LinearGradient(l, t, l, b, body,
+                    new float[]{0f, 0.34f, 0.72f, 1f}, Shader.TileMode.CLAMP);
+            glassTopSheenShader = new LinearGradient(l, t, l, t + ch * 0.30f,
+                    new int[]{0x86FFFFFF, 0x24FFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP);
+            glassDiagSheenShader = new LinearGradient(l + cw * 0.06f, t, l + cw * 0.62f, b,
+                    new int[]{0x00FFFFFF, 0x00FFFFFF, 0x34FFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.32f, 0.48f, 0.68f}, Shader.TileMode.CLAMP);
+            glassBottomBounceShader = new LinearGradient(l, b - ch * 0.20f, l, b,
+                    new int[]{0x00FFFFFF, 0x52FFFFFF},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+            strokeShader = new SweepGradient(l + cw * 0.5f, t + ch * 0.5f,
+                    new int[]{0x28FFFFFF, 0xC8FFFFFF, 0x38FFFFFF, 0x161E2420,
+                            0x64FFFFFF, 0xF5FFFFFF, 0xC6FFFFFF, 0x38FFFFFF, 0x28FFFFFF},
+                    new float[]{0f, 0.12f, 0.25f, 0.38f, 0.54f, 0.63f, 0.76f, 0.89f, 1f});
+            // 晶钻级纯矢量抗锯齿对角镜面掠光：受光弧面璀璨纯白，背光处清冷微厚立显玻璃轮廓
+            opticalRimShader = new SweepGradient(l + cw * 0.5f, t + ch * 0.5f,
+                    new int[]{0x18FFFFFF, 0xDCFFFFFF, 0x1EFFFFFF, 0x2014221C,
+                            0x56FFFFFF, 0xFCFFFFFF, 0xB8FFFFFF, 0x22FFFFFF, 0x18FFFFFF},
+                    new float[]{0f, 0.12f, 0.25f, 0.38f, 0.54f, 0.63f, 0.76f, 0.89f, 1f});
+            // 选中项专属珠光柔霜立体高光釉面（静息态清亮浮起，拖动态化作晶莹水滴）
+            indicatorGlassShader = new LinearGradient(0f, -indH * 0.5f, 0f, indH * 0.5f,
+                    new int[]{0x58FFFFFF, 0x0C08A856, 0x2EFFFFFF},
+                    new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
+            // 抬起/滑动放大液滴态：璀璨湿润水滴镜面高光釉面
+            indicatorActiveGlassShader = new LinearGradient(0f, -indH * 0.5f, 0f, indH * 0.5f,
+                    new int[]{0x86FFFFFF, 0x06FFFFFF, 0x56FFFFFF},
+                    new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP);
+            indicatorRimShader = new SweepGradient(0f, 0f,
+                    new int[]{0x28FFFFFF, 0xD4FFFFFF, 0x2AFFFFFF, 0x1C10281C,
+                            0x6AFFFFFF, 0xFAFFFFFF, 0xCCFFFFFF, 0x2AFFFFFF, 0x28FFFFFF},
+                    new float[]{0f, 0.125f, 0.25f, 0.38f, 0.53f, 0.625f, 0.76f, 0.88f, 1f});
+        }
     }
 
     private SweepGradient buildSweepShader(float width, float height, int level) {
@@ -1566,18 +2138,49 @@ public class LiquidBottomBar extends View {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (backdropHelper != null) backdropHelper.onAttachedToWindow();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus) {
+            refreshBackdrop();
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
+        removeCallbacks(backdropRefreshRunnable);
+        if (backdropHelper != null) backdropHelper.onDetachedFromWindow();
         super.onDetachedFromWindow();
         stopBreathing();
         clearDragInteraction();
         indicatorX.stop();
+        scrubOffset.stop();
         corePulse.stop();
+        corePress.stop();
+        coreScale.stop();
+        lensMorph.stop();
+        touchGlow.stop();
+        scrubWaveIntensity.stop();
+        barDragTx.stop();
+        barScaleX.stop();
+        barScaleY.stop();
+        indWobbleX.stop();
+        indWobbleY.stop();
         editT.stop();
         coreSpin.stop();
         dragLift.stop();
         dragSettle.stop();
+        setTranslationX(0f);
+        setScaleX(1f);
+        setScaleY(1f);
         for (int i = 0; i < SLOT_COUNT; i++) {
             press[i].stop();
+            pop[i].stop();
             selectT[i].stop();
             shiftOut[i].stop();
         }
@@ -1585,7 +2188,7 @@ public class LiquidBottomBar extends View {
     }
 
     // ==================================================================
-    // 触摸 / 拖拽
+    // 触摸 / 拖拽 / 液态滑动
     // ==================================================================
 
     @Override
@@ -1595,6 +2198,7 @@ public class LiquidBottomBar extends View {
                 || (action == MotionEvent.ACTION_POINTER_UP
                 && event.getPointerId(event.getActionIndex()) == activePointerId)) {
             removeCallbacks(enterEditRunnable);
+            cancelLiquidScrub(true);
             cancelDrag();
             releasePress();
             return true;
@@ -1613,6 +2217,7 @@ public class LiquidBottomBar extends View {
         }
         int pointerIndex = event.findPointerIndex(activePointerId);
         if (pointerIndex < 0) {
+            cancelLiquidScrub(true);
             cancelDrag();
             releasePress();
             return true;
@@ -1624,11 +2229,41 @@ public class LiquidBottomBar extends View {
             case MotionEvent.ACTION_DOWN:
                 downX = x;
                 downY = y;
+                touchX = x;
+                touchY = y;
+                lastScrubX = x;
+                lastScrubEventTimeMs = event.getEventTime();
+                scrubVelX = 0f;
+                scrubVisualVelX = 0f;
+                recycleScrubVelocityTracker();
+                scrubVelocityTracker = VelocityTracker.obtain();
+                scrubVelocityTracker.addMovement(event);
                 movedBeyondSlop = false;
                 longPressConsumed = false;
+                liquidScrubbing = false;
+                scrubHoverSlot = NONE;
+                scrubStartSlot = selectionEnabled ? selectedSlot : NONE;
                 downSlot = hitSlot(x, y);
                 downOnCore = hitCore(x, y);
-                if (downSlot != NONE) press[downSlot].animateTo(1f, 420f, DAMPING_PRESS);
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+
+                // 外壳底栏始终稳如磐石（不整体缩放晃动），仅内部选中液滴与点击元素灵动响应
+                touchGlow.animateTo(1f, 520f, 0.88f);
+                indWobbleX.snapTo(1f);
+                indWobbleY.snapTo(1f);
+
+                if (downOnCore) {
+                    corePress.animateTo(1f, 520f, 0.82f);
+                    coreScale.animateTo(0.91f, 480f, 0.78f);
+                } else if (downSlot != NONE) {
+                    press[downSlot].animateTo(1f, 520f, DAMPING_PRESS);
+                    if (!editing && selectionEnabled && downSlot == selectedSlot && entries[downSlot] != null) {
+                        // 按在当前已选中项上：选中胶囊轻盈抬起为晶莹透镜，做好跟手拖动准备
+                        lensMorph.animateTo(1f, 440f, 0.82f);
+                    }
+                }
                 if (editing) {
                     // 编辑态不需要长按再拖：点按本身没有任何副作用，直接进入"预备拖拽"，
                     // 手指一动就开始跟手。这样"按下去就拖"和"按住等一下再拖"都能用。
@@ -1641,16 +2276,55 @@ public class LiquidBottomBar extends View {
                 return true;
 
             case MotionEvent.ACTION_MOVE: {
+                touchX = x;
+                touchY = y;
+                if (scrubVelocityTracker != null) {
+                    scrubVelocityTracker.addMovement(event);
+                }
+                long evTime = event.getEventTime();
+                long dt = evTime - lastScrubEventTimeMs;
+                if (dt > 0 && dt < 120) {
+                    float instVel = (x - lastScrubX) * 1000f / dt;
+                    scrubVelX = scrubVelX * 0.45f + instVel * 0.55f;
+                } else if (dt >= 120) {
+                    scrubVelX = 0f;
+                    scrubVisualVelX *= 0.25f;
+                }
+                lastScrubX = x;
+                lastScrubEventTimeMs = evTime;
+                if (touchGlow.get() > 0.01f) invalidate();
+
+                float dx = x - downX;
+                float dy = y - downY;
                 if (!movedBeyondSlop) {
-                    float dx = x - downX;
-                    float dy = y - downY;
                     if (dx * dx + dy * dy > touchSlop * touchSlop) {
                         movedBeyondSlop = true;
                         removeCallbacks(enterEditRunnable);
+                        if (downOnCore && !hitCore(x, y)) {
+                            corePress.animateTo(0f, 420f, 0.78f);
+                            coreScale.animateTo(1f, 420f, 0.72f);
+                        }
                         if (downSlot != NONE && dragSlot == NONE) {
                             press[downSlot].animateTo(0f, SPRING_STIFFNESS, DAMPING_RELEASE);
                         }
                     }
+                }
+                // 非编辑态下任意时刻出现清晰横向拖动（兼容起手微斜滑动），立即唤醒晶莹液滴 1:1 跟手切页
+                float scrubSlop = (!editing && selectionEnabled && downSlot == selectedSlot)
+                        ? touchSlop * 0.45f : touchSlop * 0.60f;
+                if (!editing && !liquidScrubbing && dragSlot == NONE && !downOnCore
+                        && Math.abs(dx) >= scrubSlop
+                        && Math.abs(dx) >= Math.abs(dy) * 0.55f) {
+                    movedBeyondSlop = true;
+                    removeCallbacks(enterEditRunnable);
+                    if (downSlot != NONE) {
+                        press[downSlot].animateTo(0f, SPRING_STIFFNESS, DAMPING_RELEASE);
+                    }
+                    beginLiquidScrub(x);
+                }
+                if (liquidScrubbing) {
+                    updateLiquidScrub(x);
+                    return true;
                 }
                 if (dragSlot != NONE) {
                     dragX = x + dragGrabOffsetX;
@@ -1669,6 +2343,13 @@ public class LiquidBottomBar extends View {
 
             case MotionEvent.ACTION_UP:
                 removeCallbacks(enterEditRunnable);
+                touchX = x;
+                touchY = y;
+                if (liquidScrubbing) {
+                    finishLiquidScrub(x);
+                    releasePress();
+                    return true;
+                }
                 if (dragSlot != NONE) {
                     if (dragArmed) {
                         dragX = x + dragGrabOffsetX;
@@ -1682,8 +2363,14 @@ public class LiquidBottomBar extends View {
                     releasePress();
                     return true;
                 }
-                if (!movedBeyondSlop && !longPressConsumed) handleTap(x, y);
-                releasePress();
+                boolean coreTapped = false;
+                if (!movedBeyondSlop && !longPressConsumed) {
+                    coreTapped = hitCore(x, y);
+                    handleTap(x, y);
+                } else {
+                    lensMorph.animateTo(0f, 320f, 0.66f);
+                }
+                releasePress(coreTapped);
                 return true;
 
             default:
@@ -1691,15 +2378,241 @@ public class LiquidBottomBar extends View {
         }
     }
 
-    private void releasePress() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            press[i].animateTo(0f, SPRING_STIFFNESS, DAMPING_RELEASE);
+    private void beginLiquidScrub(float x) {
+        liquidScrubbing = true;
+        scrubEdgePull = 0f;
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        // 拖动起手注入轻盈表面张力波动，外层仅保留极克制横向弹性跟手（绝不缩放跳动）
+        touchGlow.animateTo(0f, 320f, 0.95f);
+        scrubWaveIntensity.animateTo(0.42f, 360f, 0.80f);
+        lensMorph.animateTo(1f, 460f, 0.82f);
+        triggerScrubSlotRipple(0.85f);
+        float clampedX = clampScrubWithRubberBand(x);
+        scrubFingerX = clampedX;
+        float tabW = Math.max(1f, tabWidth());
+        if (!selectionEnabled) {
+            scrubOffset.snapTo(0f);
+            indicatorX.snapTo(clampedX);
+        } else if (downSlot == selectedSlot) {
+            // 抓在当前选中胶囊上：临界阻尼平滑归零抓握偏移（零回弹过冲），全程 1:1 稳贴指尖
+            float grabOffset = clampF(indicatorX.get() - clampedX, -tabW * 0.35f, tabW * 0.35f);
+            scrubOffset.snapTo(grabOffset);
+            scrubOffset.animateTo(0f, 480f, 1.0f);
+        } else {
+            // 从其他槽位起手拖动：临界阻尼单调追上指尖（零过冲震荡），无缝锁定 1:1 跟手
+            scrubOffset.snapTo(indicatorX.get() - clampedX);
+            scrubOffset.animateTo(0f, 980f, 1.0f);
         }
+        scrubHoverSlot = selectionEnabled ? selectedSlot : nearestValidSlot(x, true);
+        updateLiquidScrub(x);
+    }
+
+    private void updateLiquidScrub(float x) {
+        scrubFingerX = clampScrubWithRubberBand(x);
+        if (scrubVelocityTracker != null) {
+            scrubVelocityTracker.computeCurrentVelocity(1000);
+            float vtVel = scrubVelocityTracker.getXVelocity();
+            if (scrubVisualVelX * vtVel < 0f) {
+                // 换向时平滑衰减并触发微弱液体惯性波动，避免生硬顿挫
+                scrubVisualVelX *= 0.32f;
+                if (Math.abs(vtVel) > tabWidth() * 2.2f) {
+                    triggerScrubSlotRipple(0.45f);
+                }
+            }
+            scrubVelX = vtVel;
+            scrubVisualVelX = lerp(scrubVisualVelX, vtVel, 0.24f);
+        } else {
+            scrubVisualVelX = lerp(scrubVisualVelX, scrubVelX, 0.24f);
+        }
+
+        // 计算左右拉边回弹与克制的底栏横向流体惯性（上限 ±3.8dp，绝不纵向抖动）
+        float minX = slotCenterX(0);
+        float maxX = slotCenterX(SLOT_COUNT - 1);
+        float overPx = x < minX ? (x - minX) : (x > maxX ? (x - maxX) : 0f);
+        float edgeMax = 3.5f * density;
+        float edgeRubber = overPx == 0f ? 0f
+                : Math.signum(overPx) * edgeMax * (1f - (float) Math.exp(-Math.abs(overPx) / Math.max(1f, edgeMax * 4.0f)));
+        scrubEdgePull = edgeMax > 0f ? clampF(edgeRubber / edgeMax, -1f, 1f) : 0f;
+
+        float tabW = Math.max(1f, tabWidth());
+        float velNorm = clampF(scrubVisualVelX / (tabW * 12f), -1f, 1f);
+        float targetBarTx = clampF(velNorm * 1.9f * density + edgeRubber, -3.8f * density, 3.8f * density);
+        barDragTx.animateTo(targetBarTx, 420f, 0.78f);
+
+        float targetWave = clampF(0.28f + Math.abs(velNorm) * 0.38f + Math.abs(scrubEdgePull) * 0.22f, 0.28f, 0.70f);
+        scrubWaveIntensity.animateTo(targetWave, 360f, 0.85f);
+
+        applyLiquidScrubPosition();
+    }
+
+    private void applyLiquidScrubPosition() {
+        float pos = clampScrubWithRubberBand(scrubFingerX + scrubOffset.get());
+        indicatorX.snapTo(pos);
+        int hover = nearestValidSlot(pos, true);
+        if (hover != NONE && hover != scrubHoverSlot && entries[hover] != null) {
+            scrubHoverSlot = hover;
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                selectT[i].animateTo(i == hover ? 1f : 0f, 480f, 0.92f);
+            }
+            triggerScrubSlotRipple(1.0f);
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+        invalidate();
+    }
+
+    private void finishLiquidScrub(float x) {
+        float releaseVelX = scrubVelX;
+        if (scrubVelocityTracker != null) {
+            scrubVelocityTracker.computeCurrentVelocity(1000);
+            releaseVelX = scrubVelocityTracker.getXVelocity();
+        }
+        liquidScrubbing = false;
+        scrubEdgePull = 0f;
+        scrubOffset.snapTo(0f);
+        lensMorph.animateTo(0f, 320f, 0.62f);
+        scrubWaveIntensity.animateTo(0f, 280f, 0.85f);
+        barDragTx.animateTo(0f, 360f, 0.48f);
+        float dp = getResources().getDisplayMetrics().density;
+        float tabW = Math.max(1f, tabWidth());
+        float projectedX = x;
+        if (Math.abs(releaseVelX) > 200f * dp && Math.abs(x - downX) > 14f * dp) {
+            projectedX = x + clampF(releaseVelX * 0.065f, -tabW * 0.72f, tabW * 0.72f);
+        }
+        int target = nearestValidSlot(projectedX, false);
+        // 轻快短拂（在起始槽上快速横甩）直接切到相邻有效槽，无需拖过整格
+        if (target == scrubStartSlot && scrubStartSlot != NONE
+                && Math.abs(releaseVelX) > 240f * dp && Math.abs(x - downX) > 16f * dp) {
+            int step = releaseVelX > 0f ? 1 : -1;
+            int adj = nextValidSlot(scrubStartSlot, step);
+            if (adj != NONE) target = adj;
+        }
+        if (target == NONE) target = scrubHoverSlot;
+        scrubHoverSlot = NONE;
+        scrubStartSlot = NONE;
+        scrubVelX = 0f;
+        scrubVisualVelX = 0f;
+        float launchVel = clampF(releaseVelX * 0.42f, -tabW * 12f, tabW * 12f);
+        if (target != NONE && entries[target] != null) {
+            boolean changed = !selectionEnabled || selectedSlot != target;
+            selectionEnabled = true;
+            selectedSlot = target;
+            settleWobblePending = false;
+            indicatorX.setVelocity(launchVel);
+            indicatorX.animateTo(slotCenterX(target), INDICATOR_STIFFNESS, INDICATOR_DAMPING);
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                selectT[i].animateTo(i == target ? 1f : 0f, 320f, 0.85f);
+            }
+            pop[target].setVelocity(pop[target].getVelocity() + 2.3f);
+            pop[target].animateTo(1f, 460f, 0.48f);
+            triggerIndicatorSettleWobble();
+            if (changed) {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            }
+            if (listener != null) listener.onTabSelected(entries[target].featureId, target);
+            refreshBackdrop();
+            notifyAccessibilityStateChanged();
+        } else if (selectionEnabled && selectedSlot >= 0 && selectedSlot < SLOT_COUNT) {
+            indicatorX.setVelocity(launchVel);
+            indicatorX.animateTo(slotCenterX(selectedSlot), INDICATOR_STIFFNESS, INDICATOR_DAMPING);
+        }
+        invalidate();
+    }
+
+    private int nextValidSlot(int from, int step) {
+        for (int i = from + step; i >= 0 && i < SLOT_COUNT; i += step) {
+            if (entries[i] != null) return i;
+        }
+        return NONE;
+    }
+
+    private void cancelLiquidScrub(boolean animateBack) {
+        if (!liquidScrubbing) return;
+        liquidScrubbing = false;
+        scrubEdgePull = 0f;
+        scrubOffset.snapTo(0f);
+        scrubHoverSlot = NONE;
+        int restoreSlot = scrubStartSlot != NONE ? scrubStartSlot : selectedSlot;
+        scrubStartSlot = NONE;
+        scrubVelX = 0f;
+        scrubVisualVelX = 0f;
+        lensMorph.animateTo(0f, 360f, 0.86f);
+        scrubWaveIntensity.animateTo(0f, 280f, 0.88f);
+        barDragTx.animateTo(0f, 360f, 0.56f);
+        if (animateBack && selectionEnabled && restoreSlot >= 0 && restoreSlot < SLOT_COUNT) {
+            selectedSlot = restoreSlot;
+            indicatorX.animateTo(slotCenterX(restoreSlot), INDICATOR_STIFFNESS, INDICATOR_DAMPING);
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                selectT[i].animateTo(i == restoreSlot ? 1f : 0f, 340f, 0.90f);
+            }
+        }
+    }
+
+    private float clampScrubWithRubberBand(float x) {
+        float minX = slotCenterX(0);
+        float maxX = slotCenterX(SLOT_COUNT - 1);
+        if (minX > maxX) {
+            float tmp = minX;
+            minX = maxX;
+            maxX = tmp;
+        }
+        float maxOver = Math.min(indicatorInset * 0.85f, 4.5f * getResources().getDisplayMetrics().density);
+        if (x < minX) {
+            float over = minX - x;
+            return minX - maxOver * (1f - (float) Math.exp(-over / Math.max(1f, maxOver * 3.5f)));
+        }
+        if (x > maxX) {
+            float over = x - maxX;
+            return maxX + maxOver * (1f - (float) Math.exp(-over / Math.max(1f, maxOver * 3.5f)));
+        }
+        return x;
+    }
+
+    private void recycleScrubVelocityTracker() {
+        if (scrubVelocityTracker != null) {
+            scrubVelocityTracker.recycle();
+            scrubVelocityTracker = null;
+        }
+    }
+
+    private int nearestValidSlot(float x, boolean excludeCoreCenter) {
+        if (excludeCoreCenter && Math.abs(x - getWidth() * 0.5f) < currentCoreRadiusX() * 0.65f) {
+            return NONE;
+        }
+        int best = NONE;
+        float bestDist = Float.MAX_VALUE;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (entries[i] == null) continue;
+            float d = Math.abs(x - slotCenterX(i));
+            if (d < bestDist) {
+                bestDist = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private void releasePress() {
+        releasePress(false);
+    }
+
+    private void releasePress(boolean corePopped) {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            press[i].animateTo(0f, 440f, 0.62f);
+        }
+        touchGlow.animateTo(0f, 240f, 0.88f);
+        corePress.animateTo(0f, 420f, 0.72f);
+        if (!corePopped) {
+            coreScale.animateTo(1f, 440f, 0.68f);
+        }
+        // 外壳保持绝对静止，不再整体缩放晃动
+        barScaleX.snapTo(1f);
+        barScaleY.snapTo(1f);
         resetTouch();
     }
 
     private void resetTouch() {
         removeCallbacks(enterEditRunnable);
+        recycleScrubVelocityTracker();
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         downSlot = NONE;
         downOnCore = false;
@@ -1730,6 +2643,9 @@ public class LiquidBottomBar extends View {
 
     private void handleTap(float x, float y) {
         if (hitCore(x, y)) {
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            coreScale.setVelocity(coreScale.getVelocity() + 2.8f);
+            coreScale.animateTo(1f, 460f, 0.48f);
             if (editing) {
                 setEditing(false);
             } else if (listener != null) {
@@ -1752,13 +2668,21 @@ public class LiquidBottomBar extends View {
             notifyAccessibilityStateChanged();
             return;
         }
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        lensMorph.animateTo(0f, 300f, 0.64f);
+        pop[slot].setVelocity(pop[slot].getVelocity() + 2.5f);
+        pop[slot].animateTo(1f, 460f, 0.48f);
         if (!selectionEnabled || selectedSlot != slot) {
             selectionEnabled = true;
             selectedSlot = slot;
-            indicatorX.animateTo(slotCenterX(slot), SPRING_STIFFNESS, DAMPING_RELEASE);
+            settleWobblePending = true;
+            indicatorWasFast = false;
+            indicatorX.animateTo(slotCenterX(slot), INDICATOR_STIFFNESS, INDICATOR_DAMPING);
             for (int i = 0; i < SLOT_COUNT; i++) {
-                selectT[i].animateTo(i == slot ? 1f : 0f, 320f, 0.9f);
+                selectT[i].animateTo(i == slot ? 1f : 0f, 320f, 0.85f);
             }
+        } else {
+            triggerIndicatorSettleWobble();
         }
         if (listener != null) listener.onTabSelected(entry.featureId, slot);
         invalidate();
@@ -1943,11 +2867,28 @@ public class LiquidBottomBar extends View {
 
     /** External data updates and detach must not retain an old touch or drawable. */
     private void clearDragInteraction() {
+        cancelLiquidScrub(false);
         endActiveDrag();
         finishDragSettle();
         resetTouch();
+        scrubOffset.snapTo(0f);
+        scrubEdgePull = 0f;
+        lensMorph.snapTo(0f);
+        touchGlow.snapTo(0f);
+        scrubWaveIntensity.snapTo(0f);
+        barDragTx.snapTo(0f);
+        corePress.snapTo(0f);
+        coreScale.snapTo(1f);
+        barScaleX.snapTo(1f);
+        barScaleY.snapTo(1f);
+        indWobbleX.snapTo(1f);
+        indWobbleY.snapTo(1f);
+        setTranslationX(0f);
+        setScaleX(1f);
+        setScaleY(1f);
         for (int i = 0; i < SLOT_COUNT; i++) {
             press[i].snapTo(0f);
+            pop[i].snapTo(1f);
             shiftOut[i].snapTo(0f);
             selectT[i].snapTo(selectionEnabled && i == selectedSlot ? 1f : 0f);
         }

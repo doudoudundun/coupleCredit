@@ -78,13 +78,11 @@ public class LiquidFloatingActionButton extends FloatingActionButton {
         frostedLightFab = ColorUtils.calculateLuminance(color) > 0.80;
         if (frostedLightFab) {
             glassSurface.setStyle(LiquidGlassSurface.STYLE_FROSTED);
-            // 将纯白底轻度转为半透明玻璃基底，保持图标清晰的同时具备通透感
-            int frostedFill = ContextCompat.getColor(getContext(),
-                    glassSurface.isNightMode() ? R.color.lg_glass_fill_night : R.color.lg_indicator_pill_light);
-            super.setBackgroundTintList(ColorStateList.valueOf(frostedFill));
+            LiquidGlassSurface.applySoftShadowColors(this);
         } else {
             glassSurface.setStyle(LiquidGlassSurface.STYLE_ACCENT);
             glassSurface.setAccentColor(color);
+            LiquidGlassSurface.applyTintedShadowColor(this, color);
         }
     }
 

@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white">
+    android:background="@drawable/dialog_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="16dp"
-            android:background="@drawable/input_background"
+            android:background="@drawable/bg_fin_input"
             android:hint="商家名称 *"
             android:inputType="text"
             android:maxLines="1"
@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/input_background"
+            android:background="@drawable/bg_fin_input"
             android:paddingStart="12dp"
             android:paddingEnd="12dp" />
 
@@ -54,7 +54,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:background="@drawable/input_background"
+                android:background="@drawable/bg_fin_input"
                 android:hint="人均消费(元)"
                 android:inputType="numberDecimal"
                 android:maxLines="1"
@@ -69,7 +69,7 @@
                 android:layout_height="44dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/input_background"
+                android:background="@drawable/bg_fin_input"
                 android:hint="距离(米)"
                 android:inputType="numberDecimal"
                 android:maxLines="1"
@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/input_background"
+            android:background="@drawable/bg_fin_input"
             android:hint="默认人均热量(kcal)"
             android:inputType="numberDecimal"
             android:maxLines="1"
@@ -98,7 +98,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/input_background"
+            android:background="@drawable/bg_fin_input"
             android:hint="地址(选填)"
             android:inputType="text"
             android:maxLines="1"
@@ -158,7 +158,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/input_background"
+            android:background="@drawable/bg_fin_input"
             android:gravity="top"
             android:hint="备注(选填)"
             android:inputType="textMultiLine"
@@ -180,12 +180,13 @@
             <TextView
                 android:id="@+id/btn_save"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="@drawable/button_background"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_diary_button"
                 android:gravity="center"
                 android:text="保存"
                 android:textColor="@android:color/white"
-                android:textSize="14sp" />
+                android:textSize="15sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

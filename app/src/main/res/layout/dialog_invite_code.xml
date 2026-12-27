@@ -3,105 +3,109 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="320dp"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:background="@drawable/dialog_background"
-    android:padding="24dp">
+    android:orientation="vertical"
+    android:padding="22dp">
 
-    <!-- 标题栏 -->
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="您的邀请码"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@color/text_body"
-            android:layout_centerInParent="true" />
-
-        <ImageView
-            android:id="@+id/iv_close"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_alignParentEnd="true"
-            android:src="@drawable/ic_close"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="4dp" />
-
-    </RelativeLayout>
-
-    <!-- 邀请码显示区域 -->
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="你的专属邀请码"
+            android:textColor="@color/text_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/iv_close"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_period_circle_btn"
+            android:contentDescription="关闭"
+            android:padding="8dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_muted" />
+    </LinearLayout>
+
+    <!-- Porcelain Rose Code Vault Box -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:background="@drawable/bg_couple_hero_card"
+        android:gravity="center"
         android:orientation="vertical"
-        android:background="@color/bg_page"
-        android:padding="20dp"
-        android:layout_marginBottom="20dp"
-        android:gravity="center">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="邀请码"
-            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
+            android:text="6 位邀请码"
             android:textColor="@color/text_muted"
-            android:layout_marginBottom="8dp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/tv_invite_code"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="0.22"
             android:text="ABC123"
+            android:textColor="@color/couple_pink"
             android:textSize="32sp"
-            android:textStyle="bold"
-            android:textColor="@color/text_body"
-            android:letterSpacing="0.2"
-            android:layout_marginBottom="16dp" />
+            android:textStyle="bold" />
 
-        <!-- 复制按钮 -->
         <LinearLayout
             android:id="@+id/ll_copy_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:background="@color/nav_selected"
-            android:padding="12dp"
-            android:gravity="center"
-            android:elevation="2dp"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_diary_button"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp">
 
             <ImageView
                 android:id="@+id/iv_copy"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:src="@drawable/ic_copy1"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:layout_marginEnd="8dp"
+                android:contentDescription="复制"
+                android:src="@drawable/ic_copy1"
                 app:tint="@color/white" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:text="复制邀请码"
-                android:textSize="14sp"
-                android:textColor="@color/white" />
-
+                android:textColor="@color/white"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
-
     </LinearLayout>
 
-    <!-- 说明文字 -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="将此邀请码分享给您的情侣，对方输入后即可建立情侣关系"
-        android:textSize="12sp"
-        android:textColor="@color/text_disabled"
+        android:layout_marginTop="14dp"
         android:gravity="center"
-        android:lineSpacingExtra="4dp" />
-
+        android:lineSpacingExtra="4dp"
+        android:text="将邀请码发给伴侣，对方输入核对后即可建立情侣关系"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp" />
 </LinearLayout>

@@ -1,7 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Couplecredit" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- 全局液态玻璃视图充气器（仅作用于悬浮控件层） -->
+        <!-- 全局液态玻璃视图充气器（统一升级全应用悬浮交互控件） -->
         <item name="viewInflaterClass">com.example.couplecredit.widget.liquid.LiquidViewInflater</item>
 
         <!-- 主色：绿管全局操作，消灭 Material3 默认紫色泄漏（波纹/控件着色） -->
@@ -9,16 +9,21 @@
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/brand_green</item>
         <item name="colorOnSecondary">@color/white</item>
-        <!-- 底部导航选中底衬等容器色：默认薰衣草紫，改为浅绿 -->
         <item name="colorPrimaryContainer">@color/module_green</item>
         <item name="colorOnPrimaryContainer">@color/text_title</item>
         <item name="colorSecondaryContainer">@color/module_green</item>
         <item name="colorOnSecondaryContainer">@color/text_title</item>
+        <item name="android:windowBackground">@color/bg_page</item>
 
         <!-- 全局液态玻璃悬浮控件样式 -->
         <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>
         <item name="floatingActionButtonStyle">@style/Widget.Couplecredit.LiquidFab</item>
         <item name="tabStyle">@style/Widget.Couplecredit.LiquidTabLayout</item>
+
+        <!-- 全局弹窗与底部面板液态玻璃主题（API 31+ 自动启用原生实时背景高斯模糊） -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidAlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidAlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Couplecredit.LiquidBottomSheetDialog</item>
     </style>
 
     <style name="Theme.Couplecredit" parent="Base.Theme.Couplecredit" />

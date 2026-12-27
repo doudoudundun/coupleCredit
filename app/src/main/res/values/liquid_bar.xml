@@ -9,7 +9,8 @@
     <!-- 胶囊本体高度（原厂 os_liquid_fob_height 的 60dp） -->
     <dimen name="lbar_height">60dp</dimen>
     <dimen name="lbar_radius">30dp</dimen>
-    <dimen name="lbar_max_width">320dp</dimen>
+    <!-- 统一各机型左右留白（20dp），仅在平板/展开折叠屏（>440dp）上收口至 400dp，避免 360dp 与 412dp/432dp 手机宽度观感差异过大 -->
+    <dimen name="lbar_max_width">400dp</dimen>
     <dimen name="lbar_side_margin">20dp</dimen>
     <dimen name="lbar_stroke_width">0.8dp</dimen>
 
@@ -36,7 +37,7 @@
     <dimen name="lbar_indicator_inset">7dp</dimen>
     <dimen name="lbar_indicator_radius">22dp</dimen>
 
-    <dimen name="lbar_shadow_elevation">8dp</dimen>
+    <dimen name="lbar_shadow_elevation">14dp</dimen>
     <!-- 胶囊距屏幕底边的基础间距；实际值再叠加系统导航栏 inset -->
     <dimen name="lbar_bottom_margin">10dp</dimen>
     <dimen name="lbar_drag_lift">10dp</dimen>
@@ -63,17 +64,17 @@
       白核 + 白描边 = 完全消失，只剩一根孤零零的绿十字。
       所以这里把核做成实心品牌绿：鼓包自然变成一颗"珠子"，也不必依赖背景。
     -->
-    <color name="lbar_core_fill_light">#FF07C160</color>
+    <color name="lbar_core_fill_light">#FF06964B</color>
     <color name="lbar_core_fill_night">#FF0FA968</color>
-    <!-- 珠身顶部的亮面，往下过渡到 fill：没有这点明度差，珠子就是一块平色片 -->
-    <color name="lbar_core_top_light">#FF2BD57E</color>
+    <!-- 珠身顶部的亮面，往下过渡到 fill：温润微光 -->
+    <color name="lbar_core_top_light">#FF14C86A</color>
     <color name="lbar_core_top_night">#FF1FC27C</color>
     <!-- 左上受光，低对比投影只露在核的右下方。 -->
-    <color name="lbar_core_shadow_light">#2423382D</color>
+    <color name="lbar_core_shadow_light">#28073D22</color>
     <color name="lbar_core_shadow_night">#26000000</color>
-    <!-- 不透明浅薄荷绿托住选中项，避免页面内容透进高亮底色。 -->
-    <color name="lbar_indicator_light">#FFE4F6EB</color>
-    <color name="lbar_indicator_night">#FF1D3529</color>
+    <!-- 通透浅薄荷绿玻璃透镜托住选中项 -->
+    <color name="lbar_indicator_light">#48DCF4E7</color>
+    <color name="lbar_indicator_night">#481E4A35</color>
     <!-- 编辑闲置态更柔和；拾起态加深一档，仍沿用同一薄荷绿。 -->
     <color name="lbar_indicator_edit_light">#FFEFF8F2</color>
     <color name="lbar_indicator_edit_night">#FF1D2D25</color>

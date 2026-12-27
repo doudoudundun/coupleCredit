@@ -3,48 +3,50 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="1dp"
-    android:foreground="?attr/selectableItemBackground">
+    android:layout_marginTop="5dp"
+    android:layout_marginBottom="5dp"
+    app:cardBackgroundColor="@color/surface_card"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="1.5dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="14dp">
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="14dp">
 
-        <!-- 平台图标：内置匹配或首字母彩色头像 -->
+        <!-- Rounded Squircle Platform Badge -->
         <FrameLayout
-            android:layout_width="48dp"
-            android:layout_height="48dp">
+            android:layout_width="46dp"
+            android:layout_height="46dp">
 
             <ImageView
                 android:id="@+id/iv_platform_icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:contentDescription="平台图标"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_platform_initial"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@color/border_color"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_vault_avatar_default"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="?"
                 android:textColor="@color/white"
-                android:textSize="20sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -60,29 +62,32 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:text="平台名"
                     android:textColor="@color/text_title"
-                    android:textSize="16sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_category"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_chip_default"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
+                    android:layout_height="22dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_period_input_field"
+                    android:gravity="center"
+                    android:paddingHorizontal="9dp"
                     android:text="其他"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp" />
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tv_account"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="账号"
@@ -90,15 +95,15 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 复制账号按钮 -->
+        <!-- Tactile Ceramic Quick-Copy Button -->
         <ImageView
             android:id="@+id/iv_copy"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_period_input_field"
             android:contentDescription="复制账号"
-            android:padding="6dp"
+            android:padding="8dp"
             android:src="@drawable/ic_copy1"
-            app:tint="@color/text_disabled" />
+            app:tint="@color/vault_indigo_deep" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

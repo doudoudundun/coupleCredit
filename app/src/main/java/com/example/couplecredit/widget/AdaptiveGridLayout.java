@@ -65,60 +65,51 @@ public class AdaptiveGridLayout extends ViewGroup {
      */
     private void calculateColumnCount() {
         DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int screenWidth = metrics.widthPixels;
-        
-        // 减去左右padding
-        int availableWidth = screenWidth - getPaddingLeft() - getPaddingRight();
-        
-        // 计算理论上能容纳的列数
-        int theoreticalColumns = availableWidth / (minColumnWidth + horizontalSpacing);
-        
-        // 限制在最小和最大列数之间
+        calculateColumnCount(metrics.widthPixels);
+    }
+
+    private void calculateColumnCount(int containerWidth) {
+        int baseWidth = containerWidth > 0
+                ? containerWidth
+                : getResources().getDisplayMetrics().widthPixels;
+        int availableWidth = baseWidth - getPaddingLeft() - getPaddingRight();
+        int step = Math.max(1, minColumnWidth + horizontalSpacing);
+        int theoreticalColumns = (availableWidth + horizontalSpacing) / step;
         columnCount = Math.max(minColumns, Math.min(maxColumns, theoreticalColumns));
-        
-        // 确保至少有1列
         if (columnCount < 1) {
             columnCount = 1;
         }
     }
-    
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        
-        // 重新计算列数（屏幕旋转时可能会变化）
-        calculateColumnCount();
-        
-        // 计算每列的实际宽度
+
+        calculateColumnCount(width);
+
         int availableWidth = width - getPaddingLeft() - getPaddingRight() - (columnCount - 1) * horizontalSpacing;
-        int columnWidth = availableWidth / columnCount;
-        
+        int columnWidth = Math.max(1, availableWidth / columnCount);
+
         int childCount = getChildCount();
-        int rowCount = (childCount + columnCount - 1) / columnCount; // 向上取整
-        
-        // 测量所有子视图
-        for (int i = 0; i < childCount; i++) {
-            View child = getChildAt(i);
-            if (child.getVisibility() != GONE) {
-                int childWidthSpec = MeasureSpec.makeMeasureSpec(columnWidth, MeasureSpec.EXACTLY);
-                int childHeightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
-                child.measure(childWidthSpec, childHeightSpec);
-            }
-        }
-        
-        // 计算总高度
+        int visibleCount = 0;
         int maxChildHeight = 0;
         for (int i = 0; i < childCount; i++) {
             View child = getChildAt(i);
             if (child.getVisibility() != GONE) {
+                visibleCount++;
+                int childWidthSpec = MeasureSpec.makeMeasureSpec(columnWidth, MeasureSpec.EXACTLY);
+                int childHeightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                child.measure(childWidthSpec, childHeightSpec);
                 maxChildHeight = Math.max(maxChildHeight, child.getMeasuredHeight());
             }
         }
-        
-        int totalHeight = getPaddingTop() + getPaddingBottom() + 
-                         rowCount * maxChildHeight + 
-                         (rowCount - 1) * verticalSpacing;
-        
+
+        int rowCount = visibleCount > 0 ? (visibleCount + columnCount - 1) / columnCount : 0;
+        int rowsHeight = rowCount > 0
+                ? rowCount * maxChildHeight + (rowCount - 1) * verticalSpacing
+                : 0;
+        int totalHeight = getPaddingTop() + getPaddingBottom() + rowsHeight;
+
         setMeasuredDimension(width, totalHeight);
     }
     

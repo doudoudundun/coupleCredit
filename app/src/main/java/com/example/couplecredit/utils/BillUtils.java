@@ -272,7 +272,7 @@ public final class BillUtils {
         android.widget.DatePicker datePicker = new android.widget.DatePicker(context);
         datePicker.init(year, month, day, null);
 
-        new android.app.AlertDialog.Builder(context)
+        android.app.AlertDialog dateDialog = new android.app.AlertDialog.Builder(context)
                 .setTitle("选择日期")
                 .setView(datePicker)
                 .setPositiveButton("确定", (dialog, which) -> {
@@ -286,7 +286,8 @@ public final class BillUtils {
                     }
                 })
                 .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .show();
+                .create();
+        DialogHelper.showLiquid(dateDialog);
     }
     public interface MonthPickerCallback{
         void onMonthSelected(int year, int month);
@@ -321,7 +322,7 @@ public final class BillUtils {
             dialog.dismiss();
         });
 
-        dialog.show();
+        DialogHelper.showWideDialog(dialog, context, 0.85f, DialogHelper.RIPPLE_EMERALD);
     }
 
 

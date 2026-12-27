@@ -4,41 +4,81 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    app:cardBackgroundColor="@android:color/white"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="1dp">
+    app:cardBackgroundColor="@color/surface_card"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="1.5dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- 图片:正方形裁切,按列宽自适应高度,避免 adjustViewBounds 把图片撑得过大 -->
-        <ImageView
-            android:id="@+id/iv_asset_image"
+        <!-- Strict 1:1 square porcelain media stage with translucent corner status badge -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:background="@color/bg_page"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_asset_placeholder" />
+            android:background="@color/surface_sunken">
+
+            <ImageView
+                android:id="@+id/iv_asset_image"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="资产图片"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_asset_placeholder"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:id="@+id/tv_asset_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_asset_badge_active"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="在用"
+                android:textColor="@color/brand_green_deep"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="5dp">
+            android:paddingHorizontal="8dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="9dp">
 
             <TextView
                 android:id="@+id/tv_asset_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="物品名称"
                 android:textColor="@color/text_title"
-                android:textSize="11sp"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_asset_price"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="¥0"
+                android:textColor="@color/brand_green_deep"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -48,40 +88,9 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="持有天数 · 每日花费"
-                android:textColor="@color/text_disabled"
-                android:textSize="9sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tv_asset_price"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="¥0"
-                    android:textColor="@color/bill_blue"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_asset_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_status_active"
-                    android:paddingHorizontal="4dp"
-                    android:paddingVertical="1dp"
-                    android:text="在用"
-                    android:textColor="@color/brand_green"
-                    android:textSize="8sp" />
-            </LinearLayout>
+                android:text="0天 · ¥0.0/天"
+                android:textColor="@color/text_muted"
+                android:textSize="9.5sp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

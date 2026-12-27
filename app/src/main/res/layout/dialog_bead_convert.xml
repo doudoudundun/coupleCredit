@@ -2,44 +2,59 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white">
+    android:background="@drawable/dialog_background"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="22dp">
 
         <TextView
             android:id="@+id/tv_dialog_title"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="图片转拼豆图"
             android:textColor="@color/text_title"
-            android:textSize="20sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="将任意图片像素化并匹配 MARD 拼豆色号"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/et_blueprint_name"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="14dp"
-            android:background="@drawable/search_background"
+            android:background="@drawable/bg_fin_input"
             android:hint="图纸名称"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
             android:singleLine="true"
+            android:textColor="@color/text_title"
+            android:textColorHint="@color/text_muted"
             android:textSize="14sp" />
 
         <TextView
             android:id="@+id/btn_select_image"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/button_background"
+            android:background="@drawable/bg_diary_pill_emerald_soft"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
             android:text="选择图片"
-            android:textColor="@android:color/white"
+            android:textColor="@color/brand_green_deep"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -48,6 +63,8 @@
             android:layout_width="match_parent"
             android:layout_height="140dp"
             android:layout_marginTop="10dp"
+            android:background="@drawable/bg_fin_kpi_tile"
+            android:padding="6dp"
             android:scaleType="fitCenter"
             android:visibility="gone" />
 
@@ -56,32 +73,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:background="@drawable/bg_fin_kpi_tile"
             android:orientation="vertical"
+            android:padding="12dp"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="列数"
-                android:textColor="@color/text_body"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="网格列数"
+                    android:textColor="@color/text_title"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_cols_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_diary_pill_emerald_soft"
+                    android:paddingStart="9dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="9dp"
+                    android:paddingBottom="2dp"
+                    android:text="36 列"
+                    android:textColor="@color/brand_green_deep"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <SeekBar
                 android:id="@+id/seek_cols"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:max="120"
-                android:progress="28" />
-
-            <TextView
-                android:id="@+id/tv_cols_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="36 列"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
+                android:progress="28"
+                android:progressTint="@color/brand_green"
+                android:thumbTint="@color/brand_green" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -93,8 +128,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="行数"
-                    android:textColor="@color/text_body"
+                    android:text="网格行数"
+                    android:textColor="@color/text_title"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -102,20 +137,31 @@
                     android:id="@+id/cb_rows_auto"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:buttonTint="@color/brand_green"
                     android:checked="true"
-                    android:text="自动"
-                    android:textSize="12sp" />
+                    android:text="自动比例"
+                    android:textColor="@color/text_body"
+                    android:textSize="12.5sp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
 
                 <EditText
                     android:id="@+id/et_rows"
-                    android:layout_width="80dp"
+                    android:layout_width="76dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/search_background"
+                    android:background="@drawable/bg_ceramic_search_bar"
                     android:enabled="false"
+                    android:gravity="center"
                     android:hint="手动"
                     android:inputType="number"
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
+                    android:textColor="@color/text_title"
+                    android:textColorHint="@color/text_muted"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -124,22 +170,25 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="匹配精度"
-                android:textColor="@color/text_body"
-                android:textSize="13sp"
+                android:textColor="@color/text_title"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
+                android:layout_height="34dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_period_days_track"
+                android:orientation="horizontal"
+                android:padding="3dp">
 
                 <TextView
                     android:id="@+id/btn_match_low"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/category_tag_background"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="宽松"
                     android:textColor="@color/text_muted"
@@ -148,22 +197,24 @@
                 <TextView
                     android:id="@+id/btn_match_medium"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/button_background"
+                    android:background="@drawable/bg_ceramic_segment_active"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="适中"
-                    android:textColor="@android:color/white"
-                    android:textSize="12sp" />
+                    android:textColor="@color/brand_green_deep"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_match_high"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/category_tag_background"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="严格"
                     android:textColor="@color/text_muted"
@@ -175,34 +226,39 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="平滑程度"
-                android:textColor="@color/text_body"
-                android:textSize="13sp"
+                android:textColor="@color/text_title"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
+                android:layout_height="34dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_period_days_track"
+                android:orientation="horizontal"
+                android:padding="3dp">
 
                 <TextView
                     android:id="@+id/btn_smooth_low"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/button_background"
+                    android:background="@drawable/bg_ceramic_segment_active"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="低"
-                    android:textColor="@android:color/white"
-                    android:textSize="12sp" />
+                    android:textColor="@color/brand_green_deep"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btn_smooth_medium"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/category_tag_background"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="中"
                     android:textColor="@color/text_muted"
@@ -211,10 +267,10 @@
                 <TextView
                     android:id="@+id/btn_smooth_high"
                     android:layout_width="0dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/category_tag_background"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
                     android:text="高"
                     android:textColor="@color/text_muted"
@@ -226,7 +282,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/button_background"
+                android:background="@drawable/bg_diary_button"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="开始转换"
                 android:textColor="@android:color/white"
@@ -244,8 +302,9 @@
             android:visibility="gone">
 
             <ProgressBar
-                android:layout_width="24dp"
-                android:layout_height="24dp" />
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:indeterminateTint="@color/brand_green" />
 
             <TextView
                 android:id="@+id/tv_loading_text"
@@ -262,32 +321,38 @@
             android:layout_width="match_parent"
             android:layout_height="200dp"
             android:layout_marginTop="10dp"
+            android:background="@color/bg_page"
             android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btn_cancel"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/category_tag_background"
+                android:background="@drawable/bg_diary_outline_button"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="取消"
-                android:textColor="@color/text_muted"
-                android:textSize="14sp" />
+                android:textColor="@color/text_body"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btn_save"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:background="@drawable/button_background"
+                android:layout_height="44dp"
+                android:layout_weight="1.3"
+                android:background="@drawable/bg_diary_button"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="保存为图纸"
                 android:textColor="@android:color/white"

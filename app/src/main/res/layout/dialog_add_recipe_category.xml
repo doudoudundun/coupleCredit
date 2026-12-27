@@ -23,7 +23,9 @@
         android:layout_height="48dp"
         android:hint="种类名称，例如家常菜"
         android:textSize="14sp"
-        android:background="@drawable/input_background"
+        android:textColor="@color/text_title"
+        android:textColorHint="@color/text_disabled"
+        android:background="@drawable/bg_fin_input"
         android:paddingHorizontal="16dp"
         android:layout_marginBottom="16dp" />
 
@@ -41,10 +43,11 @@
             android:gravity="center"
             android:text="取消"
             android:textSize="14sp"
+            android:textStyle="bold"
             android:textColor="@color/text_muted"
             android:clickable="true"
             android:focusable="true"
-            android:background="@drawable/btn_cancel_background" />
+            android:background="@drawable/bg_diary_outline_button" />
 
         <TextView
             android:id="@+id/btn_confirm"
@@ -59,7 +62,7 @@
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:background="@drawable/button_background" />
+            android:background="@drawable/bg_diary_button" />
     </LinearLayout>
 
 </LinearLayout>

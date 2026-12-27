@@ -641,21 +641,36 @@ public class MyFragment extends Fragment {
                 .edit().putString(key, value).apply();
     }
 
+    private CharSequence formatProfileTitle(String displayName, String id) {
+        String safeName = displayName != null ? displayName : "";
+        String sub = "ID · " + (id != null ? id : "");
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        sb.append(safeName);
+        sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                0, safeName.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new android.text.style.AbsoluteSizeSpan(19, true),
+                0, safeName.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("\n");
+        int subStart = sb.length();
+        sb.append(sub);
+        sb.setSpan(new android.text.style.AbsoluteSizeSpan(12, true),
+                subStart, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF7C827D),
+                subStart, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
     private void updateLoginUI() {
         if (isLoggedIn && username != null && userId != null) {
             if (getContext() != null) {
-                String htmlText = "<big><b>" + username + "</b></big><br><small>ID: " + userId + "</small>";
-                Spanned spannedText = Html.fromHtml(htmlText, Html.FROM_HTML_MODE_LEGACY);
-                tvLoginText.setText(spannedText);
+                tvLoginText.setText(formatProfileTitle(username, userId));
                 llUserSettings.setVisibility(View.VISIBLE);
                 viewSettingsDivider.setVisibility(View.VISIBLE);
                 loadCoupleInfo();
 
                 String cachedNickname = NicknameCache.getCachedNickname(getContext(), username);
                 if (cachedNickname != null) {
-                    String cachedHtmlText = "<big><b>" + cachedNickname + "</b></big><br><small>ID: " + userId + "</small>";
-                    Spanned cachedSpannedText = Html.fromHtml(cachedHtmlText, Html.FROM_HTML_MODE_LEGACY);
-                    tvLoginText.setText(cachedSpannedText);
+                    tvLoginText.setText(formatProfileTitle(cachedNickname, userId));
                 } else {
                     int profileUserId = UserInfoManager.getCurrentUserId(getContext());
                     AuthApiClient.getUserProfile(getContext(), profileUserId, new AuthApiClient.ProfileCallback() {
@@ -663,12 +678,11 @@ public class MyFragment extends Fragment {
                         public void onSuccess(AuthApiModels.UserProfileData profile) {
                             if (getActivity() != null) {
                                 getActivity().runOnUiThread(() -> {
+                                    if (getContext() == null) return;
                                     String nickname = profile.nickname;
                                     String displayName = (nickname != null && !nickname.trim().isEmpty()) ? nickname : username;
                                     NicknameCache.cacheNickname(getContext(), username, displayName);
-                                    String nicknameHtmlText = "<big><b>" + displayName + "</b></big><br><small>ID: " + userId + "</small>";
-                                    Spanned nicknameSpannedText = Html.fromHtml(nicknameHtmlText, Html.FROM_HTML_MODE_LEGACY);
-                                    tvLoginText.setText(nicknameSpannedText);
+                                    tvLoginText.setText(formatProfileTitle(displayName, userId));
                                     llUserSettings.setVisibility(View.VISIBLE);
                                     viewSettingsDivider.setVisibility(View.VISIBLE);
                                 });
@@ -679,10 +693,9 @@ public class MyFragment extends Fragment {
                         public void onError(String e) {
                             if (getActivity() != null) {
                                 getActivity().runOnUiThread(() -> {
+                                    if (getContext() == null) return;
                                     NicknameCache.cacheNickname(getContext(), username, username);
-                                    String fallbackHtmlText = "<big><b>" + username + "</b></big><br><small>ID: " + userId + "</small>";
-                                    Spanned fallbackSpannedText = Html.fromHtml(fallbackHtmlText, Html.FROM_HTML_MODE_LEGACY);
-                                    tvLoginText.setText(fallbackSpannedText);
+                                    tvLoginText.setText(formatProfileTitle(username, userId));
                                     llUserSettings.setVisibility(View.VISIBLE);
                                     viewSettingsDivider.setVisibility(View.VISIBLE);
                                 });
@@ -692,7 +705,10 @@ public class MyFragment extends Fragment {
                 }
             }
         } else if (tvLoginText != null) {
-            tvLoginText.setText("点我立即登录");
+            android.text.SpannableString loginPrompt = new android.text.SpannableString("点我立即登录");
+            loginPrompt.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    0, loginPrompt.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            tvLoginText.setText(loginPrompt);
             llUserSettings.setVisibility(View.GONE);
             viewSettingsDivider.setVisibility(View.GONE);
             ivUserAvatar.setImageResource(R.drawable.ic_default_avatar);

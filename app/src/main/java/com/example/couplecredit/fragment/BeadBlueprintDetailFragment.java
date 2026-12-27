@@ -1,6 +1,8 @@
 package com.example.couplecredit.fragment;
 
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -23,6 +25,8 @@ import com.example.couplecredit.utils.BeadUtils;
 import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.view.BeadGridView;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,6 +62,7 @@ public class BeadBlueprintDetailFragment extends Fragment {
     private TextView tvTitle;
     private TextView tvTotal;
     private TextView tvBuilds;
+    private View cardGridContainer;
     private BeadGridView beadGridView;
     private BeadGridView beadGridViewFullscreen;
     private BeadInventoryViewModel.BeadBlueprintItem currentItem;
@@ -90,6 +95,7 @@ public class BeadBlueprintDetailFragment extends Fragment {
         tvTitle = view.findViewById(R.id.tv_blueprint_detail_title);
         tvTotal = view.findViewById(R.id.tv_blueprint_detail_total);
         tvBuilds = view.findViewById(R.id.tv_blueprint_detail_builds);
+        cardGridContainer = view.findViewById(R.id.card_grid_container);
         beadGridView = view.findViewById(R.id.bead_grid_view);
         beadGridViewFullscreen = view.findViewById(R.id.bead_grid_view_fullscreen);
         previewModeLayout = view.findViewById(R.id.preview_mode_layout);
@@ -100,22 +106,50 @@ public class BeadBlueprintDetailFragment extends Fragment {
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new BeadBlueprintColorAdapter();
         adapter.setOnColorClickListener(this::onColorClick);
+        adapter.setStockLookup(viewModel::getInventoryQuantity);
         recyclerView.setAdapter(adapter);
 
         RecyclerView beadModeColors = view.findViewById(R.id.rv_bead_mode_colors);
         beadModeColors.setLayoutManager(new LinearLayoutManager(requireContext()));
         beadModeColorAdapter = new BeadBlueprintColorAdapter();
         beadModeColorAdapter.setOnColorClickListener(this::onBeadModeColorClick);
+        beadModeColorAdapter.setStockLookup(viewModel::getInventoryQuantity);
         beadModeColors.setAdapter(beadModeColorAdapter);
 
-        view.findViewById(R.id.btn_blueprint_detail_back).setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
-        view.findViewById(R.id.btn_build_blueprint).setOnClickListener(v -> buildOnce());
-        view.findViewById(R.id.btn_blueprint_edit).setOnClickListener(v -> showEditDialog());
-        view.findViewById(R.id.btn_blueprint_delete).setOnClickListener(v -> showDeleteConfirmDialog());
-        view.findViewById(R.id.btn_toggle_mode).setOnClickListener(v -> toggleBeadMode());
-        view.findViewById(R.id.btn_bead_mode_back).setOnClickListener(v -> toggleBeadMode());
-        view.findViewById(R.id.btn_bead_mode_colors).setOnClickListener(v -> toggleBeadModeColorPanel());
-        view.findViewById(R.id.btn_close_color_panel).setOnClickListener(v -> beadModeColorPanel.setVisibility(View.GONE));
+        View btnBack = view.findViewById(R.id.btn_blueprint_detail_back);
+        View btnBuild = view.findViewById(R.id.btn_build_blueprint);
+        View btnEdit = view.findViewById(R.id.btn_blueprint_edit);
+        View btnDelete = view.findViewById(R.id.btn_blueprint_delete);
+        View btnToggleMode = view.findViewById(R.id.btn_toggle_mode);
+        View btnBeadModeBack = view.findViewById(R.id.btn_bead_mode_back);
+        View btnBeadModeColors = view.findViewById(R.id.btn_bead_mode_colors);
+        View btnCloseColorPanel = view.findViewById(R.id.btn_close_color_panel);
+
+        btnBack.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
+        btnBuild.setOnClickListener(v -> buildOnce());
+        btnEdit.setOnClickListener(v -> showEditDialog());
+        btnDelete.setOnClickListener(v -> showDeleteConfirmDialog());
+        btnToggleMode.setOnClickListener(v -> toggleBeadMode());
+        btnBeadModeBack.setOnClickListener(v -> toggleBeadMode());
+        btnBeadModeColors.setOnClickListener(v -> toggleBeadModeColorPanel());
+        btnCloseColorPanel.setOnClickListener(v -> beadModeColorPanel.setVisibility(View.GONE));
+
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnToggleMode, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnEdit, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 19f, 0xFFC94A3F);
+        LiquidWaterRippleDrawable.attachTapRipple(btnBuild, 25f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnBeadModeBack, 19f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnBeadModeColors, 18f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCloseColorPanel, 16f, 0xFF07C160);
+
+        if (!viewModel.hasInventoryData()) {
+            viewModel.loadInventory();
+        }
+        viewModel.getDataVersion().observe(getViewLifecycleOwner(), v -> {
+            if (adapter != null) adapter.notifyDataSetChanged();
+            if (beadModeColorAdapter != null) beadModeColorAdapter.notifyDataSetChanged();
+        });
 
         if (!bindFromViewModel()) {
             loadDetail();
@@ -218,7 +252,7 @@ public class BeadBlueprintDetailFragment extends Fragment {
         if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
             BeadInventoryViewModel.GridCacheEntry cached = viewModel.getGridCache(blueprintId);
             if (cached != null && cached.convertColors != null && beadGridView != null) {
-                beadGridView.setVisibility(View.VISIBLE);
+                setPreviewGridVisible(true);
                 lastGridData = cached.gridData;
                 lastColorMap = cached.colorMap;
                 beadGridView.setGridData(cached.gridData, cached.colorMap);
@@ -233,13 +267,19 @@ public class BeadBlueprintDetailFragment extends Fragment {
             loadBeadGridFromColors(colors);
         } else {
             adapter.submitList(colors);
-            if (beadGridView != null) beadGridView.setVisibility(View.GONE);
+            setPreviewGridVisible(false);
         }
+    }
+
+    private void setPreviewGridVisible(boolean visible) {
+        int vis = visible ? View.VISIBLE : View.GONE;
+        if (beadGridView != null) beadGridView.setVisibility(vis);
+        if (cardGridContainer != null) cardGridContainer.setVisibility(vis);
     }
 
     private void loadBeadGridFromImage(String imageUrl) {
         if (beadGridView == null) return;
-        beadGridView.setVisibility(View.VISIBLE);
+        setPreviewGridVisible(true);
         BeadUtils.convertToBeadImage(requireContext(), imageUrl, DEFAULT_GRID_COLS, new BeadUtils.BeadConvertCallback() {
             @Override public void onSuccess(AuthApiModels.BeadConvertResponse response) {
                 if (!isAdded()) return;
@@ -303,10 +343,10 @@ public class BeadBlueprintDetailFragment extends Fragment {
 
     private void loadBeadGridFromColors(List<BlueprintColorDisplayItem> colors) {
         if (beadGridView == null || colors.isEmpty()) {
-            if (beadGridView != null) beadGridView.setVisibility(View.GONE);
+            setPreviewGridVisible(false);
             return;
         }
-        beadGridView.setVisibility(View.VISIBLE);
+        setPreviewGridVisible(true);
 
         int totalBeads = 0;
         for (BlueprintColorDisplayItem c : colors) {
@@ -384,8 +424,12 @@ public class BeadBlueprintDetailFragment extends Fragment {
         }
         dialogView.findViewById(R.id.tv_warning).setVisibility(hasInsufficient ? View.VISIBLE : View.GONE);
 
-        dialogView.findViewById(R.id.btn_cancel).setOnClickListener(v -> confirmDialog.dismiss());
-        dialogView.findViewById(R.id.btn_confirm).setOnClickListener(v -> {
+        View btnCancel = dialogView.findViewById(R.id.btn_cancel);
+        View btnConfirm = dialogView.findViewById(R.id.btn_confirm);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnConfirm, 22f, 0xFFFFFFFF);
+        btnCancel.setOnClickListener(v -> confirmDialog.dismiss());
+        btnConfirm.setOnClickListener(v -> {
             confirmDialog.dismiss();
             performBuild();
         });
@@ -413,7 +457,7 @@ public class BeadBlueprintDetailFragment extends Fragment {
     }
 
     private void showDeductConfirmDialog(List<AuthApiModels.ConsumedColorData> consumedColors) {
-        new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
+        AlertDialog deductDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
                 .setTitle("扣减库存")
                 .setMessage("是否同步扣减库存中的拼豆数量？")
                 .setPositiveButton("扣减", (d, w) -> batchDeduct(consumedColors))
@@ -422,7 +466,9 @@ public class BeadBlueprintDetailFragment extends Fragment {
                     loadDetail();
                     Toast.makeText(requireContext(), "制作记录成功（未扣库存）", Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .create();
+        deductDialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(deductDialog);
     }
 
     private void batchDeduct(List<AuthApiModels.ConsumedColorData> consumedColors) {
@@ -478,8 +524,12 @@ public class BeadBlueprintDetailFragment extends Fragment {
         dialogView.findViewById(R.id.ll_ai_actions).setVisibility(View.GONE);
         dialogView.findViewById(R.id.bead_grid_preview).setVisibility(View.GONE);
 
-        dialogView.findViewById(R.id.btn_blueprint_dialog_cancel).setOnClickListener(v -> dialog.dismiss());
-        dialogView.findViewById(R.id.btn_blueprint_dialog_save).setOnClickListener(v -> {
+        View btnEditCancel = dialogView.findViewById(R.id.btn_blueprint_dialog_cancel);
+        View btnEditSave = dialogView.findViewById(R.id.btn_blueprint_dialog_save);
+        LiquidWaterRippleDrawable.attachTapRipple(btnEditCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnEditSave, 22f, 0xFFFFFFFF);
+        btnEditCancel.setOnClickListener(v -> dialog.dismiss());
+        btnEditSave.setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             if (name.isEmpty()) {
                 Toast.makeText(requireContext(), "请输入图纸名称", Toast.LENGTH_SHORT).show();
@@ -539,8 +589,12 @@ public class BeadBlueprintDetailFragment extends Fragment {
         TextView tvMessage = dialogView.findViewById(R.id.tv_confirm_message);
         tvMessage.setText("确定删除\"" + currentItem.name + "\"吗？此操作不可撤销。");
 
-        dialogView.findViewById(R.id.btn_confirm_cancel).setOnClickListener(v -> dialog.dismiss());
-        dialogView.findViewById(R.id.btn_confirm_delete).setOnClickListener(v -> {
+        View btnCancel = dialogView.findViewById(R.id.btn_confirm_cancel);
+        View btnDelete = dialogView.findViewById(R.id.btn_confirm_delete);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 22f, 0xFFFFFFFF);
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnDelete.setOnClickListener(v -> {
             dialog.dismiss();
             BeadUtils.deleteBlueprint(requireContext(), blueprintId, new BeadUtils.BeadMutationCallback() {
                 @Override public void onSuccess() {
@@ -556,7 +610,12 @@ public class BeadBlueprintDetailFragment extends Fragment {
             });
         });
 
-        DialogHelper.showWide(dialog, requireContext());
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, 0xFFC94A3F);
+        if (dialog.getWindow() != null) {
+            int screenWidth = requireContext().getResources().getDisplayMetrics().widthPixels;
+            dialog.getWindow().setLayout((int) (screenWidth * 0.85), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private List<BlueprintColorDisplayItem> toDisplayColors(BeadInventoryViewModel.BeadBlueprintItem item) {
@@ -619,17 +678,21 @@ public class BeadBlueprintDetailFragment extends Fragment {
 
         @Override public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             BlueprintColorDisplayItem item = colors.get(position);
-            try {
-                holder.swatch.setBackgroundColor(android.graphics.Color.parseColor(item.hexColor));
-            } catch (Exception e) {
-                holder.swatch.setBackgroundColor(android.graphics.Color.parseColor("#DDDDDD"));
+            GradientDrawable swatch = (GradientDrawable) holder.swatch.getBackground();
+            if (swatch == null) {
+                swatch = new GradientDrawable();
+                swatch.setShape(GradientDrawable.OVAL);
+                float d = holder.itemView.getResources().getDisplayMetrics().density;
+                swatch.setStroke(Math.max(2, Math.round(d * 1.1f)), Color.parseColor("#D4D0C5"));
+                holder.swatch.setBackground(swatch);
             }
+            swatch.setColor(BeadUtils.parseColorSafely(item.hexColor));
             holder.tvCode.setText(item.colorCode);
             holder.tvQty.setText("-" + item.quantityPerBuild + " 颗");
             Integer stock = viewModel != null ? viewModel.getInventoryQuantity(item.colorCode) : null;
             if (stock != null && stock < item.quantityPerBuild) {
                 holder.tvStatus.setVisibility(View.VISIBLE);
-                holder.tvStatus.setText("库存不足 (剩" + stock + ")");
+                holder.tvStatus.setText("库存不足 · 剩" + stock);
             } else {
                 holder.tvStatus.setVisibility(View.GONE);
             }

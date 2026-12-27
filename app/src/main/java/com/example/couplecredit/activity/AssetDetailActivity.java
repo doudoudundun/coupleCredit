@@ -17,12 +17,19 @@ import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.AssetImageDisplay;
+import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
+
+import java.util.Locale;
 
 public class AssetDetailActivity extends AppCompatActivity {
 
     private static final String PREFS_NAME = "assets_detail_cache";
     private static final String KEY_DETAIL_CACHE = "detail_cache_";
+    private static final int RIPPLE_EMERALD = 0xFF07C160;
+    private static final int RIPPLE_CORAL = 0xFFC94A3F;
 
     private int assetId;
     private int currentUserId;
@@ -33,6 +40,7 @@ public class AssetDetailActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_asset_detail);
+        SystemBarUtils.apply(this, findViewById(R.id.asset_detail_root), true);
 
         assetId = getIntent().getIntExtra("assetId", -1);
         currentUserId = UserInfoManager.getCurrentUserId(this);
@@ -49,16 +57,25 @@ public class AssetDetailActivity extends AppCompatActivity {
     }
 
     private void initViews() {
-        findViewById(R.id.iv_back).setOnClickListener(v -> finish());
-        findViewById(R.id.iv_delete).setOnClickListener(v -> confirmDelete());
+        View btnBack = findViewById(R.id.iv_back);
+        btnBack.setOnClickListener(v -> finish());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, RIPPLE_EMERALD);
 
-        findViewById(R.id.btn_edit).setOnClickListener(v -> {
+        View btnDelete = findViewById(R.id.iv_delete);
+        btnDelete.setOnClickListener(v -> confirmDelete());
+        LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 999f, RIPPLE_CORAL);
+
+        View btnEdit = findViewById(R.id.btn_edit);
+        btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(this, EditAssetActivity.class);
             intent.putExtra("assetId", assetId);
             startActivity(intent);
         });
+        LiquidWaterRippleDrawable.attachTapRipple(btnEdit, 999f, RIPPLE_EMERALD);
 
-        findViewById(R.id.btn_status).setOnClickListener(v -> toggleStatus());
+        View btnStatus = findViewById(R.id.btn_status);
+        btnStatus.setOnClickListener(v -> showStatusPicker());
+        LiquidWaterRippleDrawable.attachTapRipple(btnStatus, 999f, 0xFFFFFFFF);
     }
 
     private void loadFromCache() {
@@ -109,7 +126,7 @@ public class AssetDetailActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (response.data != null) {
                         ((TextView) findViewById(R.id.tv_total_assets))
-                                .setText("¥" + String.format("%.0f", response.data.totalValue));
+                                .setText(String.format(Locale.CHINA, "¥%.0f", response.data.totalValue));
                     }
                 });
             }
@@ -129,66 +146,87 @@ public class AssetDetailActivity extends AppCompatActivity {
                 800, 1600, false, R.drawable.ic_asset_placeholder);
 
         ((TextView) findViewById(R.id.tv_hold_days)).setText(String.valueOf(currentAsset.holdDays));
-        ((TextView) findViewById(R.id.tv_daily_cost)).setText("¥" + String.format("%.1f", currentAsset.dailyCost));
+        ((TextView) findViewById(R.id.tv_daily_cost)).setText(String.format(Locale.CHINA, "¥%.1f", currentAsset.dailyCost));
 
         ((TextView) findViewById(R.id.tv_asset_name)).setText(currentAsset.name);
-        ((TextView) findViewById(R.id.tv_asset_category)).setText(currentAsset.category);
+        ((TextView) findViewById(R.id.tv_asset_category)).setText(
+                currentAsset.category != null && !currentAsset.category.isEmpty() ? currentAsset.category : "未分类");
         ((TextView) findViewById(R.id.tv_purchase_price)).setText(currentAsset.purchasePrice != null ?
-                "¥" + String.format("%.2f", currentAsset.purchasePrice) : "未设置");
-        ((TextView) findViewById(R.id.tv_purchase_date)).setText(currentAsset.purchaseDate != null ?
-                currentAsset.purchaseDate : "未设置");
+                String.format(Locale.CHINA, "¥%.2f", currentAsset.purchasePrice) : "未设置");
+        ((TextView) findViewById(R.id.tv_purchase_date)).setText(
+                currentAsset.purchaseDate != null && !currentAsset.purchaseDate.isEmpty() ? currentAsset.purchaseDate : "未设置");
         ((TextView) findViewById(R.id.tv_current_value)).setText(currentAsset.currentValue != null ?
-                "¥" + String.format("%.2f", currentAsset.currentValue) : "未设置");
+                String.format(Locale.CHINA, "¥%.2f", currentAsset.currentValue) : "未设置");
 
+        View noteSection = findViewById(R.id.ll_note_section);
         TextView tvNote = findViewById(R.id.tv_note);
-        if (currentAsset.note != null && !currentAsset.note.isEmpty()) {
+        if (currentAsset.note != null && !currentAsset.note.trim().isEmpty()) {
             tvNote.setText(currentAsset.note);
-            tvNote.setVisibility(View.VISIBLE);
+            noteSection.setVisibility(View.VISIBLE);
+        } else {
+            noteSection.setVisibility(View.GONE);
         }
 
-        updateStatusButton();
+        updateStatusDisplay();
     }
 
-    private void updateStatusButton() {
+    private void updateStatusDisplay() {
         if (currentAsset == null) return;
 
+        TextView badge = findViewById(R.id.tv_status_badge);
         Button btnStatus = findViewById(R.id.btn_status);
-        switch (currentAsset.status) {
-            case "active":
-                btnStatus.setText("标记闲置");
-                break;
+        String status = currentAsset.status != null ? currentAsset.status : "active";
+        switch (status) {
             case "idle":
-                btnStatus.setText("标记在用");
+                badge.setText("闲置");
+                badge.setTextColor(0xFFB26A00);
+                badge.setBackgroundResource(R.drawable.bg_asset_badge_idle);
+                btnStatus.setText("变更状态（闲置）");
                 break;
             case "disposed":
-                btnStatus.setText("已处置");
-                btnStatus.setEnabled(false);
+                badge.setText("已处置");
+                badge.setTextColor(0xFF6B726D);
+                badge.setBackgroundResource(R.drawable.bg_asset_badge_disposed);
+                btnStatus.setText("变更状态（已处置）");
+                break;
+            default:
+                badge.setText("在用");
+                badge.setTextColor(0xFF067A43);
+                badge.setBackgroundResource(R.drawable.bg_asset_badge_active);
+                btnStatus.setText("变更状态（在用）");
                 break;
         }
     }
 
-    private void toggleStatus() {
+    private void showStatusPicker() {
         if (currentAsset == null) return;
+        final String[] labels = {"在用（计入在用统计）", "闲置（暂时收起）", "已处置（不再计入在用统计）"};
+        final String[] values = {"active", "idle", "disposed"};
 
-        String newStatus;
-        switch (currentAsset.status) {
-            case "active":
-                newStatus = "idle";
-                break;
-            case "idle":
-                newStatus = "active";
-                break;
-            default:
-                return;
-        }
+        AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
+                .setTitle("变更资产状态")
+                .setItems(labels, (d, which) -> {
+                    String next = values[which];
+                    if (next.equals(currentAsset.status)) {
+                        return;
+                    }
+                    applyStatusChange(next);
+                })
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, RIPPLE_EMERALD);
+    }
 
+    private void applyStatusChange(String newStatus) {
         AuthApiClient.updateAssetStatus(this, assetId, currentUserId, newStatus,
                 new AuthApiClient.SimpleCallback() {
                     @Override
                     public void onSuccess() {
                         runOnUiThread(() -> {
                             currentAsset.status = newStatus;
-                            updateStatusButton();
+                            saveToCache();
+                            updateStatusDisplay();
                             Toast.makeText(AssetDetailActivity.this, "状态更新成功", Toast.LENGTH_SHORT).show();
                         });
                     }
@@ -205,7 +243,7 @@ public class AssetDetailActivity extends AppCompatActivity {
     private void confirmDelete() {
         View view = getLayoutInflater().inflate(R.layout.dialog_confirm_delete, null);
         ((TextView) view.findViewById(R.id.tv_confirm_title)).setText("删除资产");
-        ((TextView) view.findViewById(R.id.tv_confirm_message)).setText("确定要删除这个资产吗？");
+        ((TextView) view.findViewById(R.id.tv_confirm_message)).setText("确定要删除这个资产吗？删除后无法恢复。");
 
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
                 .setView(view)
@@ -216,6 +254,7 @@ public class AssetDetailActivity extends AppCompatActivity {
             deleteAsset();
         });
         dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, RIPPLE_CORAL);
     }
 
     private void deleteAsset() {
@@ -242,6 +281,7 @@ public class AssetDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        SystemBarUtils.refreshInsets(findViewById(R.id.asset_detail_root));
         if (loaded) loadAssetDetail();
         loaded = true;
     }

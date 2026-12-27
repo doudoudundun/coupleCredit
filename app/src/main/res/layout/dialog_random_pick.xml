@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white"
+    android:background="@drawable/dialog_background"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp">
@@ -49,24 +49,26 @@
         <TextView
             android:id="@+id/btn_try_another"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@drawable/button_outline_background"
+            android:background="@drawable/bg_diary_outline_button"
             android:gravity="center"
             android:text="换一个"
-            android:textColor="@color/brand_green"
-            android:textSize="14sp" />
+            android:textColor="@color/brand_green_deep"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btn_go_this"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_marginStart="10dp"
             android:layout_weight="1"
-            android:background="@drawable/button_background"
+            android:background="@drawable/bg_diary_button"
             android:gravity="center"
             android:text="就它了"
             android:textColor="@android:color/white"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

@@ -5,13 +5,13 @@ import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,11 +23,15 @@ import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.PlatformIconHelper;
+import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
-
-import android.graphics.drawable.GradientDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 public class AccountDetailActivity extends AppCompatActivity {
+
+    private static final int RIPPLE_INDIGO = 0xFF4F5FD5;
+    private static final int RIPPLE_CORAL = 0xFFC94A3F;
 
     private int accountId;
     private int currentUserId;
@@ -41,6 +45,7 @@ public class AccountDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         setContentView(R.layout.activity_account_detail);
+        SystemBarUtils.apply(this, findViewById(R.id.account_detail_root), true);
 
         accountId = getIntent().getIntExtra("accountId", -1);
         currentUserId = UserInfoManager.getCurrentUserId(this);
@@ -56,18 +61,63 @@ public class AccountDetailActivity extends AppCompatActivity {
     }
 
     private void initViews() {
-        findViewById(R.id.iv_back).setOnClickListener(v -> finish());
-        findViewById(R.id.iv_edit).setOnClickListener(v -> {
+        View btnBack = findViewById(R.id.iv_back);
+        btnBack.setOnClickListener(v -> finish());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 999f, RIPPLE_INDIGO);
+
+        View btnEdit = findViewById(R.id.iv_edit);
+        btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(this, EditAccountActivity.class);
             intent.putExtra("accountId", accountId);
             startActivity(intent);
         });
-        findViewById(R.id.iv_delete).setOnClickListener(v -> confirmDelete());
+        LiquidWaterRippleDrawable.attachTapRipple(btnEdit, 999f, RIPPLE_INDIGO);
 
-        findViewById(R.id.iv_toggle_password).setOnClickListener(v -> togglePassword());
-        findViewById(R.id.iv_toggle_answer).setOnClickListener(v -> toggleAnswer());
-        findViewById(R.id.iv_copy_password).setOnClickListener(v ->
-                copyToClipboard("密码", currentAccount != null ? currentAccount.password : null));
+        View btnDelete = findViewById(R.id.iv_delete);
+        btnDelete.setOnClickListener(v -> confirmDelete());
+        LiquidWaterRippleDrawable.attachTapRipple(btnDelete, 999f, RIPPLE_CORAL);
+
+        View btnCopyAccount = findViewById(R.id.iv_copy_account);
+        btnCopyAccount.setOnClickListener(v -> {
+            pulseView(v);
+            copyToClipboard("账号", currentAccount != null ? currentAccount.accountIdentifier : null, false);
+        });
+        LiquidWaterRippleDrawable.attachTapRipple(btnCopyAccount, 999f, RIPPLE_INDIGO);
+
+        View btnTogglePwd = findViewById(R.id.iv_toggle_password);
+        btnTogglePwd.setOnClickListener(v -> togglePassword());
+        LiquidWaterRippleDrawable.attachTapRipple(btnTogglePwd, 999f, RIPPLE_INDIGO);
+
+        View btnCopyPwd = findViewById(R.id.iv_copy_password);
+        btnCopyPwd.setOnClickListener(v -> {
+            pulseView(v);
+            copyToClipboard("密码", currentAccount != null ? currentAccount.password : null, true);
+        });
+        LiquidWaterRippleDrawable.attachTapRipple(btnCopyPwd, 999f, RIPPLE_INDIGO);
+
+        View btnCopyPhone = findViewById(R.id.iv_copy_phone);
+        btnCopyPhone.setOnClickListener(v -> {
+            pulseView(v);
+            copyToClipboard("手机号", currentAccount != null ? currentAccount.phone : null, false);
+        });
+        LiquidWaterRippleDrawable.attachTapRipple(btnCopyPhone, 12f, RIPPLE_INDIGO);
+
+        View btnCopyEmail = findViewById(R.id.iv_copy_email);
+        btnCopyEmail.setOnClickListener(v -> {
+            pulseView(v);
+            copyToClipboard("邮箱", currentAccount != null ? currentAccount.email : null, false);
+        });
+        LiquidWaterRippleDrawable.attachTapRipple(btnCopyEmail, 12f, RIPPLE_INDIGO);
+
+        View btnToggleAnswer = findViewById(R.id.iv_toggle_answer);
+        btnToggleAnswer.setOnClickListener(v -> toggleAnswer());
+        LiquidWaterRippleDrawable.attachTapRipple(btnToggleAnswer, 999f, RIPPLE_INDIGO);
+    }
+
+    private void pulseView(View v) {
+        v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80)
+                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(110).start())
+                .start();
     }
 
     private void loadAccountDetail() {
@@ -96,7 +146,6 @@ public class AccountDetailActivity extends AppCompatActivity {
     private void displayDetails() {
         if (currentAccount == null) return;
 
-        // 平台图标
         ImageView ivIcon = findViewById(R.id.iv_platform_icon);
         TextView tvInitial = findViewById(R.id.tv_platform_initial);
         int iconRes = PlatformIconHelper.getIconResForPlatform(this, currentAccount.platformName);
@@ -109,7 +158,8 @@ public class AccountDetailActivity extends AppCompatActivity {
             tvInitial.setVisibility(View.VISIBLE);
             tvInitial.setText(PlatformIconHelper.getInitial(currentAccount.platformName));
             GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(18f * getResources().getDisplayMetrics().density);
             bg.setColor(PlatformIconHelper.getColorForPlatform(currentAccount.platformName));
             tvInitial.setBackground(bg);
         }
@@ -119,21 +169,22 @@ public class AccountDetailActivity extends AppCompatActivity {
                 ? currentAccount.category : "其他";
         ((TextView) findViewById(R.id.tv_category)).setText(category);
 
-        // 标准字段行
-        setField(R.id.row_account, "账号", currentAccount.accountIdentifier);
-        setField(R.id.row_phone, "手机号", currentAccount.phone);
-        setField(R.id.row_email, "邮箱", currentAccount.email);
-        setField(R.id.row_security_question, "安全问题", currentAccount.securityQuestion);
+        setTextOrEmpty(R.id.tv_account_value, currentAccount.accountIdentifier);
+        setTextOrEmpty(R.id.tv_phone_value, currentAccount.phone);
+        setTextOrEmpty(R.id.tv_email_value, currentAccount.email);
+        setTextOrEmpty(R.id.tv_security_question, currentAccount.securityQuestion);
 
-        // 密码（默认掩码）
+        findViewById(R.id.iv_copy_phone).setVisibility(
+                currentAccount.phone != null && !currentAccount.phone.isEmpty() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.iv_copy_email).setVisibility(
+                currentAccount.email != null && !currentAccount.email.isEmpty() ? View.VISIBLE : View.GONE);
+
         TextView tvPassword = findViewById(R.id.tv_password);
         tvPassword.setText(maskIfHidden(currentAccount.password, passwordVisible));
 
-        // 安全答案（默认掩码）
         TextView tvAnswer = findViewById(R.id.tv_security_answer);
         tvAnswer.setText(maskIfHidden(currentAccount.securityAnswer, answerVisible));
 
-        // 网站链接
         TextView tvWebsite = findViewById(R.id.tv_website);
         if (currentAccount.websiteUrl != null && !currentAccount.websiteUrl.isEmpty()) {
             tvWebsite.setText(currentAccount.websiteUrl);
@@ -143,22 +194,17 @@ public class AccountDetailActivity extends AppCompatActivity {
             tvWebsite.setOnClickListener(null);
         }
 
-        // 备注
         TextView tvNote = findViewById(R.id.tv_note);
         tvNote.setText(currentAccount.note != null && !currentAccount.note.isEmpty() ? currentAccount.note : "未设置");
 
-        // 时间
         ((TextView) findViewById(R.id.tv_created)).setText("创建：" + (currentAccount.createdAt != null ? currentAccount.createdAt : "-"));
         ((TextView) findViewById(R.id.tv_updated)).setText("更新：" + (currentAccount.updatedAt != null ? currentAccount.updatedAt : "-"));
     }
 
-    /** 为 include 的字段行设置标签和值 */
-    private void setField(int rowId, String label, String value) {
-        View row = findViewById(rowId);
-        if (row == null) return;
-        ((TextView) row.findViewById(R.id.tv_field_label)).setText(label);
-        String v = (value != null && !value.isEmpty()) ? value : "未设置";
-        ((TextView) row.findViewById(R.id.tv_field_value)).setText(v);
+    private void setTextOrEmpty(int viewId, String value) {
+        TextView tv = findViewById(viewId);
+        if (tv == null) return;
+        tv.setText(value != null && !value.isEmpty() ? value : "未设置");
     }
 
     private String maskIfHidden(String value, boolean visible) {
@@ -169,25 +215,33 @@ public class AccountDetailActivity extends AppCompatActivity {
 
     private void togglePassword() {
         passwordVisible = !passwordVisible;
-        ((ImageView) findViewById(R.id.iv_toggle_password))
-                .setImageResource(passwordVisible ? R.drawable.ic_visibility : R.drawable.ic_visibility_off);
+        ImageView toggle = findViewById(R.id.iv_toggle_password);
+        pulseView(toggle);
+        toggle.setImageResource(passwordVisible ? R.drawable.ic_visibility : R.drawable.ic_visibility_off);
         if (currentAccount != null) {
-            ((TextView) findViewById(R.id.tv_password))
-                    .setText(maskIfHidden(currentAccount.password, passwordVisible));
+            TextView tv = findViewById(R.id.tv_password);
+            tv.animate().alpha(0.25f).setDuration(80).withEndAction(() -> {
+                tv.setText(maskIfHidden(currentAccount.password, passwordVisible));
+                tv.animate().alpha(1f).setDuration(140).start();
+            }).start();
         }
     }
 
     private void toggleAnswer() {
         answerVisible = !answerVisible;
-        ((ImageView) findViewById(R.id.iv_toggle_answer))
-                .setImageResource(answerVisible ? R.drawable.ic_visibility : R.drawable.ic_visibility_off);
+        ImageView toggle = findViewById(R.id.iv_toggle_answer);
+        pulseView(toggle);
+        toggle.setImageResource(answerVisible ? R.drawable.ic_visibility : R.drawable.ic_visibility_off);
         if (currentAccount != null) {
-            ((TextView) findViewById(R.id.tv_security_answer))
-                    .setText(maskIfHidden(currentAccount.securityAnswer, answerVisible));
+            TextView tv = findViewById(R.id.tv_security_answer);
+            tv.animate().alpha(0.25f).setDuration(80).withEndAction(() -> {
+                tv.setText(maskIfHidden(currentAccount.securityAnswer, answerVisible));
+                tv.animate().alpha(1f).setDuration(140).start();
+            }).start();
         }
     }
 
-    private void copyToClipboard(String label, String value) {
+    private void copyToClipboard(String label, String value, boolean sensitive) {
         if (value == null || value.isEmpty()) {
             Toast.makeText(this, "无内容可复制", Toast.LENGTH_SHORT).show();
             return;
@@ -195,13 +249,15 @@ public class AccountDetailActivity extends AppCompatActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             ClipData clip = ClipData.newPlainText(label, value);
-            PersistableBundle extras = new PersistableBundle();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
-            } else {
-                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            if (sensitive) {
+                PersistableBundle extras = new PersistableBundle();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                } else {
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                }
+                clip.getDescription().setExtras(extras);
             }
-            clip.getDescription().setExtras(extras);
             cm.setPrimaryClip(clip);
             Toast.makeText(this, "已复制" + label, Toast.LENGTH_SHORT).show();
         }
@@ -222,7 +278,7 @@ public class AccountDetailActivity extends AppCompatActivity {
     private void confirmDelete() {
         View view = getLayoutInflater().inflate(R.layout.dialog_confirm_delete, null);
         ((TextView) view.findViewById(R.id.tv_confirm_title)).setText("删除账号");
-        ((TextView) view.findViewById(R.id.tv_confirm_message)).setText("确定要删除这个账号记录吗？");
+        ((TextView) view.findViewById(R.id.tv_confirm_message)).setText("确定要删除这条账号记录吗？删除后无法恢复。");
 
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
                 .setView(view)
@@ -233,6 +289,7 @@ public class AccountDetailActivity extends AppCompatActivity {
             deleteAccount();
         });
         dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, RIPPLE_CORAL);
     }
 
     private void deleteAccount() {
@@ -256,7 +313,7 @@ public class AccountDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // 从编辑页返回时刷新
+        SystemBarUtils.refreshInsets(findViewById(R.id.account_detail_root));
         if (currentAccount != null) {
             loadAccountDetail();
         }

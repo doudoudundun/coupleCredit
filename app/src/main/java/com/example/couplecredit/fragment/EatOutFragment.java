@@ -270,7 +270,7 @@ public class EatOutFragment extends Fragment implements RestaurantAdapter.Restau
                 }
             });
         });
-        DialogHelper.showWide(dialog, requireContext());
+        DialogHelper.showWide(dialog, requireContext(), DialogHelper.RIPPLE_CORAL);
     }
 
     private void showRestaurantDialog(@Nullable AuthApiModels.RestaurantItemData existing) {
@@ -533,18 +533,19 @@ public class EatOutFragment extends Fragment implements RestaurantAdapter.Restau
 
         updatePickDisplay(tvName, tvInfo, picked);
 
-        dialogView.findViewById(R.id.btn_try_another).setOnClickListener(v -> {
+        View btnTryAnother = dialogView.findViewById(R.id.btn_try_another);
+        View btnGoThis = dialogView.findViewById(R.id.btn_go_this);
+        btnTryAnother.setOnClickListener(v -> {
             AuthApiModels.RestaurantItemData newPick = pool.get(new Random().nextInt(pool.size()));
             updatePickDisplay(tvName, tvInfo, newPick);
         });
+        btnGoThis.setOnClickListener(v -> dialog.dismiss());
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(
+                btnTryAnother, 999f, DialogHelper.RIPPLE_EMERALD);
+        com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable.attachTapRipple(
+                btnGoThis, 999f, 0xFFFFFFFF);
 
-        dialogView.findViewById(R.id.btn_go_this).setOnClickListener(v -> dialog.dismiss());
-
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            int w = (int) (requireContext().getResources().getDisplayMetrics().widthPixels * 0.8f);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        DialogHelper.showWideDialog(dialog, requireContext(), 0.82f, DialogHelper.RIPPLE_EMERALD);
     }
 
     private void updatePickDisplay(TextView tvName, TextView tvInfo, AuthApiModels.RestaurantItemData item) {

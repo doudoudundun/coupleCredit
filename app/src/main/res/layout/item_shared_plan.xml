@@ -89,8 +89,11 @@
                     android:autoSizeMinTextSize="14sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
                     android:maxLines="2"
-                    android:textColor="#171C22"
+                    android:textColor="@color/text_title"
                     android:textSize="24sp"
                     android:textStyle="bold"
                     tools:text="¥ 8,000.00" />
@@ -148,8 +151,9 @@
                 android:paddingEnd="14dp"
                 android:paddingBottom="10dp"
                 android:text="存入"
-                android:textColor="#009C66"
+                android:textColor="@color/brand_green_deep"
                 android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

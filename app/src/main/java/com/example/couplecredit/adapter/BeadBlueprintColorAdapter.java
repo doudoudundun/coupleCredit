@@ -8,11 +8,13 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.fragment.BeadBlueprintDetailFragment;
 import com.example.couplecredit.utils.BeadUtils;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,11 +26,20 @@ public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprin
         void onColorClick(String colorCode);
     }
 
+    public interface StockLookup {
+        Integer getInventoryQuantity(String colorCode);
+    }
+
     private final List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> items = new ArrayList<>();
     private OnColorClickListener colorClickListener;
+    private StockLookup stockLookup;
 
     public void setOnColorClickListener(OnColorClickListener listener) {
         this.colorClickListener = listener;
+    }
+
+    public void setStockLookup(StockLookup lookup) {
+        this.stockLookup = lookup;
     }
 
     public void submitList(List<BeadBlueprintDetailFragment.BlueprintColorDisplayItem> newItems) {
@@ -62,11 +73,30 @@ public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprin
         holder.tvTotal.setText(String.format(Locale.getDefault(), "累计 %d 颗", item.totalConsumed));
         holder.tvTransparent.setVisibility(item.isTransparent ? View.VISIBLE : View.GONE);
 
+        if (holder.tvStock != null) {
+            Integer stock = stockLookup != null ? stockLookup.getInventoryQuantity(item.colorCode) : null;
+            if (stock != null) {
+                holder.tvStock.setVisibility(View.VISIBLE);
+                if (stock < item.quantityPerBuild) {
+                    holder.tvStock.setText(String.format(Locale.getDefault(), "不足 · 剩 %d", stock));
+                    holder.tvStock.setBackgroundResource(R.drawable.bg_diary_pill_coral_soft);
+                    holder.tvStock.setTextColor(0xFFC94A3F);
+                } else {
+                    holder.tvStock.setText(String.format(Locale.getDefault(), "库存 %d", stock));
+                    holder.tvStock.setBackgroundResource(R.drawable.bg_diary_pill_emerald_soft);
+                    holder.tvStock.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_green_deep));
+                }
+            } else {
+                holder.tvStock.setVisibility(View.GONE);
+            }
+        }
+
         GradientDrawable swatch = (GradientDrawable) holder.viewSwatch.getBackground();
         if (swatch == null) {
             swatch = new GradientDrawable();
             swatch.setShape(GradientDrawable.OVAL);
-            swatch.setStroke(1, Color.parseColor("#D1D5DB"));
+            float d = holder.itemView.getResources().getDisplayMetrics().density;
+            swatch.setStroke(Math.max(2, Math.round(d * 1.15f)), Color.parseColor("#D4D0C5"));
             holder.viewSwatch.setBackground(swatch);
         }
         swatch.setColor(BeadUtils.parseColorSafely(item.hexColor));
@@ -89,6 +119,7 @@ public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprin
         TextView tvQuantity;
         TextView tvTotal;
         TextView tvTransparent;
+        TextView tvStock;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -97,6 +128,9 @@ public class BeadBlueprintColorAdapter extends RecyclerView.Adapter<BeadBlueprin
             tvQuantity = itemView.findViewById(R.id.tv_blueprint_color_quantity);
             tvTotal = itemView.findViewById(R.id.tv_blueprint_color_total);
             tvTransparent = itemView.findViewById(R.id.tv_blueprint_color_transparent);
+            tvStock = itemView.findViewById(R.id.tv_blueprint_color_stock);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 18f, 0xFF07C160);
         }
     }
 }
+

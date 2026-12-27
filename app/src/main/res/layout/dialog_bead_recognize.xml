@@ -2,43 +2,58 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white">
+    android:background="@drawable/dialog_background"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="22dp">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="图纸识图"
             android:textColor="@color/text_title"
-            android:textSize="20sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="上传成品图纸照片，自动识别色号与颗数"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/et_blueprint_name"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="14dp"
-            android:background="@drawable/search_background"
+            android:background="@drawable/bg_fin_input"
             android:hint="图纸名称"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
             android:singleLine="true"
+            android:textColor="@color/text_title"
+            android:textColorHint="@color/text_muted"
             android:textSize="14sp" />
 
         <TextView
             android:id="@+id/btn_select_image"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/button_background"
+            android:background="@drawable/bg_diary_pill_emerald_soft"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
             android:text="选择图纸照片"
-            android:textColor="@android:color/white"
+            android:textColor="@color/brand_green_deep"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -47,15 +62,19 @@
             android:layout_width="match_parent"
             android:layout_height="140dp"
             android:layout_marginTop="10dp"
+            android:background="@drawable/bg_fin_kpi_tile"
+            android:padding="6dp"
             android:scaleType="fitCenter"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/btn_recognize"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/button_background"
+            android:background="@drawable/bg_diary_button"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
             android:text="AI 识别颜色"
             android:textColor="@android:color/white"
@@ -73,8 +92,9 @@
             android:visibility="gone">
 
             <ProgressBar
-                android:layout_width="24dp"
-                android:layout_height="24dp" />
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:indeterminateTint="@color/brand_green" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -90,39 +110,46 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:nestedScrollingEnabled="false"
             android:visibility="gone" />
 
         <com.example.couplecredit.view.BeadGridView
             android:id="@+id/bead_grid_preview"
             android:layout_width="match_parent"
-            android:layout_height="200dp"
+            android:layout_height="190dp"
             android:layout_marginTop="10dp"
+            android:background="@color/bg_page"
             android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btn_cancel"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/category_tag_background"
+                android:background="@drawable/bg_diary_outline_button"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="取消"
-                android:textColor="@color/text_muted"
-                android:textSize="14sp" />
+                android:textColor="@color/text_body"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btn_save"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:background="@drawable/button_background"
+                android:layout_height="44dp"
+                android:layout_weight="1.3"
+                android:background="@drawable/bg_diary_button"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
                 android:text="保存为图纸"
                 android:textColor="@android:color/white"

@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.util.TypedValue;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -54,6 +55,7 @@ public class LiquidSegmentedControl extends View {
 
     private final LiquidGlassSurface trackSurface;
     private final LiquidGlassSurface indicatorSurface;
+    private final LiquidBackdropHelper backdropHelper;
 
     private final SpringValue slideSpring = new SpringValue(0f);
     private final SpringValue pressScaleSpring = new SpringValue(1f);
@@ -62,8 +64,8 @@ public class LiquidSegmentedControl extends View {
 
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint indicatorShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Typeface normalTypeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
-    private final Typeface boldTypeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
+    private final Typeface normalTypeface = Typeface.create("sans-serif", Typeface.NORMAL);
+    private final Typeface boldTypeface = Typeface.create("sans-serif-medium", Typeface.BOLD);
 
     private final RectF trackRect = new RectF();
     private final RectF pillRect = new RectF();
@@ -118,11 +120,13 @@ public class LiquidSegmentedControl extends View {
         trackSurface.setStyle(LiquidGlassSurface.STYLE_TRACK);
 
         indicatorSurface = new LiquidGlassSurface(context);
+        backdropHelper = new LiquidBackdropHelper(this);
         accentColor = ContextCompat.getColor(context, R.color.lg_accent);
 
         float textSizePx = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, 14f, context.getResources().getDisplayMetrics());
         int trackColorOverride = 0;
+        boolean liveBlur = false;
 
         if (attrs != null) {
             TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.LiquidSegmentedControl, defStyleAttr, 0);
@@ -139,8 +143,10 @@ public class LiquidSegmentedControl extends View {
                 customUnselectedTextColor = true;
             }
             textSizePx = a.getDimension(R.styleable.LiquidSegmentedControl_lgSegmentTextSize, textSizePx);
+            liveBlur = a.getBoolean(R.styleable.LiquidSegmentedControl_lgLiveBlur, false);
             a.recycle();
         }
+        backdropHelper.setEnabled(liveBlur);
 
         if (trackColorOverride != 0) {
             trackSurface.setCustomBaseColor(trackColorOverride);
@@ -153,8 +159,7 @@ public class LiquidSegmentedControl extends View {
 
         setClickable(true);
         setFocusable(true);
-        LiquidGlassSurface.configurePillOutlineAndShadow(this,
-                context.getResources().getDimension(R.dimen.lg_elevation_pressed));
+        LiquidGlassSurface.configurePillOutlineAndShadow(this, 0f);
 
         slideSpring.setListener(value -> {
             float speed = Math.abs(slideSpring.getVelocity());
@@ -183,7 +188,8 @@ public class LiquidSegmentedControl extends View {
         if (!customSelectedTextColor) {
             selectedTextColor = (indicatorMode == INDICATOR_ACCENT)
                     ? Color.WHITE
-                    : accentColor;
+                    : ContextCompat.getColor(getContext(),
+                            night ? R.color.lg_text_primary_night : R.color.lg_text_primary);
         }
         if (!customUnselectedTextColor) {
             unselectedTextColor = ContextCompat.getColor(getContext(),
@@ -375,7 +381,7 @@ public class LiquidSegmentedControl extends View {
                 }
                 float dx = event.getX() - downX;
                 float dy = event.getY() - downY;
-                if (!dragging && Math.abs(dx) > touchSlop && Math.abs(dx) >= Math.abs(dy)) {
+                if (!dragging && Math.abs(dx) > touchSlop * 0.7f && Math.abs(dx) >= Math.abs(dy) * 0.65f) {
                     dragging = true;
                     slideSpring.stop();
                 }
@@ -388,6 +394,16 @@ public class LiquidSegmentedControl extends View {
                     // 边界处施加轻微阻尼橡皮筋感（不超过 ±0.12 段）
                     float clamped = clampWithEdgeResistance(rawIndex, 0f, count - 1f, 0.12f);
                     slideSpring.snapTo(clamped);
+                    int hoverIndex = Math.max(0, Math.min(count - 1, Math.round(clamped)));
+                    if (hoverIndex != selectedIndex) {
+                        selectedIndex = hoverIndex;
+                        updateAccessibilitySummary();
+                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        if (listener != null) {
+                            listener.onSegmentSelected(hoverIndex, segments.get(hoverIndex));
+                            sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+                        }
+                    }
                     invalidate();
                 }
                 return true;
@@ -459,6 +475,14 @@ public class LiquidSegmentedControl extends View {
     }
 
     @Override
+    public void draw(Canvas canvas) {
+        if (LiquidBackdropHelper.shouldSkipForCapture(this)) {
+            return;
+        }
+        super.draw(canvas);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
@@ -466,9 +490,11 @@ public class LiquidSegmentedControl extends View {
             return;
         }
 
-        // 1. 磨砂玻璃底层轨道
+        // 1. 磨砂玻璃底层轨道（支持实时高斯模糊透出）
         trackRect.set(getPaddingLeft(), getPaddingTop(), w - getPaddingRight(), h - getPaddingBottom());
         float trackRadius = Math.min(trackRect.width(), trackRect.height()) * 0.5f;
+        boolean hasLiveBackdrop = backdropHelper.drawBackdrop(canvas, trackRect, trackRadius, 0f);
+        trackSurface.setBackdropActive(hasLiveBackdrop);
         trackSurface.draw(canvas, trackRect, trackRadius, 0f);
 
         int count = segments.size();
@@ -531,17 +557,17 @@ public class LiquidSegmentedControl extends View {
 
     private void drawSoftPillShadow(@NonNull Canvas canvas, @NonNull RectF rect,
                                     float radius, boolean night, float alphaFactor) {
-        int outerAlpha = Math.round((night ? 36f : 14f) * alphaFactor);
-        int innerAlpha = Math.round((night ? 52f : 18f) * alphaFactor);
+        int outerAlpha = Math.round((night ? 32f : 10f) * alphaFactor);
+        int innerAlpha = Math.round((night ? 46f : 14f) * alphaFactor);
 
-        shadowRect.set(rect.left - 0.5f * density, rect.top + 1.5f * density,
-                rect.right + 0.5f * density, rect.bottom + 3.5f * density);
-        indicatorShadowPaint.setColor(Color.argb(outerAlpha, 0, 0, 0));
+        shadowRect.set(rect.left - 0.5f * density, rect.top + 1.0f * density,
+                rect.right + 0.5f * density, rect.bottom + 2.5f * density);
+        indicatorShadowPaint.setColor(Color.argb(outerAlpha, 20, 24, 21));
         canvas.drawRoundRect(shadowRect, radius, radius, indicatorShadowPaint);
 
         shadowRect.set(rect.left, rect.top + 0.5f * density,
-                rect.right, rect.bottom + 1.5f * density);
-        indicatorShadowPaint.setColor(Color.argb(innerAlpha, 0, 0, 0));
+                rect.right, rect.bottom + 1.2f * density);
+        indicatorShadowPaint.setColor(Color.argb(innerAlpha, 20, 24, 21));
         canvas.drawRoundRect(shadowRect, radius, radius, indicatorShadowPaint);
     }
 
@@ -552,7 +578,14 @@ public class LiquidSegmentedControl extends View {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        backdropHelper.onAttachedToWindow();
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
+        backdropHelper.onDetachedFromWindow();
         super.onDetachedFromWindow();
         slideSpring.stop();
         pressScaleSpring.stop();

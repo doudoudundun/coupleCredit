@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.PlatformIconHelper;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.util.List;
 
@@ -55,11 +56,9 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
         holder.tvPlatformName.setText(account.platformName);
         holder.tvAccount.setText(account.accountIdentifier);
 
-        // 分类标签
         String category = account.category != null && !account.category.isEmpty() ? account.category : "其他";
         holder.tvCategory.setText(category);
 
-        // 平台图标：优先内置匹配，否则首字母彩色头像
         int iconRes = PlatformIconHelper.getIconResForPlatform(ctx, account.platformName);
         if (iconRes != 0) {
             holder.ivPlatformIcon.setVisibility(View.VISIBLE);
@@ -69,15 +68,17 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
             holder.ivPlatformIcon.setVisibility(View.GONE);
             holder.tvPlatformInitial.setVisibility(View.VISIBLE);
             holder.tvPlatformInitial.setText(PlatformIconHelper.getInitial(account.platformName));
-            // 动态设置背景色
             GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(15f * ctx.getResources().getDisplayMetrics().density);
             bg.setColor(PlatformIconHelper.getColorForPlatform(account.platformName));
             holder.tvPlatformInitial.setBackground(bg);
         }
 
-        // 复制账号
         holder.ivCopy.setOnClickListener(v -> {
+            v.animate().scaleX(0.90f).scaleY(0.90f).setDuration(80)
+                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(110).start())
+                    .start();
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("account", account.accountIdentifier));
@@ -111,6 +112,8 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.ViewHold
             tvAccount = itemView.findViewById(R.id.tv_account);
             tvCategory = itemView.findViewById(R.id.tv_category);
             ivCopy = itemView.findViewById(R.id.iv_copy);
+            LiquidWaterRippleDrawable.attachTapRipple(itemView, 20f, 0xFF4F5FD5);
+            LiquidWaterRippleDrawable.attachTapRipple(ivCopy, 12f, 0xFF4F5FD5);
         }
     }
 }

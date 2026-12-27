@@ -8,9 +8,11 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 
 import com.example.couplecredit.R;
@@ -38,43 +40,48 @@ public final class LiquidPressHelper {
     private final SpringValue sheenAlphaSpring = new SpringValue(0f);
 
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RadialGradient unitSheenShader;
-    private final Matrix sheenMatrix = new Matrix();
-    private final Path sheenClipPath = new Path();
+    private final Paint rippleRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rippleSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private RadialGradient unitSheenShader;
+    private Matrix sheenMatrix;
+    private Path sheenClipPath;
 
+    private final float density;
     private float pressedScale = LiquidMotion.PRESS_SCALE;
     private float restingElevationPx;
     private float pressedElevationPx;
     private boolean driveElevation = true;
     private boolean wobbleEnabled = true;
+    private boolean waterRippleEnabled = true;
+    @ColorInt
+    private int rippleTintColor = 0xFF07C160;
 
     private boolean pressed;
     private float touchX;
     private float touchY;
+    private float rippleOriginX;
+    private float rippleOriginY;
+    private long rippleStartMs = -1L;
+    private boolean rippleActive = false;
+    private boolean rippleTickPending = false;
+    private final Runnable rippleTickRunnable = () -> {
+        rippleTickPending = false;
+        notifyVisualChanged();
+    };
     private OnVisualStateChangedListener visualListener;
 
     public LiquidPressHelper(@NonNull View target) {
         this.target = target;
+        this.density = target.getResources().getDisplayMetrics().density;
         this.restingElevationPx = target.getResources().getDimension(R.dimen.lg_elevation_rest);
         this.pressedElevationPx = target.getResources().getDimension(R.dimen.lg_elevation_pressed);
         this.elevationSpring = new SpringValue(restingElevationPx);
-
-        this.unitSheenShader = new RadialGradient(0f, 0f, 1f,
-                new int[]{Color.argb(72, 255, 255, 255),
-                        Color.argb(24, 255, 255, 255),
-                        Color.TRANSPARENT},
-                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
         this.sheenPaint.setStyle(Paint.Style.FILL);
-        this.sheenPaint.setShader(unitSheenShader);
+        this.rippleRingPaint.setStyle(Paint.Style.STROKE);
+        this.rippleSpecPaint.setStyle(Paint.Style.STROKE);
 
-        scaleXSpring.setListener(value -> {
-            target.setScaleX(value);
-            notifyVisualChanged();
-        });
-        scaleYSpring.setListener(value -> {
-            target.setScaleY(value);
-            notifyVisualChanged();
-        });
+        scaleXSpring.setListener(target::setScaleX);
+        scaleYSpring.setListener(target::setScaleY);
         elevationSpring.setListener(value -> {
             if (driveElevation) {
                 target.setElevation(Math.max(0f, value));
@@ -138,6 +145,36 @@ public final class LiquidPressHelper {
         this.wobbleEnabled = enabled;
     }
 
+    public void setWaterRippleEnabled(boolean enabled) {
+        this.waterRippleEnabled = enabled;
+        if (!enabled) {
+            rippleActive = false;
+        }
+    }
+
+    public void setRippleTintColor(@ColorInt int tintColor) {
+        this.rippleTintColor = tintColor;
+    }
+
+    /** 在指定坐标处触发一圈双环液态水波纹。 */
+    public void triggerWaterRipple(float x, float y) {
+        if (!waterRippleEnabled) {
+            return;
+        }
+        rippleOriginX = x;
+        rippleOriginY = y;
+        rippleStartMs = SystemClock.uptimeMillis();
+        rippleActive = true;
+        scheduleRippleFrame();
+    }
+
+    private void scheduleRippleFrame() {
+        if (!rippleTickPending) {
+            rippleTickPending = true;
+            target.postOnAnimation(rippleTickRunnable);
+        }
+    }
+
     public void setOnVisualStateChangedListener(OnVisualStateChangedListener listener) {
         this.visualListener = listener;
     }
@@ -168,6 +205,7 @@ public final class LiquidPressHelper {
                 touchX = event.getX();
                 touchY = event.getY();
                 pressDown();
+                triggerWaterRipple(touchX, touchY);
                 break;
             case MotionEvent.ACTION_MOVE:
                 if (pressed) {
@@ -239,15 +277,27 @@ public final class LiquidPressHelper {
         scaleYSpring.animateTo(1f, LiquidMotion.WOBBLE_Y_STIFFNESS, LiquidMotion.WOBBLE_Y_DAMPING);
     }
 
-    /** 绘制触点辐射高光，裁剪到控件圆角轮廓内。 */
+    /** 绘制触点辐射高光与双环液态水波纹，裁剪到控件圆角轮廓内（零每帧分配）。 */
     public void drawTouchSheen(@NonNull Canvas canvas, @NonNull RectF bounds, float cornerRadius) {
         float alpha = sheenAlphaSpring.get();
-        if (alpha <= 0.01f || bounds.width() <= 0f || bounds.height() <= 0f) {
+        boolean drawSheen = alpha > 0.01f;
+        boolean drawRipple = waterRippleEnabled && rippleActive && rippleStartMs >= 0L;
+        if ((!drawSheen && !drawRipple) || bounds.width() <= 0f || bounds.height() <= 0f) {
             return;
         }
         float radius = Math.max(bounds.width(), bounds.height()) * 0.65f;
         if (radius <= 1f) {
             return;
+        }
+        if (unitSheenShader == null) {
+            unitSheenShader = new RadialGradient(0f, 0f, 1f,
+                    new int[]{Color.argb(72, 255, 255, 255),
+                            Color.argb(24, 255, 255, 255),
+                            Color.TRANSPARENT},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+            sheenPaint.setShader(unitSheenShader);
+            sheenMatrix = new Matrix();
+            sheenClipPath = new Path();
         }
         float r = Math.min(cornerRadius, Math.min(bounds.width(), bounds.height()) * 0.5f);
         sheenClipPath.reset();
@@ -255,18 +305,62 @@ public final class LiquidPressHelper {
 
         int save = canvas.save();
         canvas.clipPath(sheenClipPath);
-        sheenMatrix.reset();
-        sheenMatrix.setScale(radius, radius);
-        sheenMatrix.postTranslate(touchX, touchY);
-        unitSheenShader.setLocalMatrix(sheenMatrix);
-        sheenPaint.setAlpha(Math.round(LiquidMotion.clamp(alpha, 0f, 1f) * 255f));
-        canvas.drawCircle(touchX, touchY, radius, sheenPaint);
+        if (drawSheen) {
+            sheenMatrix.reset();
+            sheenMatrix.setScale(radius, radius);
+            sheenMatrix.postTranslate(touchX, touchY);
+            unitSheenShader.setLocalMatrix(sheenMatrix);
+            sheenPaint.setAlpha(Math.round(LiquidMotion.clamp(alpha, 0f, 1f) * 255f));
+            canvas.drawCircle(touchX, touchY, radius, sheenPaint);
+        }
+        if (drawRipple) {
+            float t = (SystemClock.uptimeMillis() - rippleStartMs) / 440f;
+            if (t >= 1f) {
+                rippleActive = false;
+            } else if (t >= 0f) {
+                float inv = 1f - t;
+                float eased = 1f - inv * inv * inv;
+                float fade = inv * inv;
+                float maxR = Math.max(32f * density, (float) Math.hypot(bounds.width(), bounds.height()) * 0.72f);
+                float r1 = Math.max(4f * density, maxR * (0.10f + 0.90f * eased));
+
+                int tr = Color.red(rippleTintColor);
+                int tg = Color.green(rippleTintColor);
+                int tb = Color.blue(rippleTintColor);
+                float strokeW = Math.max(0.75f * density, (2.0f - 1.2f * eased) * density);
+
+                // 外圈淡彩水波环 + 内圈晶钻高光环，深浅底色均清晰通透
+                rippleRingPaint.setStrokeWidth(strokeW * 1.4f);
+                rippleRingPaint.setColor(Color.argb(Math.round(fade * 88f), tr, tg, tb));
+                canvas.drawCircle(rippleOriginX, rippleOriginY, r1, rippleRingPaint);
+
+                rippleSpecPaint.setStrokeWidth(Math.max(0.65f * density, strokeW * 0.6f));
+                rippleSpecPaint.setColor(Color.argb(Math.round(fade * 165f), 255, 255, 255));
+                canvas.drawCircle(rippleOriginX, rippleOriginY, Math.max(1f, r1 - strokeW * 0.35f), rippleSpecPaint);
+
+                if (t > 0.16f) {
+                    float t2 = (t - 0.16f) / 0.84f;
+                    float inv2 = 1f - t2;
+                    float eased2 = 1f - inv2 * inv2 * inv2;
+                    float r2 = Math.max(3f * density, maxR * (0.06f + 0.78f * eased2));
+                    rippleSpecPaint.setStrokeWidth(Math.max(0.6f * density, (1.3f - 0.7f * eased2) * density));
+                    rippleSpecPaint.setColor(Color.argb(Math.round(inv2 * inv2 * 105f), 255, 255, 255));
+                    canvas.drawCircle(rippleOriginX, rippleOriginY, r2, rippleSpecPaint);
+                }
+                scheduleRippleFrame();
+            }
+        }
         canvas.restoreToCount(save);
     }
 
     /** 视图脱离窗口时停止全部弹簧，防止 Choreographer 回调泄漏。 */
     public void cancel() {
         pressed = false;
+        rippleActive = false;
+        if (rippleTickPending) {
+            target.removeCallbacks(rippleTickRunnable);
+            rippleTickPending = false;
+        }
         scaleXSpring.stop();
         scaleYSpring.stop();
         elevationSpring.stop();

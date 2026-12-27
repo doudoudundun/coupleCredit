@@ -92,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
     private float featureSpaceProgress;
     private boolean featureSpaceVisible;
     private boolean featureSpaceEditing;
+    private boolean scrubPreviewSwitching;
     private Fragment currentFragment;
     private Fragment lastTabFragment;
     private volatile ChatRepository chatRepository;
@@ -152,7 +153,11 @@ public class MainActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            // 根布局保持零 padding，使全屏蒙层（feature_space_scrim）可真正铺满状态栏至底栏全屏；
+            // 内容容器与功能面板层各自避让状态栏与左右刘海。
+            v.setPadding(0, 0, 0, 0);
+            applyHorizontalTopMargins(findViewById(R.id.fragment_container), systemBars);
+            applyHorizontalTopMargins(findViewById(R.id.feature_space_layer), systemBars);
             return insets;
         });
 
@@ -228,6 +233,17 @@ public class MainActivity extends AppCompatActivity {
         featureSpaceLayer = findViewById(R.id.feature_space_layer);
         featureSpaceHost = findViewById(R.id.feature_space_host);
         featureSpaceScrim = findViewById(R.id.feature_space_scrim);
+        View contentContainer = findViewById(R.id.fragment_container);
+        if (mBottomNav != null) {
+            mBottomNav.setBackdropSourceView(contentContainer);
+        }
+        if (featureSpaceHost instanceof com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) {
+            com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout glassHost =
+                    (com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) featureSpaceHost;
+            glassHost.setBackdropSourceView(contentContainer);
+            glassHost.setHorizontalDragWobbleEnabled(true);
+            glassHost.setTapWaterRippleEnabled(true, 0xFF07C160);
+        }
         updateFeatureSpacePanelBounds();
         setupBottomBar();
         applyCurrentLayoutIdentity(true);
@@ -401,10 +417,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         currentFragment = fragment;
-        if (wasAdded) {
+        if (wasAdded && !scrubPreviewSwitching) {
             // A newly created page loads from onViewCreated; returning to an existing page needs one active refresh.
             transaction.runOnCommit(() -> refreshFragmentData(fragment));
         }
+        transaction.runOnCommit(() -> {
+            if (mBottomNav != null) mBottomNav.refreshBackdrop();
+        });
         transaction.commit();
         syncBottomNavigationSelection(fragment);
         configurePollingForFragment(fragment);
@@ -482,6 +501,7 @@ public class MainActivity extends AppCompatActivity {
         if (currentFragment != headFragment) return;
         currentFeatureId = featureId;
         syncBottomNavigationSelection(featureId);
+        if (mBottomNav != null) mBottomNav.refreshBackdrop();
     }
 
     public void openInventoryHome() {
@@ -616,7 +636,12 @@ public class MainActivity extends AppCompatActivity {
         cancelFeatureSpaceAnimation();
         applyFeatureSpaceProgress(0f);
         featureSpaceLayer.setVisibility(View.GONE);
-        if (mBottomNav != null) mBottomNav.setCoreExpanded(false);
+        if (featureSpaceScrim != null) featureSpaceScrim.setVisibility(View.GONE);
+        if (mBottomNav != null) {
+            mBottomNav.setBackdropScrimAlpha(0f);
+            mBottomNav.setScrollCapturePaused(false);
+            mBottomNav.setCoreExpanded(false);
+        }
     }
 
     private void showFeatureSpaceLayer(boolean animate) {
@@ -624,8 +649,20 @@ public class MainActivity extends AppCompatActivity {
         featureSpaceVisible = true;
         cancelFeatureSpaceAnimation();
         updateFeatureSpacePanelBounds();
+        if (featureSpaceHost instanceof com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) {
+            com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout glassHost =
+                    (com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) featureSpaceHost;
+            glassHost.refreshBackdrop();
+            if (animate) {
+                glassHost.triggerEntranceWaterRipple();
+            }
+        }
         featureSpaceLayer.setVisibility(View.VISIBLE);
-        if (mBottomNav != null) mBottomNav.setCoreExpanded(true);
+        if (featureSpaceScrim != null) featureSpaceScrim.setVisibility(View.VISIBLE);
+        if (mBottomNav != null) {
+            mBottomNav.setScrollCapturePaused(true);
+            mBottomNav.setCoreExpanded(true);
+        }
 
         if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
             applyFeatureSpaceProgress(1f);
@@ -659,6 +696,12 @@ public class MainActivity extends AppCompatActivity {
         if (mBottomNav != null) mBottomNav.setCoreExpanded(false);
         animateFeatureSpaceTo(0f, () -> {
             featureSpaceLayer.setVisibility(View.GONE);
+            if (featureSpaceScrim != null) featureSpaceScrim.setVisibility(View.GONE);
+            if (mBottomNav != null) {
+                mBottomNav.setBackdropScrimAlpha(0f);
+                mBottomNav.setScrollCapturePaused(false);
+                mBottomNav.refreshBackdrop();
+            }
             onFinished.run();
         });
     }
@@ -692,8 +735,29 @@ public class MainActivity extends AppCompatActivity {
     private void applyFeatureSpaceProgress(float progress) {
         featureSpaceProgress = progress;
         featureSpaceHost.setTranslationY((1f - progress) * featureSpaceHost.getHeight());
-        featureSpaceHost.setAlpha(progress <= 0f ? 0f : 0.72f + 0.28f * progress);
-        featureSpaceScrim.setAlpha(progress);
+        featureSpaceHost.setAlpha(progress <= 0f ? 0f : 0.84f + 0.16f * progress);
+        if (featureSpaceScrim != null) {
+            featureSpaceScrim.setAlpha(progress);
+        }
+        if (mBottomNav != null) {
+            // 仅同步 GPU 蒙层暗化系数（#59000000 ≈ 0.349），面板弹入/弹出 120Hz 零底层软件重捕
+            mBottomNav.setBackdropScrimAlpha(progress * 0.349f);
+        }
+    }
+
+    private static void applyHorizontalTopMargins(@Nullable View view, @NonNull Insets systemBars) {
+        if (view == null || !(view.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        android.view.ViewGroup.MarginLayoutParams lp =
+                (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        if (lp.leftMargin != systemBars.left || lp.topMargin != systemBars.top
+                || lp.rightMargin != systemBars.right) {
+            lp.leftMargin = systemBars.left;
+            lp.topMargin = systemBars.top;
+            lp.rightMargin = systemBars.right;
+            view.setLayoutParams(lp);
+        }
     }
 
     private void cancelFeatureSpaceAnimation() {
@@ -729,6 +793,10 @@ public class MainActivity extends AppCompatActivity {
     /** Browse in the original half sheet; give navigation editing the full working area. */
     public void onFeatureSpaceEditingChanged(boolean editing) {
         featureSpaceEditing = editing;
+        if (featureSpaceHost instanceof com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) {
+            ((com.example.couplecredit.widget.liquid.LiquidGlassFrameLayout) featureSpaceHost)
+                    .setHorizontalDragWobbleEnabled(!editing);
+        }
         updateFeatureSpacePanelBounds();
     }
 
@@ -838,6 +906,28 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onTabScrubPreview(@NonNull String featureId, int slotIndex) {
+                if (fragmentManager == null || fragmentManager.isStateSaved()) return;
+                if (!FeatureRouter.isInPlaceMainRoute(featureId)) return;
+                FeatureDef feature = FeatureRegistry.get(featureId);
+                if (feature == null || (feature.requiresLogin() && !isFeatureSessionLoggedIn())) {
+                    return;
+                }
+                FeatureSpaceDialogFragment panel = getFeatureSpace();
+                if (panel != null) {
+                    if (panel.hasUnsavedChanges()) return;
+                    panel.dismiss();
+                }
+                if (featureId.equals(currentFeatureId)) return;
+                scrubPreviewSwitching = true;
+                try {
+                    openFeature(featureId);
+                } finally {
+                    scrubPreviewSwitching = false;
+                }
+            }
+
+            @Override
             public void onCoreClick() {
                 if (mBottomNav.isEditing()) {
                     mBottomNav.setEditing(false);
@@ -906,11 +996,12 @@ public class MainActivity extends AppCompatActivity {
             labels.add("清空这个位置");
             ids.add(null);
         }
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        androidx.appcompat.app.AlertDialog slotDialog = new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("常用位置 " + (slotIndex + 1))
                 .setItems(labels.toArray(new String[0]), (dialog, which) ->
                         applySlotChoice(slotIndex, ids.get(which)))
-                .show();
+                .create();
+        com.example.couplecredit.utils.DialogHelper.showLiquid(slotDialog);
     }
 
     /** 写入某个槽位；若该功能已在别的槽位，则两者互换而不是产生重复。 */

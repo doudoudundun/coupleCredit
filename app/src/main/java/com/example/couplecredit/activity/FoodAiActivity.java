@@ -54,6 +54,8 @@ import com.example.couplecredit.widget.FoodAnnotationView;
 import com.example.couplecredit.widget.FoodAnnotationLayout;
 import com.example.couplecredit.widget.FoodScanProgressView;
 import com.example.couplecredit.widget.FoodScanView;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
+import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -492,15 +494,37 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         setVisualMode(false);
         updateDateLabel();
 
-        findViewById(R.id.btn_food_ai_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_food_ai_camera).setOnClickListener(v -> requestCamera());
-        findViewById(R.id.btn_food_ai_gallery).setOnClickListener(v -> requestGallery());
-        findViewById(R.id.btn_food_ai_voice).setOnClickListener(v -> requestVoice());
-        findViewById(R.id.btn_food_ai_text).setOnClickListener(v -> showTextDialog());
-        findViewById(R.id.btn_food_ai_retry).setOnClickListener(v -> retryLastRequest());
-        findViewById(R.id.btn_food_ai_manual).setOnClickListener(v -> switchToManual());
-        findViewById(R.id.btn_food_ai_add).setOnClickListener(v -> showFoodSearchDialog(-1, ""));
-        findViewById(R.id.btn_food_ai_save).setOnClickListener(v -> save());
+        View btnBack = findViewById(R.id.btn_food_ai_back);
+        View btnCamera = findViewById(R.id.btn_food_ai_camera);
+        View btnGallery = findViewById(R.id.btn_food_ai_gallery);
+        View btnVoice = findViewById(R.id.btn_food_ai_voice);
+        View btnText = findViewById(R.id.btn_food_ai_text);
+        View btnRetry = findViewById(R.id.btn_food_ai_retry);
+        View btnManual = findViewById(R.id.btn_food_ai_manual);
+        View btnAdd = findViewById(R.id.btn_food_ai_add);
+        View btnSave = findViewById(R.id.btn_food_ai_save);
+        btnBack.setOnClickListener(v -> finish());
+        btnCamera.setOnClickListener(v -> requestCamera());
+        btnGallery.setOnClickListener(v -> requestGallery());
+        btnVoice.setOnClickListener(v -> requestVoice());
+        btnText.setOnClickListener(v -> showTextDialog());
+        btnRetry.setOnClickListener(v -> retryLastRequest());
+        btnManual.setOnClickListener(v -> switchToManual());
+        btnAdd.setOnClickListener(v -> showFoodSearchDialog(-1, ""));
+        btnSave.setOnClickListener(v -> save());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCamera, 25f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnGallery, 24f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnVoice, 24f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnText, 24f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnRetry, 24f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnManual, 24f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnAdd, 17f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnSave, 25f, 0xFFFFFFFF);
+        LiquidWaterRippleDrawable.attachTapRipple(btnTypeEatOut, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnTypeCook, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnPhotoMode, 18f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnCutoutMode, 18f, 0xFF07C160);
         // This value is persisted explicitly only after the identity check above.
         etNote.setSaveEnabled(false);
 
@@ -932,7 +956,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         }
         String[] names = new String[items.size()];
         for (int index = 0; index < items.size(); index++) names[index] = items.get(index).label();
-        new AlertDialog.Builder(this, R.style.CustomDialogStyle)
+        AlertDialog locateDialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
                 .setTitle("要为哪项食物定位？")
                 .setItems(names, (dialog, which) -> {
                     FoodVisionModels.AnalysisItem item = items.get(which);
@@ -945,7 +969,9 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
                     updateVisualStatus();
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        locateDialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(locateDialog);
     }
 
     private void applyManualAnchor(String itemId, float x, float y, boolean insideExistingMask) {

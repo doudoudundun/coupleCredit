@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -13,13 +14,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -37,6 +38,7 @@ import com.example.couplecredit.utils.ImageCompressor;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.view.BeadGridView;
 import com.example.couplecredit.viewmodel.BeadInventoryViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -69,6 +71,9 @@ public class BeadBlueprintListFragment extends Fragment {
     private BeadBlueprintAdapter adapter;
     private TextView tvSummary;
     private TextView tvEmpty;
+    private TextView tvCountPill;
+    private TextView tvKpiCount;
+    private TextView tvKpiBuilds;
 
     private AlertDialog currentDialog;
     private ImageView ivPreview;
@@ -94,6 +99,9 @@ public class BeadBlueprintListFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(BeadInventoryViewModel.class);
         tvSummary = view.findViewById(R.id.tv_blueprint_list_summary);
         tvEmpty = view.findViewById(R.id.tv_blueprint_empty);
+        tvCountPill = view.findViewById(R.id.tv_blueprint_count_pill);
+        tvKpiCount = view.findViewById(R.id.tv_bp_kpi_count);
+        tvKpiBuilds = view.findViewById(R.id.tv_bp_kpi_builds);
 
         RecyclerView recyclerView = view.findViewById(R.id.rv_bead_blueprints);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -101,8 +109,12 @@ public class BeadBlueprintListFragment extends Fragment {
         adapter.setOnBlueprintClickListener(this::openDetail);
         recyclerView.setAdapter(adapter);
 
-        view.findViewById(R.id.btn_blueprint_list_back).setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
-        view.findViewById(R.id.fab_add_bead_blueprint).setOnClickListener(v -> showCreateDialog());
+        View btnBack = view.findViewById(R.id.btn_blueprint_list_back);
+        View fabAdd = view.findViewById(R.id.fab_add_bead_blueprint);
+        btnBack.setOnClickListener(v -> requireActivity().getSupportFragmentManager().popBackStack());
+        fabAdd.setOnClickListener(v -> showCreateDialog());
+        LiquidWaterRippleDrawable.attachTapRipple(btnBack, 19f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(fabAdd, 24f, 0xFFFFFFFF);
 
         viewModel.getDataVersion().observe(getViewLifecycleOwner(), version -> bindData());
         viewModel.getErrorMessage().observe(getViewLifecycleOwner(), error -> {
@@ -149,7 +161,20 @@ public class BeadBlueprintListFragment extends Fragment {
     private void bindData() {
         List<BeadInventoryViewModel.BeadBlueprintItem> items = viewModel.getBlueprintList();
         adapter.submitList(items);
-        tvSummary.setText(String.format(Locale.getDefault(), "%d 张图纸 · 制作不会自动扣库存", items.size()));
+        int totalBuilds = 0;
+        for (BeadInventoryViewModel.BeadBlueprintItem item : items) {
+            totalBuilds += Math.max(0, item.buildCount);
+        }
+        tvSummary.setText(String.format(Locale.getDefault(), "%d 张图纸 · 累计制作 %d 次 · 制作不会自动扣库存", items.size(), totalBuilds));
+        if (tvCountPill != null) {
+            tvCountPill.setText(String.format(Locale.getDefault(), "%d 张", items.size()));
+        }
+        if (tvKpiCount != null) {
+            tvKpiCount.setText(String.format(Locale.getDefault(), "%d 张", items.size()));
+        }
+        if (tvKpiBuilds != null) {
+            tvKpiBuilds.setText(String.format(Locale.getDefault(), "%d 次", totalBuilds));
+        }
         tvEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -169,28 +194,32 @@ public class BeadBlueprintListFragment extends Fragment {
         llGridSize = content.findViewById(R.id.ll_grid_size);
         llAiActions = content.findViewById(R.id.ll_ai_actions);
 
-        content.findViewById(R.id.btn_select_image).setOnClickListener(v -> openImagePicker());
+        View btnSelectImage = content.findViewById(R.id.btn_select_image);
+        btnSelectImage.setOnClickListener(v -> openImagePicker());
+        LiquidWaterRippleDrawable.attachTapRipple(btnSelectImage, 21f, 0xFF07C160);
 
         TextView btnGridSmall = content.findViewById(R.id.btn_grid_small);
         TextView btnGridMedium = content.findViewById(R.id.btn_grid_medium);
         TextView btnGridLarge = content.findViewById(R.id.btn_grid_large);
         TextView btnGridXLarge = content.findViewById(R.id.btn_grid_xlarge);
-        View[] gridBtns = {btnGridSmall, btnGridMedium, btnGridLarge, btnGridXLarge};
+        TextView[] gridBtns = {btnGridSmall, btnGridMedium, btnGridLarge, btnGridXLarge};
         View.OnClickListener gridClickListener = v -> {
             if (v.getId() == R.id.btn_grid_small) selectedCols = 29;
             else if (v.getId() == R.id.btn_grid_large) selectedCols = 52;
             else if (v.getId() == R.id.btn_grid_xlarge) selectedCols = 104;
             else selectedCols = 36;
-            for (View btn : gridBtns) {
+            for (TextView btn : gridBtns) {
                 boolean active = btn == v;
-                btn.setBackground(getResources().getDrawable(active ? R.drawable.button_background : R.drawable.btn_cancel_background));
-                ((TextView) btn).setTextColor(active ? 0xFFFFFFFF : 0xFF6B7280);
+                btn.setBackgroundResource(active ? R.drawable.bg_ceramic_segment_active : 0);
+                btn.setTextColor(ContextCompat.getColor(requireContext(),
+                        active ? R.color.brand_green_deep : R.color.text_muted));
+                btn.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
             }
         };
-        btnGridSmall.setOnClickListener(gridClickListener);
-        btnGridMedium.setOnClickListener(gridClickListener);
-        btnGridLarge.setOnClickListener(gridClickListener);
-        btnGridXLarge.setOnClickListener(gridClickListener);
+        for (TextView btn : gridBtns) {
+            btn.setOnClickListener(gridClickListener);
+            LiquidWaterRippleDrawable.attachTapRipple(btn, 14f, 0xFF07C160);
+        }
 
         content.findViewById(R.id.btn_ai_recognize).setOnClickListener(v -> {
             if (pendingImageUrl == null) {
@@ -241,8 +270,12 @@ public class BeadBlueprintListFragment extends Fragment {
             });
         });
 
-        content.findViewById(R.id.btn_blueprint_dialog_cancel).setOnClickListener(v -> currentDialog.dismiss());
-        content.findViewById(R.id.btn_blueprint_dialog_save).setOnClickListener(v -> {
+        View btnDialogCancel = content.findViewById(R.id.btn_blueprint_dialog_cancel);
+        View btnDialogSave = content.findViewById(R.id.btn_blueprint_dialog_save);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDialogCancel, 22f, 0xFF07C160);
+        LiquidWaterRippleDrawable.attachTapRipple(btnDialogSave, 22f, 0xFFFFFFFF);
+        btnDialogCancel.setOnClickListener(v -> currentDialog.dismiss());
+        btnDialogSave.setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             if (TextUtils.isEmpty(name)) {
                 Toast.makeText(requireContext(), "请输入图纸名称", Toast.LENGTH_SHORT).show();

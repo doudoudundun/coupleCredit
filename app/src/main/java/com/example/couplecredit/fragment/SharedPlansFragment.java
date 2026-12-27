@@ -91,8 +91,6 @@ public class SharedPlansFragment extends Fragment implements SharedPlanAdapter.S
         rvSharedPlans.setAdapter(adapter);
 
         btnLoginPrompt.setOnClickListener(v -> startActivity(new Intent(requireContext(), LoginActivity.class)));
-        com.example.couplecredit.widget.liquid.LiquidPressHelper.attach(fabAddPlan, true);
-        com.example.couplecredit.widget.liquid.LiquidPressHelper.attach(fabRefreshPlan);
         fabAddPlan.setOnClickListener(v -> {
             if (!isLoggedIn) {
                 startActivity(new Intent(requireContext(), LoginActivity.class));
@@ -355,6 +353,7 @@ public class SharedPlansFragment extends Fragment implements SharedPlanAdapter.S
 
     private void showDialogWide(AlertDialog dialog) {
         dialog.show();
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(dialog, 0xFF07C160);
         android.view.Window window = dialog.getWindow();
         if (window != null) {
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -369,9 +368,11 @@ public class SharedPlansFragment extends Fragment implements SharedPlanAdapter.S
         dialog.show();
         Window window = dialog.getWindow();
         if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidOverlayBlur(window);
+        com.example.couplecredit.widget.liquid.LiquidWindowStyler.attachDialogWaterRipple(dialog, 0xFF07C160);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setDimAmount(0.32f);
+        window.setDimAmount(com.example.couplecredit.widget.liquid.LiquidWindowStyler.isCrossWindowBlurAvailable(window)
+                ? 0.22f : 0.32f);
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);

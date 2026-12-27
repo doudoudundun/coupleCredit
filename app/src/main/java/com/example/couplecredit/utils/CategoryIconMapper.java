@@ -1,6 +1,7 @@
 package com.example.couplecredit.utils;
 
 import com.example.couplecredit.R;
+import com.example.couplecredit.api.FinanceModels;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -45,6 +46,7 @@ public class CategoryIconMapper {
     static {
         // 支出分类图标
         CATEGORY_ICON_MAP.put("餐品", R.drawable.img_category_food);
+        CATEGORY_ICON_MAP.put("餐饮", R.drawable.img_category_food);
         CATEGORY_ICON_MAP.put("饮品", R.drawable.img_category_drink);
         CATEGORY_ICON_MAP.put("水果", R.drawable.img_category_fruit);
         CATEGORY_ICON_MAP.put("购物", R.drawable.img_category_shopping);
@@ -76,6 +78,35 @@ public class CategoryIconMapper {
         // 通用分类图标
         CATEGORY_ICON_MAP.put("生活", R.drawable.img_category_other);
         CATEGORY_ICON_MAP.put("其他", R.drawable.img_category_other);
+    }
+
+    /** 服务端 iconKey → 本地分类插画映射（与 iOS categoryAssets.ts 保持一致） */
+    private static final Map<String, Integer> ICON_KEY_MAP = new HashMap<>();
+    static {
+        ICON_KEY_MAP.put("food", R.drawable.img_category_food);
+        ICON_KEY_MAP.put("drink", R.drawable.img_category_drink);
+        ICON_KEY_MAP.put("fruit", R.drawable.img_category_fruit);
+        ICON_KEY_MAP.put("shopping", R.drawable.img_category_shopping);
+        ICON_KEY_MAP.put("transport", R.drawable.img_category_transport);
+        ICON_KEY_MAP.put("hotel", R.drawable.img_category_hotel);
+        ICON_KEY_MAP.put("entertainment", R.drawable.img_category_entertainment);
+        ICON_KEY_MAP.put("study", R.drawable.img_category_study);
+        ICON_KEY_MAP.put("medical", R.drawable.img_category_medical);
+        ICON_KEY_MAP.put("daily", R.drawable.img_category_daily);
+        ICON_KEY_MAP.put("travel", R.drawable.img_category_travel);
+        ICON_KEY_MAP.put("communication", R.drawable.img_category_communication);
+        ICON_KEY_MAP.put("social", R.drawable.img_category_social);
+        ICON_KEY_MAP.put("cosmetic", R.drawable.img_category_cosmetic);
+        ICON_KEY_MAP.put("member", R.drawable.img_category_member);
+        ICON_KEY_MAP.put("investment", R.drawable.img_category_investment);
+        ICON_KEY_MAP.put("parenting", R.drawable.img_category_parenting);
+        ICON_KEY_MAP.put("pet", R.drawable.img_category_pet);
+        ICON_KEY_MAP.put("decoration", R.drawable.img_category_decoration);
+        ICON_KEY_MAP.put("salary", R.drawable.img_category_salary);
+        ICON_KEY_MAP.put("parttime", R.drawable.img_category_parttime);
+        ICON_KEY_MAP.put("cashgift", R.drawable.img_category_cashgift);
+        ICON_KEY_MAP.put("financial", R.drawable.img_category_financial);
+        ICON_KEY_MAP.put("other", R.drawable.img_category_other);
     }
     
     // ==================== 分类关键词映射 ====================
@@ -157,6 +188,20 @@ public class CategoryIconMapper {
     public static int getIconForCategory(String category) {
         Integer iconResId = CATEGORY_ICON_MAP.get(category);
         return iconResId != null ? iconResId : R.drawable.img_category_other;
+    }
+
+    /**
+     * 解析服务端分类图标对应的本地插画资源；若分类使用自定义 emoji，则返回 0（由调用方直接绘制 emoji）。
+     */
+    public static int resolveIconDrawable(String name, FinanceModels.Icon icon) {
+        if (icon != null && "emoji".equals(icon.type) && icon.value != null && !icon.value.trim().isEmpty()) {
+            return 0;
+        }
+        if (icon != null && "iconKey".equals(icon.type) && icon.value != null) {
+            Integer byKey = ICON_KEY_MAP.get(icon.value);
+            if (byKey != null) return byKey;
+        }
+        return getIconForCategory(name);
     }
     
     /**

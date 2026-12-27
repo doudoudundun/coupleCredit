@@ -11,43 +11,49 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- Silk & Ceramic Editorial Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:background="@color/brand_green"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
             <ImageButton
                 android:id="@+id/btn_back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_period_circle_btn"
                 android:contentDescription="返回"
-                android:padding="12dp"
+                android:padding="9dp"
                 android:src="@drawable/ic_arrow_back"
-                app:tint="@color/white" />
+                app:tint="@color/text_title" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:fontFamily="sans-serif-medium"
                 android:text="共同小记"
-                android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textColor="@color/text_title"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btn_album"
-                android:layout_width="72dp"
-                android:layout_height="48dp"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_diary_pill_emerald_soft"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="回忆册"
-                android:textColor="@color/white"
-                android:textSize="14sp" />
+                android:textColor="@color/brand_green_deep"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -59,20 +65,28 @@
             <androidx.core.widget.NestedScrollView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:fillViewport="true">
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="12dp"
-                    android:paddingBottom="88dp">
+                    android:paddingStart="16dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="96dp">
 
+                    <!-- Editorial Journal Cover Card -->
                     <FrameLayout
+                        android:id="@+id/card_diary_cover"
                         android:layout_width="match_parent"
-                        android:layout_height="88dp"
+                        android:layout_height="112dp"
                         android:background="@drawable/bg_diary_card"
-                        android:clipToOutline="true">
+                        android:clipToOutline="true"
+                        android:elevation="2dp">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -81,54 +95,90 @@
                             android:scaleType="centerCrop"
                             android:src="@drawable/diary_cover" />
 
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_diary_cover_scrim" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:gravity="center_vertical"
                             android:orientation="vertical"
-                            android:padding="16dp">
+                            android:paddingStart="18dp"
+                            android:paddingTop="14dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="14dp">
 
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="平凡日子，也值得收藏"
-                                android:textColor="#355E45"
-                                android:textSize="17sp"
-                                android:textStyle="bold" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="22dp"
+                                    android:background="@drawable/bg_diary_pill_emerald_soft"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:gravity="center"
+                                    android:paddingStart="9dp"
+                                    android:paddingEnd="9dp"
+                                    android:text="私密手账 · 仅两人可见"
+                                    android:textColor="@color/brand_green_deep"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="仅两人可见"
-                                android:textColor="#4F6E5B"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="平凡日子，也值得收藏"
+                                android:textColor="#1F402E"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_month_summary"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="按月收录你们的日常瞬间"
+                                android:textColor="#4B6858"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </FrameLayout>
 
+                    <!-- Month Switcher Ceramic Card -->
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
                         android:background="@drawable/bg_diary_card"
+                        android:elevation="1dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingStart="4dp"
-                        android:paddingEnd="4dp">
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp">
 
                         <TextView
                             android:id="@+id/btn_prev_month"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_period_circle_btn"
                             android:gravity="center"
                             android:text="‹"
-                            android:textColor="@color/text_muted"
-                            android:textSize="24sp" />
+                            android:textColor="@color/text_title"
+                            android:textSize="20sp" />
 
                         <TextView
                             android:id="@+id/tv_month"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:textColor="@color/text_title"
                             android:textSize="16sp"
@@ -136,38 +186,51 @@
 
                         <TextView
                             android:id="@+id/btn_next_month"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_period_circle_btn"
                             android:gravity="center"
                             android:text="›"
-                            android:textColor="@color/text_muted"
-                            android:textSize="24sp" />
+                            android:textColor="@color/text_title"
+                            android:textSize="20sp" />
                     </LinearLayout>
 
+                    <!-- Full-Width Sunken Ceramic Scope Segment Track -->
                     <LinearLayout
+                        android:id="@+id/layout_scope_track"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_period_days_track"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:padding="4dp">
 
                         <TextView
                             android:id="@+id/btn_all"
-                            android:layout_width="72dp"
-                            android:layout_height="40dp"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_ceramic_segment_active"
+                            android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="全部"
-                            android:textColor="@color/brand_green"
-                            android:textSize="14sp" />
+                            android:textColor="@color/brand_green_deep"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btn_mine"
-                            android:layout_width="88dp"
-                            android:layout_height="40dp"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1"
+                            android:background="@android:color/transparent"
+                            android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="只看我的"
                             android:textColor="@color/text_muted"
-                            android:textSize="14sp" />
+                            android:textSize="13.5sp" />
                     </LinearLayout>
 
                     <TextView
@@ -175,8 +238,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_diary_card"
                         android:gravity="center"
-                        android:padding="24dp"
+                        android:paddingStart="20dp"
+                        android:paddingTop="32dp"
+                        android:paddingEnd="20dp"
+                        android:paddingBottom="32dp"
                         android:textColor="@color/text_muted"
                         android:textSize="14sp"
                         android:visibility="gone" />
@@ -185,37 +252,49 @@
                         android:id="@+id/timeline_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
                         android:orientation="vertical" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btn_load_more"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="6dp"
                         android:background="@drawable/bg_diary_outline_button"
                         android:backgroundTint="@null"
+                        android:fontFamily="sans-serif-medium"
                         android:padding="0dp"
+                        android:stateListAnimator="@null"
                         android:text="加载更多"
                         android:textAllCaps="false"
-                        android:textColor="@color/brand_green"
+                        android:textColor="@color/brand_green_deep"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </LinearLayout>
 
+    <!-- Floating Liquid Emerald Write Pill FAB -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btn_write_diary"
-        android:layout_width="132dp"
+        android:layout_width="wrap_content"
         android:layout_height="52dp"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="18dp"
         android:background="@drawable/bg_diary_button"
         android:backgroundTint="@null"
-        android:padding="0dp"
+        android:elevation="6dp"
+        android:fontFamily="sans-serif-medium"
+        android:minWidth="126dp"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:stateListAnimator="@null"
         android:text="＋ 写小记"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="16sp"
+        android:textSize="15.5sp"
         android:textStyle="bold" />
 </FrameLayout>

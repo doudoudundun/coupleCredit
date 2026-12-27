@@ -132,6 +132,40 @@ test("period PUT leaves an empty patch untouched and rejects invalid dates", asy
   assert.deepEqual(writes, []);
 });
 
+test("period POST supports optional endDate and rejects endDate earlier than startDate", async () => {
+  const inserts = [];
+  const router = createPeriodRouter({
+    pool: {
+      async execute(sql, params) {
+        if (sql.includes("FROM couple_relationships")) return [[relationship]];
+        if (sql.startsWith("UPDATE period_records SET end_date")) return [{ affectedRows: 0 }];
+        if (sql.startsWith("INSERT INTO period_records")) {
+          inserts.push(params);
+          return [{ insertId: 19 }];
+        }
+        return [[]];
+      },
+    },
+  });
+  const res = {
+    statusCode: 200,
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.payload = payload; },
+  };
+  const postHandler = router.stack.find(({ route }) => route?.path === "/" && route.methods.post)
+    .route.stack[0].handle;
+
+  await postHandler({ userId: 41, params: {}, body: { startDate: "2026-12-10", endDate: "2026-12-14", note: "默认5天" } }, res, (err) => { throw err; });
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.payload.data.id, 19);
+  assert.deepEqual(inserts[0], [41, 91, "2026-12-10", "2026-12-14", "默认5天"]);
+
+  await assert.rejects(
+    postHandler({ userId: 41, params: {}, body: { startDate: "2026-12-10", endDate: "2026-12-08" } }, res, (err) => { throw err; }),
+    { status: 400, code: "INVALID_REQUEST" }
+  );
+});
+
 test("plan.entry writes positive cents for deposits and negative cents for withdrawals", async () => {
   const events = [];
   const pool = transactionPool(

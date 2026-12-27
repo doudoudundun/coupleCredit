@@ -21,16 +21,15 @@ import com.example.couplecredit.R;
 import com.google.android.material.button.MaterialButton;
 
 /**
- * Apple Liquid Glass 风格胶囊按钮（兼容全局 {@code <Button>} 自动升级与独立复用）。
+ * Apple Liquid Glass v2.0 胶囊按钮（兼容全局 {@code <Button>} / {@code <AppCompatButton>} 自动升级）。
  *
  * <p>特性：
  * <ul>
- *   <li>标准按钮与显式声明的 {@code LiquidButton} 自动采用完全胶囊圆角（9999dp）、
- *       135° 双重菲涅尔内高光、柔和接触阴影（悬浮 8dp → 按压 2dp）与品牌绿着色玻璃/磨砂玻璃材质；</li>
- *   <li>保留已有自定义业务背景（如报表/计划/经期等专属按钮背景）的语义色，同时统一叠加
- *       弹簧按压（ω=16, ζ=0.60）、触点辐射高光、非对称双轴液体回弹（ωx=17/ζx=0.42, ωy=12/ζy=0.34）
- *       与轻盈菲涅尔高光边；</li>
- *   <li>对无边框文字按钮（如弹窗取消按钮）保持通透无底色，仅提供克制的弹簧按压反馈。</li>
+ *   <li>标准按钮、{@code AppCompatButton} 与显式声明的 {@code LiquidButton} 自动采用完全胶囊圆角（9999dp）、
+ *       顶部液面镜面弧光、135° 双重菲涅尔内高光、柔和接触阴影（悬浮 8dp → 按压 2dp）与着色/磨砂液态玻璃材质；</li>
+ *   <li>通过 {@code getResourceEntryName} 智能解析历史业务按钮背景（如主绿按钮、取消白/灰按钮、描边按钮、
+ *       危险红按钮与纯色背景按钮），保留其业务语义色并统一升级为完整液态玻璃胶囊；</li>
+ *   <li>对无边框文字按钮（如弹窗透明取消按钮）保持通透无底色，仅提供克制的弹簧按压反馈。</li>
  * </ul>
  */
 public class LiquidButton extends MaterialButton {
@@ -129,8 +128,10 @@ public class LiquidButton extends MaterialButton {
 
         boolean explicitStyle = requestedStyle != STYLE_AUTO;
         String bgAttr = attrs != null ? attrs.getAttributeValue(ANDROID_NS, "background") : null;
+        int bgResId = attrs != null ? attrs.getAttributeResourceValue(ANDROID_NS, "background", 0) : 0;
+        String bgResName = resolveResourceEntryName(bgResId);
         boolean hasExplicitBackgroundAttr = bgAttr != null && !bgAttr.isEmpty();
-        boolean isBorderless = !explicitStyle && isLikelyBorderless(attrs, bgAttr);
+        boolean isBorderless = !explicitStyle && isLikelyBorderless(attrs, bgAttr, bgResName);
 
         if (isBorderless) {
             renderFullGlassSurface = false;
@@ -142,7 +143,6 @@ public class LiquidButton extends MaterialButton {
         }
 
         if (explicitStyle || !hasExplicitBackgroundAttr) {
-            // 完整液态玻璃胶囊表面
             int resolvedStyle = resolveGlassStyle(requestedStyle);
             int customFill = 0;
             if (!explicitStyle) {
@@ -160,22 +160,79 @@ public class LiquidButton extends MaterialButton {
                 }
             }
             enableFullGlassSurface(resolvedStyle, customFill);
-        } else {
-            // 已有自定义 background drawable：保留其语义色，叠加轻盈液态玻璃高光与弹簧反馈
-            renderFullGlassSurface = false;
-            renderGlassOverlay = true;
-            darkOverlaySurface = isDarkTextBackground();
-            pressHelper.setPressedScale(LiquidMotion.PRESS_SCALE);
-            float baseElev = getElevation();
-            if (baseElev > 0f) {
-                pressHelper.setDriveElevation(true);
-                pressHelper.setElevationRange(baseElev, Math.min(baseElev * 0.35f,
-                        getResources().getDimension(R.dimen.lg_elevation_pressed)));
-                LiquidGlassSurface.applySoftShadowColors(this);
-            } else {
-                pressHelper.setDriveElevation(false);
+            return;
+        }
+
+        // 智能识别常见旧按钮背景 / 纯色背景，直接升级为饱满的完整液态玻璃胶囊
+        if (tryUpgradeLegacyBackgroundToFullGlass(bgResName)) {
+            return;
+        }
+
+        // 其他定制 drawable 背景：保留原语义并叠加更清晰的液态玻璃高光、反射与弹簧反馈
+        renderFullGlassSurface = false;
+        renderGlassOverlay = true;
+        darkOverlaySurface = isLightText();
+        pressHelper.setPressedScale(LiquidMotion.PRESS_SCALE);
+        float baseElev = Math.max(getElevation(), getResources().getDimension(R.dimen.lg_elevation_card));
+        LiquidGlassSurface.applySoftShadowColors(this);
+        pressHelper.setDriveElevation(true);
+        pressHelper.setElevationRange(baseElev, Math.min(baseElev * 0.35f,
+                getResources().getDimension(R.dimen.lg_elevation_pressed)));
+    }
+
+    private boolean tryUpgradeLegacyBackgroundToFullGlass(@Nullable String bgResName) {
+        Drawable bg = getBackground();
+        // 1. 纯色背景（如 android:background="@color/nav_selected" / "@color/couple_pink" / "@color/border_light"）
+        if (bg instanceof ColorDrawable) {
+            int color = ((ColorDrawable) bg).getColor();
+            if (Color.alpha(color) > 20) {
+                if (isNearWhite(color) || ColorUtils.calculateLuminance(color) > 0.78) {
+                    enableFullGlassSurface(LiquidGlassSurface.STYLE_FROSTED, 0);
+                } else {
+                    enableFullGlassSurface(LiquidGlassSurface.STYLE_ACCENT, color);
+                }
+                return true;
             }
         }
+
+        if (bgResName == null) {
+            return false;
+        }
+        String lower = bgResName.toLowerCase();
+
+        // 2. 描边按钮
+        if (lower.contains("outline")) {
+            enableFullGlassSurface(LiquidGlassSurface.STYLE_OUTLINED, 0);
+            return true;
+        }
+        // 3. 取消 / 次级按钮 -> 磨砂白液态玻璃胶囊
+        if (lower.contains("cancel") || lower.contains("secondary_button")
+                || lower.contains("gray_rounded") || lower.contains("btn_white")) {
+            enableFullGlassSurface(LiquidGlassSurface.STYLE_FROSTED, 0);
+            return true;
+        }
+        // 4. 删除 / 危险按钮 -> 珊瑚红着色液态玻璃胶囊
+        if (lower.contains("delete") || lower.contains("danger") || lower.contains("red_button")) {
+            enableFullGlassSurface(LiquidGlassSurface.STYLE_ACCENT,
+                    ContextCompat.getColor(getContext(), R.color.expense_red));
+            return true;
+        }
+        // 5. 常见主操作按钮 -> 品牌绿着色液态玻璃胶囊（若文字偏暗说明原本是浅色底，改为磨砂玻璃）
+        if (lower.contains("button") || lower.contains("btn_") || lower.contains("primary")
+                || lower.contains("save_button") || lower.contains("green_pill")) {
+            if (isLightText()) {
+                int customTint = 0;
+                ColorStateList tint = getBackgroundTintList();
+                if (tint != null && Color.alpha(tint.getDefaultColor()) > 20 && !isNearWhite(tint.getDefaultColor())) {
+                    customTint = tint.getDefaultColor();
+                }
+                enableFullGlassSurface(LiquidGlassSurface.STYLE_ACCENT, customTint);
+            } else {
+                enableFullGlassSurface(LiquidGlassSurface.STYLE_FROSTED, 0);
+            }
+            return true;
+        }
+        return false;
     }
 
     private void enableFullGlassSurface(int surfaceStyle, @ColorInt int customFill) {
@@ -186,31 +243,37 @@ public class LiquidButton extends MaterialButton {
             glassSurface.setCustomBaseColor(customFill);
         }
 
-        // 清掉 MaterialButton 的实心底与默认水波纹，改由 LiquidGlassSurface + 触点高光统一绘制
         setInsetTop(0);
         setInsetBottom(0);
         setCornerRadius(getResources().getDimensionPixelSize(R.dimen.lg_radius_pill));
         setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        setBackgroundColor(Color.TRANSPARENT);
         setRippleColor(ColorStateList.valueOf(Color.TRANSPARENT));
         setStrokeWidth(0);
 
         float restElev = getResources().getDimension(R.dimen.lg_elevation_rest);
         float pressedElev = getResources().getDimension(R.dimen.lg_elevation_pressed);
         if (surfaceStyle == LiquidGlassSurface.STYLE_OUTLINED) {
-            restElev *= 0.5f;
-            pressedElev *= 0.5f;
+            restElev = 0f;
+            pressedElev = 0f;
+        } else if (surfaceStyle == LiquidGlassSurface.STYLE_FROSTED) {
+            restElev *= 0.45f;
+            pressedElev *= 0.45f;
         }
         LiquidGlassSurface.configurePillOutlineAndShadow(this, restElev);
-        pressHelper.setDriveElevation(true);
+        if (surfaceStyle == LiquidGlassSurface.STYLE_ACCENT) {
+            int shadowTint = customFill != 0 ? customFill : glassSurface.getAccentColor();
+            LiquidGlassSurface.applyTintedShadowColor(this, shadowTint);
+        }
+        pressHelper.setDriveElevation(restElev > 0f);
         pressHelper.setElevationRange(restElev, pressedElev);
         pressHelper.setPressedScale(LiquidMotion.PRESS_SCALE);
 
-        // 若显式切换为磨砂浅色或描边玻璃且文字仍是默认白色，则同步高可读深色文字
         if (requestedStyle == STYLE_FROSTED || requestedStyle == STYLE_OUTLINED) {
             boolean night = glassSurface.isNightMode();
             int defaultText = ContextCompat.getColor(getContext(),
                     requestedStyle == STYLE_OUTLINED
-                            ? R.color.lg_accent
+                            ? R.color.brand_green_deep
                             : (night ? R.color.lg_text_primary_night : R.color.lg_text_primary));
             setTextColor(defaultText);
         }
@@ -229,11 +292,13 @@ public class LiquidButton extends MaterialButton {
         }
     }
 
-    private boolean isLikelyBorderless(@Nullable AttributeSet attrs, @Nullable String bgAttr) {
-        if (bgAttr != null) {
-            if (bgAttr.contains("selectableItemBackground") || bgAttr.contains("transparent")) {
-                return true;
-            }
+    private boolean isLikelyBorderless(@Nullable AttributeSet attrs, @Nullable String bgAttr,
+                                       @Nullable String bgResName) {
+        if (bgAttr != null && (bgAttr.contains("selectableItemBackground") || bgAttr.contains("transparent"))) {
+            return true;
+        }
+        if (bgResName != null && (bgResName.contains("selectable_item") || bgResName.contains("transparent"))) {
+            return true;
         }
         Drawable bg = getBackground();
         if (bg instanceof ColorDrawable && Color.alpha(((ColorDrawable) bg).getColor()) == 0) {
@@ -241,7 +306,6 @@ public class LiquidButton extends MaterialButton {
         }
         ColorStateList tint = getBackgroundTintList();
         if (tint != null && Color.alpha(tint.getDefaultColor()) == 0 && bgAttr == null) {
-            // Material TextButton / AlertDialog buttonBarButtonStyle 默认背景透明
             return true;
         }
         if (attrs != null) {
@@ -257,7 +321,19 @@ public class LiquidButton extends MaterialButton {
         return false;
     }
 
-    private boolean isDarkTextBackground() {
+    @Nullable
+    private String resolveResourceEntryName(int resId) {
+        if (resId == 0) {
+            return null;
+        }
+        try {
+            return getResources().getResourceEntryName(resId);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private boolean isLightText() {
         int textColor = getCurrentTextColor();
         return ColorUtils.calculateLuminance(textColor) > 0.65;
     }
