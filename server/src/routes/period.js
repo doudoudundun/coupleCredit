@@ -149,8 +149,8 @@ function createPeriodRouter({ pool }) {
       const relationshipId = relationship ? relationship.relationship_id : null;
 
       await pool.execute(
-        `UPDATE period_records SET end_date = ?, updated_at = NOW() WHERE user_id = ? AND end_date IS NULL`,
-        [startDate, userId]
+        `UPDATE period_records SET end_date = ?, updated_at = NOW() WHERE user_id = ? AND end_date IS NULL AND start_date <= ?`,
+        [startDate, userId, startDate]
       );
 
       const [result] = await pool.execute(

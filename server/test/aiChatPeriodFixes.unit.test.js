@@ -132,13 +132,17 @@ test("period PUT leaves an empty patch untouched and rejects invalid dates", asy
   assert.deepEqual(writes, []);
 });
 
-test("period POST supports optional endDate and rejects endDate earlier than startDate", async () => {
+test("period POST supports optional endDate, rejects endDate earlier than startDate, and only auto-closes earlier open records", async () => {
   const inserts = [];
+  const updates = [];
   const router = createPeriodRouter({
     pool: {
       async execute(sql, params) {
         if (sql.includes("FROM couple_relationships")) return [[relationship]];
-        if (sql.startsWith("UPDATE period_records SET end_date")) return [{ affectedRows: 0 }];
+        if (sql.startsWith("UPDATE period_records SET end_date")) {
+          updates.push([sql, params]);
+          return [{ affectedRows: 0 }];
+        }
         if (sql.startsWith("INSERT INTO period_records")) {
           inserts.push(params);
           return [{ insertId: 19 }];
@@ -159,6 +163,9 @@ test("period POST supports optional endDate and rejects endDate earlier than sta
   assert.equal(res.statusCode, 201);
   assert.equal(res.payload.data.id, 19);
   assert.deepEqual(inserts[0], [41, 91, "2026-12-10", "2026-12-14", "默认5天"]);
+  assert.equal(updates.length, 1);
+  assert.match(updates[0][0], /AND start_date <= \?/);
+  assert.deepEqual(updates[0][1], ["2026-12-10", 41, "2026-12-10"]);
 
   await assert.rejects(
     postHandler({ userId: 41, params: {}, body: { startDate: "2026-12-10", endDate: "2026-12-08" } }, res, (err) => { throw err; }),
