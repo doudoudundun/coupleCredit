@@ -25,12 +25,14 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
 import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
+import com.example.couplecredit.utils.DataLocalCache;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
@@ -118,6 +120,7 @@ public class PeriodActivity extends AppCompatActivity {
         initViews();
         setupListeners();
         updateDefaultDaysUi();
+        loadCachedRecords();
         updatePredictionCard();
         updateButtons();
         calendarAdapter.refreshData();
@@ -302,27 +305,46 @@ public class PeriodActivity extends AppCompatActivity {
         }
     }
 
+    private String periodCacheKey() {
+        return "period_records_" + currentUserId;
+    }
+
+    private void applyPeriodResponse(@Nullable AuthApiModels.PeriodListResponse response) {
+        if (response == null || response.data == null) return;
+        records.clear();
+        if (response.data.records != null) {
+            records.addAll(response.data.records);
+        }
+        averageCycleDays = response.data.averageCycleDays;
+        predictedNextStart = response.data.predictedNextStart;
+        partnerAverageCycleDays = response.data.partnerAverageCycleDays;
+        partnerPredictedNextStart = response.data.partnerPredictedNextStart;
+
+        updatePredictionCard();
+        updateRecordList();
+        updateButtons();
+        calendarAdapter.refreshData();
+    }
+
+    private void loadCachedRecords() {
+        String cached = DataLocalCache.get(this, periodCacheKey());
+        if (cached == null || cached.isEmpty()) return;
+        try {
+            AuthApiModels.PeriodListResponse parsed =
+                    AuthApiClient.GSON.fromJson(cached, AuthApiModels.PeriodListResponse.class);
+            applyPeriodResponse(parsed);
+        } catch (Exception ignored) {
+        }
+    }
+
     private void loadRecords() {
         AuthApiClient.getPeriodRecords(this, currentUserId, new AuthApiClient.PeriodListCallback() {
             @Override
             public void onSuccess(AuthApiModels.PeriodListResponse response) {
-                runOnUiThread(() -> {
-                    if (response.data != null) {
-                        records.clear();
-                        if (response.data.records != null) {
-                            records.addAll(response.data.records);
-                        }
-                        averageCycleDays = response.data.averageCycleDays;
-                        predictedNextStart = response.data.predictedNextStart;
-                        partnerAverageCycleDays = response.data.partnerAverageCycleDays;
-                        partnerPredictedNextStart = response.data.partnerPredictedNextStart;
-
-                        updatePredictionCard();
-                        updateRecordList();
-                        updateButtons();
-                        calendarAdapter.refreshData();
-                    }
-                });
+                if (response != null && response.data != null) {
+                    DataLocalCache.put(PeriodActivity.this, periodCacheKey(), AuthApiClient.GSON.toJson(response));
+                }
+                runOnUiThread(() -> applyPeriodResponse(response));
             }
 
             @Override
@@ -433,7 +455,7 @@ public class PeriodActivity extends AppCompatActivity {
     }
 
     private void updateRecordList() {
-        recordAdapter.notifyDataSetChanged();
+        recordAdapter.submitRecords(records);
         tvRecordCountPill.setText(records.size() + " 次");
         emptyRecordsWrap.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
         rvRecords.setVisibility(records.isEmpty() ? View.GONE : View.VISIBLE);
@@ -540,14 +562,14 @@ public class PeriodActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteRecord(AuthApiModels.PeriodRecordData record) {
-        AlertDialog confirm = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                .setTitle("删除经期记录")
-                .setMessage("确定要删除 " + record.startDate + " 开始的经期记录吗？")
-                .setPositiveButton("删除", (d, w) -> deleteRecord(record.id))
-                .setNegativeButton("取消", null)
-                .create();
-        confirm.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(confirm, 0xFFDC2626);
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "删除经期记录",
+                "确定要删除 " + record.startDate + " 开始的经期记录吗？",
+                "确认删除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> deleteRecord(record.id));
     }
 
     // ---- Modern Silk & Ceramic Record / Edit Dialog with Default Days Selector ----
@@ -1066,7 +1088,8 @@ public class PeriodActivity extends AppCompatActivity {
     // ---- Record List Adapter ----
 
     static class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder> {
-        private final List<AuthApiModels.PeriodRecordData> records;
+        private final List<AuthApiModels.PeriodRecordData> records = new ArrayList<>();
+        private final List<String> fingerprints = new ArrayList<>();
         private final int currentUserId;
         private final DateTimeFormatter dotFmt;
         private final Listener listener;
@@ -1097,12 +1120,52 @@ public class PeriodActivity extends AppCompatActivity {
             }
         }
 
-        RecordAdapter(List<AuthApiModels.PeriodRecordData> records, int currentUserId,
+        RecordAdapter(List<AuthApiModels.PeriodRecordData> initialRecords, int currentUserId,
                       DateTimeFormatter dotFmt, Listener listener) {
-            this.records = records;
             this.currentUserId = currentUserId;
             this.dotFmt = dotFmt;
             this.listener = listener;
+            if (initialRecords != null) {
+                for (AuthApiModels.PeriodRecordData item : initialRecords) {
+                    this.records.add(item);
+                    this.fingerprints.add(fingerprintOf(item));
+                }
+            }
+        }
+
+        void submitRecords(List<AuthApiModels.PeriodRecordData> nextRecords) {
+            List<AuthApiModels.PeriodRecordData> oldItems = new ArrayList<>(records);
+            List<String> oldPrints = new ArrayList<>(fingerprints);
+            List<AuthApiModels.PeriodRecordData> newItems = nextRecords != null ? new ArrayList<>(nextRecords) : new ArrayList<>();
+            List<String> newPrints = new ArrayList<>(newItems.size());
+            for (AuthApiModels.PeriodRecordData item : newItems) {
+                newPrints.add(fingerprintOf(item));
+            }
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override public int getOldListSize() { return oldItems.size(); }
+                @Override public int getNewListSize() { return newItems.size(); }
+                @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                    return recordStableId(oldItems.get(oldPos)).equals(recordStableId(newItems.get(newPos)));
+                }
+                @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                    return oldPrints.get(oldPos).equals(newPrints.get(newPos));
+                }
+            });
+            records.clear();
+            records.addAll(newItems);
+            fingerprints.clear();
+            fingerprints.addAll(newPrints);
+            diff.dispatchUpdatesTo(this);
+        }
+
+        private static String recordStableId(AuthApiModels.PeriodRecordData r) {
+            if (r == null) return "";
+            return r.id > 0 ? ("id:" + r.id) : (r.userId + ":" + r.startDate);
+        }
+
+        private static String fingerprintOf(AuthApiModels.PeriodRecordData r) {
+            if (r == null) return "";
+            return r.id + "|" + r.userId + "|" + r.startDate + "|" + r.endDate + "|" + r.note + "|" + r.userName;
         }
 
         @NonNull

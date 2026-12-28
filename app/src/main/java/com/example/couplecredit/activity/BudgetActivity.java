@@ -29,6 +29,7 @@ import com.example.couplecredit.api.CategoryApiClient;
 import com.example.couplecredit.api.FinanceModels;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.utils.CategoryIconMapper;
+import com.example.couplecredit.utils.DataLocalCache;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
@@ -138,7 +139,10 @@ public class BudgetActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { handleBack(); }
         });
-        if (!restoreDraft(savedInstanceState)) refresh();
+        if (!restoreDraft(savedInstanceState)) {
+            loadCachedMonth();
+            refresh();
+        }
     }
 
     private void bindViews() {
@@ -207,7 +211,43 @@ public class BudgetActivity extends AppCompatActivity {
             month = 12;
             year -= 1;
         }
+        loadCachedMonth();
         refresh();
+    }
+
+    private String budgetSnapshotCacheKey() {
+        return "budget_snap_" + UserInfoManager.getCurrentUserId(this) + "_" + year + "_" + month;
+    }
+
+    private String budgetCollectionCacheKey() {
+        return "budget_exp_col_" + UserInfoManager.getCurrentUserId(this);
+    }
+
+    private String budgetPageCacheKey() {
+        return "budget_exp_page_" + UserInfoManager.getCurrentUserId(this);
+    }
+
+    private void loadCachedMonth() {
+        if (editGuard.isDirty()) return;
+        String snapJson = DataLocalCache.get(this, budgetSnapshotCacheKey());
+        if (snapJson == null || snapJson.isEmpty()) return;
+        try {
+            Gson gson = new Gson();
+            FinanceModels.BudgetSnapshot cachedSnap = gson.fromJson(snapJson, FinanceModels.BudgetSnapshot.class);
+            if (cachedSnap == null) return;
+            String colJson = DataLocalCache.get(this, budgetCollectionCacheKey());
+            String pageJson = DataLocalCache.get(this, budgetPageCacheKey());
+            FinanceModels.CategoryCollection cachedCol = (colJson != null && !colJson.isEmpty())
+                    ? gson.fromJson(colJson, FinanceModels.CategoryCollection.class) : null;
+            FinanceModels.CategoryPage cachedPage = (pageJson != null && !pageJson.isEmpty())
+                    ? gson.fromJson(pageJson, FinanceModels.CategoryPage.class) : null;
+            snapshot = cachedSnap;
+            budgetByCategory.clear();
+            budgetByCategory.putAll(cachedSnap.byCategoryId());
+            tvMonth.setText(year + "年" + month + "月");
+            render(cachedCol, cachedPage);
+        } catch (Exception ignored) {
+        }
     }
 
     private void refresh() {
@@ -230,6 +270,7 @@ public class BudgetActivity extends AppCompatActivity {
                 snapshot = loaded;
                 budgetByCategory.clear();
                 budgetByCategory.putAll(loaded.byCategoryId());
+                DataLocalCache.put(BudgetActivity.this, budgetSnapshotCacheKey(), new Gson().toJson(loaded));
                 CategoryApiClient.listCollections(BudgetActivity.this, CategoryApiClient.DOMAIN_BILLS,
                         collectionsCallback);
             }
@@ -256,6 +297,9 @@ public class BudgetActivity extends AppCompatActivity {
                             FinanceModels.STATUS_ACTIVE, new CategoryApiClient.CategoriesCallback() {
                                 @Override
                                 public void onSuccess(FinanceModels.CategoryPage page) {
+                                    Gson gson = new Gson();
+                                    DataLocalCache.put(BudgetActivity.this, budgetCollectionCacheKey(), gson.toJson(expense));
+                                    DataLocalCache.put(BudgetActivity.this, budgetPageCacheKey(), gson.toJson(page));
                                     render(expense, page);
                                     finishLoad();
                                 }
@@ -676,14 +720,14 @@ public class BudgetActivity extends AppCompatActivity {
             finish();
             return;
         }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("放弃未保存的预算？")
-                .setMessage("离开后本次修改不会生效。")
-                .setNegativeButton("继续编辑", null)
-                .setPositiveButton("放弃离开", (d, which) -> finish())
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "放弃未保存的预算？",
+                "离开后本次修改不会生效。",
+                "放弃离开",
+                "继续编辑",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                this::finish);
     }
 
     @Override

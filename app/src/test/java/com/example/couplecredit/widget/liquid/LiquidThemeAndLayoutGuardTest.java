@@ -263,11 +263,11 @@ public class LiquidThemeAndLayoutGuardTest {
         String diaryHomeJava = read("src/main/java/com/example/couplecredit/activity/DiaryHomeActivity.java");
         String diaryDetailJava = read("src/main/java/com/example/couplecredit/activity/DiaryDetailActivity.java");
         String diaryEditJava = read("src/main/java/com/example/couplecredit/activity/DiaryEditActivity.java");
-        assertTrue("Diary activities must wire DiaryUiHelper photo grid, water ripples, and liquid frosted dialogs",
+        assertTrue("Diary activities must wire DiaryUiHelper photo grid, water ripples, and Silk frosted dialogs",
                 diaryHomeJava.contains("DiaryUiHelper.renderPhotoGrid(")
                         && diaryHomeJava.contains("LiquidWaterRippleDrawable")
-                        && diaryDetailJava.contains("LiquidWindowStyler.applyLiquidDialogStyle(")
-                        && diaryEditJava.contains("LiquidWindowStyler.applyLiquidDialogStyle("));
+                        && diaryDetailJava.contains("DialogHelper.showConfirm(")
+                        && diaryEditJava.contains("DialogHelper.showConfirm("));
 
         // 情侣关系 & 聊天背景设置柔瓷重设计守护
         String coupleXml = read("src/main/res/layout/activity_couple_binding.xml");
@@ -303,9 +303,9 @@ public class LiquidThemeAndLayoutGuardTest {
                         && budgetXml.contains("@+id/tv_hero_amount")
                         && budgetXml.contains("@+id/tv_kpi_categories")
                         && budgetXml.contains("@drawable/bg_diary_button"));
-        assertTrue("BudgetActivity must wire CategoryIconMapper, frosted unsaved dialog, and tap ripples",
+        assertTrue("BudgetActivity must wire CategoryIconMapper, Silk frosted unsaved dialog, and tap ripples",
                 budgetJava.contains("CategoryIconMapper.resolveIconDrawable(")
-                        && budgetJava.contains("LiquidWindowStyler.applyLiquidDialogStyle(")
+                        && budgetJava.contains("DialogHelper.showConfirm(")
                         && budgetJava.contains("LiquidWaterRippleDrawable"));
 
         String catXml = read("src/main/res/layout/activity_category_manage.xml");
@@ -338,10 +338,10 @@ public class LiquidThemeAndLayoutGuardTest {
                         && calorieGoalXml.contains("@+id/chip_goal_2000")
                         && calorieGoalXml.contains("@drawable/bg_fin_input")
                         && calorieGoalXml.contains("@drawable/bg_diary_button"));
-        assertTrue("CalorieActivity must wire 3-state progress drawables, frosted delete dialog, and water ripples",
+        assertTrue("CalorieActivity must wire 3-state progress drawables, Silk frosted delete dialog, and water ripples",
                 calorieJava.contains("bg_calorie_progress_over")
                         && calorieJava.contains("bg_calorie_progress_warn")
-                        && calorieJava.contains("LiquidWindowStyler.applyLiquidDialogStyle(")
+                        && calorieJava.contains("DialogHelper.showConfirm(")
                         && calorieJava.contains("LiquidWaterRippleDrawable"));
 
         String foodAiXml = read("src/main/res/layout/activity_food_ai.xml");
@@ -351,8 +351,9 @@ public class LiquidThemeAndLayoutGuardTest {
                         && foodAiXml.contains("@drawable/bg_asset_hero_card")
                         && foodAiXml.contains("@drawable/bg_fin_kpi_tile")
                         && foodAiXml.contains("@drawable/bg_diary_button"));
-        assertTrue("FoodAiActivity must wire liquid frosted dialog and tap water ripples",
-                foodAiJava.contains("LiquidWindowStyler.applyLiquidDialogStyle(")
+        assertTrue("FoodAiActivity must wire Silk frosted dialog and tap water ripples",
+                (foodAiJava.contains("LiquidWindowStyler.applyLiquidDialogStyle(")
+                        || foodAiJava.contains("DialogHelper.showChoices("))
                         && foodAiJava.contains("LiquidWaterRippleDrawable"));
 
         String cartXml = read("src/main/res/layout/activity_cart.xml");
@@ -449,7 +450,9 @@ public class LiquidThemeAndLayoutGuardTest {
             assertTrue(dialogHost + " must wire LiquidWindowStyler or DialogHelper liquid frosted styling",
                     src.contains("LiquidWindowStyler.applyLiquid")
                             || src.contains("DialogHelper.showLiquid(")
-                            || src.contains("DialogHelper.showWide"));
+                            || src.contains("DialogHelper.showWide")
+                            || src.contains("DialogHelper.showConfirm(")
+                            || src.contains("DialogHelper.showChoices("));
         }
         for (String legacyDialogXml : new String[]{
                 "src/main/res/layout/dialog_ai_extraction_edit.xml",
@@ -522,18 +525,177 @@ public class LiquidThemeAndLayoutGuardTest {
                 "src/main/java/com/example/couplecredit/adapter/AccountAdapter.java",
                 "src/main/java/com/example/couplecredit/adapter/BeadBlueprintAdapter.java",
                 "src/main/java/com/example/couplecredit/adapter/BeadBlueprintColorAdapter.java",
-                "src/main/java/com/example/couplecredit/adapter/RestaurantAdapter.java"
+                "src/main/java/com/example/couplecredit/adapter/RestaurantAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/FoodAiItemAdapter.java",
+                "src/main/java/com/example/couplecredit/adapter/ReportBillAdapter.java"
         }) {
             String adapterSrc = read(diffAdapter);
             assertTrue(diffAdapter + " must use DiffUtil for incremental list updates",
                     adapterSrc.contains("DiffUtil.calculateDiff"));
         }
 
+        // Optimization 1+4: Activity SWR DataLocalCache, remaining DiffUtil pages, Room 2.7.2 alignment, signed Release & ProGuard
+        String periodJava = read("src/main/java/com/example/couplecredit/activity/PeriodActivity.java");
+        assertTrue("PeriodActivity must use DataLocalCache SWR and DiffUtil RecordAdapter",
+                periodJava.contains("DataLocalCache.get(")
+                        && periodJava.contains("DataLocalCache.put(")
+                        && periodJava.contains("DiffUtil.calculateDiff"));
+        assertTrue("BudgetActivity must use DataLocalCache SWR for instant month open",
+                budgetJava.contains("DataLocalCache.get(")
+                        && budgetJava.contains("DataLocalCache.put("));
+        assertTrue("CartActivity must use DiffUtil CartAdapter without notifyDataSetChanged",
+                cartJava.contains("DiffUtil.calculateDiff")
+                        && !cartJava.contains("cartAdapter.notifyDataSetChanged()"));
+        assertTrue("FoodAiActivity must submit items via FoodAiItemAdapter.submitItems",
+                foodAiJava.contains("adapter.submitItems(items)")
+                        && !foodAiJava.contains(" adapter.notifyDataSetChanged()"));
+        String catBillsJava = read("src/main/java/com/example/couplecredit/activity/CategoriesBillViewActivity.java");
+        assertTrue("CategoriesBillViewActivity must dispatch DiffUtil submitItems to BillAdapter and ReportBillAdapter",
+                catBillsJava.contains("submitDisplayItems()")
+                        && catBillsJava.contains("((BillAdapter) billAdapter).submitItems(displayItems)")
+                        && catBillsJava.contains("((ReportBillAdapter) billAdapter).submitItems(displayItems)"));
+
+        String gradleKts = read("build.gradle.kts");
+        assertTrue("app/build.gradle.kts must align Room runtime & compiler on 2.7.2 and sign release builds",
+                gradleKts.contains("room-runtime:2.7.2")
+                        && gradleKts.contains("room-compiler:2.7.2")
+                        && gradleKts.contains("signingConfig ="));
+        String proguard = read("proguard-rules.pro");
+        assertTrue("proguard-rules.pro must retain custom View subclasses in app packages for R8",
+                proguard.contains("extends android.view.View"));
+
         String skeletonSrc = read("src/main/java/com/example/couplecredit/widget/liquid/CeramicSkeletonView.java");
         String reviewLayout = read("src/main/res/layout/activity_nutrition_review.xml");
         assertTrue("CeramicSkeletonView must exist and be wired into review loading state",
                 skeletonSrc.contains("class CeramicSkeletonView")
                         && reviewLayout.contains("CeramicSkeletonView"));
+
+        // Optimization 2: Vault Biometric Lock + Background Privacy Protection
+        assertTrue("app/build.gradle.kts must include androidx.biometric dependency",
+                gradleKts.contains("androidx.biometric:biometric:"));
+        String vaultSecJava = read("src/main/java/com/example/couplecredit/utils/VaultSecurityManager.java");
+        assertTrue("VaultSecurityManager must support BiometricPrompt, device credential fallback, and API 33+ recents privacy",
+                vaultSecJava.contains("BiometricPrompt")
+                        && vaultSecJava.contains("DEVICE_CREDENTIAL")
+                        && vaultSecJava.contains("setRecentsScreenshotEnabled(")
+                        && vaultSecJava.contains("ensureSubScreenUnlocked("));
+        assertTrue("MyApplication must install VaultSecurityManager lifecycle callbacks",
+                read("src/main/java/com/example/couplecredit/MyApplication.java")
+                        .contains("VaultSecurityManager.install(this)"));
+        String accountsJava = read("src/main/java/com/example/couplecredit/activity/AccountsActivity.java");
+        assertTrue("AccountsActivity must enforce FLAG_SECURE, biometric lock gate, manual lock, and never save plaintext list cache",
+                accountsJava.contains("FLAG_SECURE")
+                        && accountsJava.contains("VaultSecurityManager.authenticate(")
+                        && accountsJava.contains("VaultSecurityManager.lockVault()")
+                        && !accountsJava.contains("saveListCache("));
+        assertTrue("activity_accounts must declare Silk indigo vault_lock_overlay and manual lock action",
+                accountsXml.contains("@+id/vault_lock_overlay")
+                        && accountsXml.contains("@+id/btn_vault_unlock")
+                        && accountsXml.contains("@+id/iv_lock_vault"));
+        assertTrue("AccountDetailActivity must re-mask secrets onPause and guard sub-screen unlock onResume",
+                accountDetailJava.contains("FLAG_SECURE")
+                        && accountDetailJava.contains("VaultSecurityManager.ensureSubScreenUnlocked(")
+                        && accountDetailJava.contains("protected void onPause()"));
+        String baseAccountFormJava = read("src/main/java/com/example/couplecredit/activity/BaseAccountFormActivity.java");
+        assertTrue("BaseAccountFormActivity must enforce FLAG_SECURE and guard sub-screen unlock onResume",
+                baseAccountFormJava.contains("FLAG_SECURE")
+                        && baseAccountFormJava.contains("VaultSecurityManager.ensureSubScreenUnlocked("));
+        String settingsXml = read("src/main/res/layout/activity_user_settings.xml");
+        String settingsJava = read("src/main/java/com/example/couplecredit/activity/UserSettingsActivity.java");
+        assertTrue("UserSettings must expose Vault biometric lock and background privacy LiquidToggles",
+                settingsXml.contains("@+id/switch_vault_biometric_lock")
+                        && settingsXml.contains("@+id/switch_privacy_blur")
+                        && settingsJava.contains("VaultSecurityManager.setVaultLockEnabled(")
+                        && settingsJava.contains("VaultSecurityManager.setPrivacyBlurEnabled("));
+
+        // Optimization 3: Cross-platform Dark Liquid Glass Theme (跟随系统 / 柔瓷暖白 / 暗夜玻璃)
+        String themeMgrJava = read("src/main/java/com/example/couplecredit/utils/ThemeManager.java");
+        assertTrue("ThemeManager must support system/light/dark modes via AppCompatDelegate",
+                themeMgrJava.contains("MODE_NIGHT_FOLLOW_SYSTEM")
+                        && themeMgrJava.contains("MODE_NIGHT_NO")
+                        && themeMgrJava.contains("MODE_NIGHT_YES")
+                        && themeMgrJava.contains("applySavedTheme("));
+        assertTrue("MyApplication must apply saved theme before installing window styler",
+                read("src/main/java/com/example/couplecredit/MyApplication.java")
+                        .contains("ThemeManager.applySavedTheme(this)"));
+        String nightColors = read("src/main/res/values-night/colors.xml");
+        assertTrue("values-night/colors.xml must define Obsidian Dark Liquid Glass semantic tokens",
+                nightColors.contains("<color name=\"bg_page\">#0E1110</color>")
+                        && nightColors.contains("<color name=\"surface_card\">#171B19</color>")
+                        && nightColors.contains("<color name=\"text_title\">#F2F5F3</color>")
+                        && nightColors.contains("<color name=\"brand_green_deep\">#38D882</color>"));
+        String glassSurfaceJava = read("src/main/java/com/example/couplecredit/widget/liquid/LiquidGlassSurface.java");
+        assertTrue("LiquidGlassSurface must retain view context instead of applicationContext so runtime night overrides work",
+                !glassSurfaceJava.contains("this.context = context.getApplicationContext();"));
+        assertTrue("UserSettings must expose 3-mode Dark Liquid Glass theme segmented control",
+                settingsXml.contains("@+id/segmented_theme_mode")
+                        && settingsJava.contains("ThemeManager.setThemeMode("));
+        for (String nightDrawable : new String[]{
+                "src/main/res/drawable-night/bg_home_ip_hero.xml",
+                "src/main/res/drawable-night/bg_period_hero_card.xml",
+                "src/main/res/drawable-night/bg_vault_hero_card.xml",
+                "src/main/res/drawable-night/bg_asset_hero_card.xml",
+                "src/main/res/drawable-night/bg_couple_hero_card.xml"
+        }) {
+            assertTrue(nightDrawable + " must exist for dark mode hero cards",
+                    Files.exists(Paths.get(nightDrawable)));
+        }
+
+        // Optimization 5: Unified Silk & Ceramic Confirmation Dialogs + Home-Screen Quick Shortcuts
+        String manifestXml = read("src/main/AndroidManifest.xml");
+        assertTrue("AndroidManifest must register android.app.shortcuts on MainActivity",
+                manifestXml.contains("android.app.shortcuts")
+                        && manifestXml.contains("@xml/shortcuts"));
+        String shortcutsXml = read("src/main/res/xml/shortcuts.xml");
+        for (String shortcutId : new String[]{"quick_bill", "quick_food", "quick_vault", "quick_period"}) {
+            assertTrue("shortcuts.xml must declare " + shortcutId,
+                    shortcutsXml.contains("android:shortcutId=\"" + shortcutId + "\""));
+        }
+        for (String shortcutIcon : new String[]{
+                "src/main/res/drawable/ic_shortcut_bill.xml",
+                "src/main/res/drawable/ic_shortcut_food.xml",
+                "src/main/res/drawable/ic_shortcut_vault.xml",
+                "src/main/res/drawable/ic_shortcut_period.xml"
+        }) {
+            assertTrue(shortcutIcon + " must exist for launcher shortcuts",
+                    Files.exists(Paths.get(shortcutIcon)));
+        }
+        assertTrue("MainActivity must route quick_bill, quick_food, quick_vault, and quick_period shortcuts",
+                mainActivity.contains("EXTRA_QUICK_ACTION")
+                        && mainActivity.contains("QUICK_ACTION_BILL")
+                        && mainActivity.contains("QUICK_ACTION_FOOD")
+                        && mainActivity.contains("QUICK_ACTION_VAULT")
+                        && mainActivity.contains("QUICK_ACTION_PERIOD")
+                        && mainActivity.contains("pendingQuickAction"));
+        String dialogHelperJava = read("src/main/java/com/example/couplecredit/utils/DialogHelper.java");
+        assertTrue("DialogHelper must provide Silk showConfirm, showChoices, and parseQuickAction",
+                dialogHelperJava.contains("showConfirm(")
+                        && dialogHelperJava.contains("showChoices(")
+                        && dialogHelperJava.contains("parseQuickAction(")
+                        && dialogHelperJava.contains("R.layout.dialog_silk_confirm")
+                        && dialogHelperJava.contains("R.layout.dialog_silk_choices"));
+        assertTrue("Silk dialog layouts must use semantic dark/light theme tokens",
+                Files.exists(Paths.get("src/main/res/layout/dialog_silk_confirm.xml"))
+                        && Files.exists(Paths.get("src/main/res/layout/dialog_silk_choices.xml")));
+        for (String silkHost : new String[]{
+                "src/main/java/com/example/couplecredit/activity/UserSettingsActivity.java",
+                "src/main/java/com/example/couplecredit/activity/CoupleBindingActivity.java",
+                "src/main/java/com/example/couplecredit/activity/BudgetActivity.java",
+                "src/main/java/com/example/couplecredit/activity/CategoryManageActivity.java",
+                "src/main/java/com/example/couplecredit/activity/DiaryDetailActivity.java",
+                "src/main/java/com/example/couplecredit/activity/DiaryEditActivity.java",
+                "src/main/java/com/example/couplecredit/activity/PeriodActivity.java",
+                "src/main/java/com/example/couplecredit/activity/CalorieActivity.java",
+                "src/main/java/com/example/couplecredit/activity/CategoriesBillViewActivity.java",
+                "src/main/java/com/example/couplecredit/activity/AssetDetailActivity.java",
+                "src/main/java/com/example/couplecredit/fragment/TodoFragment.java",
+                "src/main/java/com/example/couplecredit/fragment/ClassicModelFragment.java",
+                "src/main/java/com/example/couplecredit/fragment/BeadBlueprintDetailFragment.java"
+        }) {
+            String src = read(silkHost);
+            assertTrue(silkHost + " must use unified Silk DialogHelper.showConfirm or DialogHelper.showChoices",
+                    src.contains("DialogHelper.showConfirm(") || src.contains("DialogHelper.showChoices("));
+        }
     }
 
     private static String read(String path) throws Exception {

@@ -111,6 +111,15 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_HEAD_FEATURE_ID = "headFeatureId";
     private static final String KEY_LAST_TAB_FEATURE_ID = "lastTabFeatureId";
     private static final String KEY_PENDING_FEATURE_ID = "pendingFeatureId";
+    private static final String KEY_PENDING_QUICK_ACTION = "pendingQuickAction";
+
+    public static final String EXTRA_QUICK_ACTION = "quick_action";
+    public static final String QUICK_ACTION_BILL = "quick_bill";
+    public static final String QUICK_ACTION_FOOD = "quick_food";
+    public static final String QUICK_ACTION_VAULT = "quick_vault";
+    public static final String QUICK_ACTION_PERIOD = "quick_period";
+
+    private String pendingQuickAction;
 
     private BroadcastReceiver loginStateReceiver = new BroadcastReceiver() {
         @Override
@@ -228,6 +237,7 @@ public class MainActivity extends AppCompatActivity {
             }
             lastTabFeatureId = savedInstanceState.getString(KEY_LAST_TAB_FEATURE_ID, null);
             pendingFeatureId = savedInstanceState.getString(KEY_PENDING_FEATURE_ID, null);
+            pendingQuickAction = savedInstanceState.getString(KEY_PENDING_QUICK_ACTION, null);
         }
 
         featureSpaceLayer = findViewById(R.id.feature_space_layer);
@@ -473,7 +483,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void resumePendingFeatureAfterLogin() {
-        if (pendingFeatureId == null || mBottomNav == null || fragmentManager.isStateSaved()) return;
+        if (mBottomNav == null || fragmentManager.isStateSaved()) return;
+        if (pendingQuickAction != null && isFeatureSessionLoggedIn()) {
+            String action = pendingQuickAction;
+            pendingQuickAction = null;
+            executeQuickAction(action);
+            return;
+        }
+        if (pendingFeatureId == null) return;
         FeatureDef feature = FeatureRegistry.get(pendingFeatureId);
         if (feature == null) {
             pendingFeatureId = null;
@@ -832,6 +849,7 @@ public class MainActivity extends AppCompatActivity {
                 resumePendingFeatureAfterLogin();
             } else if (!isFeatureSessionLoggedIn()) {
                 pendingFeatureId = null;
+                pendingQuickAction = null;
             }
         }
         if (resultCode == RESULT_OK && data != null) {
@@ -996,12 +1014,16 @@ public class MainActivity extends AppCompatActivity {
             labels.add("清空这个位置");
             ids.add(null);
         }
-        androidx.appcompat.app.AlertDialog slotDialog = new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("常用位置 " + (slotIndex + 1))
-                .setItems(labels.toArray(new String[0]), (dialog, which) ->
-                        applySlotChoice(slotIndex, ids.get(which)))
-                .create();
-        com.example.couplecredit.utils.DialogHelper.showLiquid(slotDialog);
+        int destructiveIndex = current != null ? labels.size() - 1 : -1;
+        com.example.couplecredit.utils.DialogHelper.showChoices(
+                this,
+                "常用位置 " + (slotIndex + 1),
+                "选择要固定在底部液态导航栏的功能",
+                labels.toArray(new CharSequence[0]),
+                destructiveIndex,
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.RIPPLE_EMERALD,
+                which -> applySlotChoice(slotIndex, ids.get(which)));
     }
 
     /** 写入某个槽位；若该功能已在别的槽位，则两者互换而不是产生重复。 */
@@ -1105,6 +1127,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleNavigationIntent(Intent intent) {
         if (intent == null) return;
+        String quickAction = com.example.couplecredit.utils.DialogHelper.parseQuickAction(
+                intent.getStringExtra(EXTRA_QUICK_ACTION), intent.getData());
+        if (quickAction != null) {
+            intent.removeExtra(EXTRA_QUICK_ACTION);
+            intent.setData(null);
+            executeQuickAction(quickAction);
+            return;
+        }
         String featureId = intent.getStringExtra("feature_id");
         if (featureId == null) {
             featureId = FeatureRegistry.featureIdForLegacyNavigation(intent.getStringExtra("navigate_to"));
@@ -1113,6 +1143,36 @@ public class MainActivity extends AppCompatActivity {
         intent.removeExtra("feature_id");
         intent.removeExtra("navigate_to");
         openFeature(featureId);
+    }
+
+    /** 处理桌面长按快捷方式（快速记账 / 饮食识热 / 账号保险箱 / 经期记录）。 */
+    private void executeQuickAction(@NonNull String action) {
+        if (fragmentManager != null && fragmentManager.isStateSaved()) {
+            pendingQuickAction = action;
+            return;
+        }
+        closeFeatureSpaceForNavigation();
+        switch (action) {
+            case QUICK_ACTION_BILL:
+                openFeature(FeatureRegistry.BILLS_CREATE);
+                break;
+            case QUICK_ACTION_FOOD:
+                if (!isFeatureSessionLoggedIn()) {
+                    pendingQuickAction = QUICK_ACTION_FOOD;
+                    startActivityForResult(new Intent(this, LoginActivity.class), REQUEST_FEATURE_LOGIN);
+                } else {
+                    startActivity(new Intent(this, FoodAiActivity.class));
+                }
+                break;
+            case QUICK_ACTION_VAULT:
+                openFeature(FeatureRegistry.VAULT_HOME);
+                break;
+            case QUICK_ACTION_PERIOD:
+                openFeature(FeatureRegistry.PERIOD_HOME);
+                break;
+            default:
+                break;
+        }
     }
 
     @Override
@@ -1156,6 +1216,7 @@ public class MainActivity extends AppCompatActivity {
         outState.putString(KEY_HEAD_FEATURE_ID, currentHeadFeatureId);
         outState.putString(KEY_LAST_TAB_FEATURE_ID, lastTabFeatureId);
         outState.putString(KEY_PENDING_FEATURE_ID, pendingFeatureId);
+        outState.putString(KEY_PENDING_QUICK_ACTION, pendingQuickAction);
     }
 
     private String getFragmentTag(Fragment fragment) {

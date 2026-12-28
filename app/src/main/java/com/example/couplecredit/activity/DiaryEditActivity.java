@@ -435,29 +435,29 @@ public class DiaryEditActivity extends AppCompatActivity {
             return;
         }
         if (hasFailed()) {
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("有图片未上传成功")
-                    .setMessage("可以返回重试，或移除失败图片后仅发布其余内容")
-                    .setNegativeButton("返回处理", null)
-                    .setPositiveButton("移除失败图片", (d, which) -> {
+            com.example.couplecredit.utils.DialogHelper.showConfirm(
+                    this,
+                    "有图片未上传成功",
+                    "可以返回重试，或移除失败图片后仅发布其余内容。",
+                    "移除失败图片",
+                    "返回处理",
+                    com.example.couplecredit.utils.DialogHelper.SilkTone.AMBER,
+                    () -> {
                         mediaItems.removeIf(item -> item.status.startsWith("上传失败") || item.status.equals("读取失败"));
                         renderMedia();
                         previewPublish();
-                    })
-                    .create();
-            dialog.show();
-            LiquidWindowStyler.applyLiquidDialogStyle(dialog, DiaryUiHelper.RIPPLE_CORAL);
+                    });
             return;
         }
-        AlertDialog confirmDialog = new AlertDialog.Builder(this)
-                .setTitle(diaryId == null ? "发布小记？" : "保存修改？")
-                .setMessage("正文 " + bodyInput.getText().toString().codePointCount(0, bodyInput.getText().length())
-                        + " 字，图片 " + readyIds.size() + " 张。发布后你们两人可见。")
-                .setNegativeButton("继续编辑", null)
-                .setPositiveButton("确认", (d, which) -> publish())
-                .create();
-        confirmDialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(confirmDialog, DiaryUiHelper.RIPPLE_EMERALD);
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                diaryId == null ? "发布小记？" : "保存修改？",
+                "正文 " + bodyInput.getText().toString().codePointCount(0, bodyInput.getText().length())
+                        + " 字，图片 " + readyIds.size() + " 张。发布后你们两人可见。",
+                diaryId == null ? "确认发布" : "保存修改",
+                "继续编辑",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.EMERALD,
+                this::publish);
     }
 
     private void publish() {

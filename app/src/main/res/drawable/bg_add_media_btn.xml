@@ -3,14 +3,14 @@
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="#E6E4DC" />
-            <stroke android:width="0.75dp" android:color="#D6D3CA" />
+            <stroke android:width="0.75dp" android:color="@color/border_card" />
             <corners android:radius="9dp" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#F3F2EE" />
-            <stroke android:width="0.75dp" android:color="#E3E0D8" />
+            <solid android:color="@color/surface_sunken" />
+            <stroke android:width="0.75dp" android:color="@color/border_card" />
             <corners android:radius="9dp" />
         </shape>
     </item>

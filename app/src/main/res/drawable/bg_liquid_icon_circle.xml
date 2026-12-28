@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="#F5F4F0" />
-    <stroke android:width="0.85dp" android:color="#DDDAD1" />
+    <solid android:color="@color/surface_sunken" />
+    <stroke android:width="0.85dp" android:color="@color/border_card" />
 </shape>

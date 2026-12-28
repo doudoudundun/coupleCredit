@@ -1,11 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme (Night). -->
+    <!-- Base application theme (Night — 暗夜玻璃). -->
     <style name="Base.Theme.Couplecredit" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="viewInflaterClass">com.example.couplecredit.widget.liquid.LiquidViewInflater</item>
         <item name="colorPrimary">@color/brand_green</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/brand_green</item>
         <item name="colorOnSecondary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/brand_green_soft</item>
+        <item name="colorOnPrimaryContainer">@color/text_title</item>
+        <item name="colorSecondaryContainer">@color/brand_green_soft</item>
+        <item name="colorOnSecondaryContainer">@color/text_title</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_title</item>
+        <item name="android:windowBackground">@color/bg_page</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Couplecredit.SilkActivity</item>
         <item name="materialButtonStyle">@style/Widget.Couplecredit.LiquidButton</item>
         <item name="floatingActionButtonStyle">@style/Widget.Couplecredit.LiquidFab</item>
         <item name="tabStyle">@style/Widget.Couplecredit.LiquidTabLayout</item>

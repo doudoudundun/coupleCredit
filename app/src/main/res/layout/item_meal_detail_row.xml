@@ -109,6 +109,6 @@
         android:id="@+id/v_detail_row_divider"
         android:layout_width="match_parent"
         android:layout_height="0.85dp"
-        android:background="#EAE7DF"
+        android:background="@color/divider_soft"
         android:importantForAccessibility="no" />
 </LinearLayout>

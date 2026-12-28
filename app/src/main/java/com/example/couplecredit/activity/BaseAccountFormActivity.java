@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.couplecredit.R;
 import com.example.couplecredit.utils.PlatformIconHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
+import com.example.couplecredit.utils.VaultSecurityManager;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.security.SecureRandom;
@@ -52,6 +53,12 @@ abstract class BaseAccountFormActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        VaultSecurityManager.ensureSubScreenUnlocked(this, null, this::finish);
     }
 
     void setupForm(String title) {

@@ -434,9 +434,15 @@ public class CategoryManageActivity extends AppCompatActivity {
         String[] options = archived
                 ? new String[]{"恢复分类"}
                 : new String[]{"改名与修改图标", "归档分类"};
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(category.name)
-                .setItems(options, (d, which) -> {
+        com.example.couplecredit.utils.DialogHelper.showChoices(
+                this,
+                category.name,
+                archived ? "已归档 · 历史账单仍可读" : "选择分类操作",
+                options,
+                archived ? -1 : 1,
+                "取消",
+                EMERALD_RIPPLE,
+                which -> {
                     if (archived) {
                         confirmUnarchive(category);
                     } else if (which == 0) {
@@ -444,11 +450,7 @@ public class CategoryManageActivity extends AppCompatActivity {
                     } else {
                         confirmArchive(category);
                     }
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
+                });
     }
 
     /** 新增（category == null）或改名与图标编辑 */
@@ -558,14 +560,14 @@ public class CategoryManageActivity extends AppCompatActivity {
             }
         }
         if (targets.isEmpty()) {
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("归档「" + category.name + "」？")
-                    .setMessage("归档后不再出现在记账与预算表单，历史账单仍可读；随时可以恢复。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("归档", (d, which) -> archive(category, null))
-                    .create();
-            dialog.show();
-            LiquidWindowStyler.applyLiquidDialogStyle(dialog, Color.parseColor("#C94A3F"));
+            com.example.couplecredit.utils.DialogHelper.showConfirm(
+                    this,
+                    "归档「" + category.name + "」？",
+                    "归档后不再出现在记账与预算表单，历史账单仍可读；随时可以恢复。",
+                    "归档",
+                    "取消",
+                    com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                    () -> archive(category, null));
             return;
         }
 
@@ -610,14 +612,14 @@ public class CategoryManageActivity extends AppCompatActivity {
     }
 
     private void confirmUnarchive(FinanceModels.Category category) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("恢复「" + category.name + "」？")
-                .setMessage("恢复后该分类会重新出现在记账与预算表单里。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("恢复", (d, which) -> unarchive(category, null))
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, EMERALD_RIPPLE);
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "恢复「" + category.name + "」？",
+                "恢复后该分类会重新出现在记账与预算表单里。",
+                "恢复分类",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.EMERALD,
+                () -> unarchive(category, null));
     }
 
     private void unarchive(FinanceModels.Category category, String rename) {

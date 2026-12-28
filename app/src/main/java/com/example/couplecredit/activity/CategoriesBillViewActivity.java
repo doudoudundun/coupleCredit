@@ -350,10 +350,20 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
         });
     }
 
+    private void submitDisplayItems() {
+        if (billAdapter instanceof ReportBillAdapter) {
+            ((ReportBillAdapter) billAdapter).submitItems(displayItems);
+        } else if (billAdapter instanceof BillAdapter) {
+            ((BillAdapter) billAdapter).submitItems(displayItems);
+        } else if (billAdapter != null) {
+            billAdapter.notifyDataSetChanged();
+        }
+    }
+
     private void handleLoadFailure(String error) {
         Log.e("CategoriesBillViewActivity", error);
         displayItems.clear();
-        billAdapter.notifyDataSetChanged();
+        submitDisplayItems();
         if (!reportRedesign) return;
         rvBillList.setVisibility(View.GONE);
         findViewById(R.id.report_status_group).setVisibility(View.VISIBLE);
@@ -400,7 +410,7 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
             displayItems.add(dateGroup);
         }
 
-        billAdapter.notifyDataSetChanged();
+        submitDisplayItems();
         if (reportRedesign) updateReportSummary();
     }
 
@@ -961,14 +971,14 @@ public class CategoriesBillViewActivity extends AppCompatActivity {
             configureReportDeleteDialogWindow(confirmDialog);
             return;
         }
-        AlertDialog legacyDelete = new MaterialAlertDialogBuilder(this)
-                .setTitle("删除确认")
-                .setMessage("确定要删除这条账单记录吗？")
-                .setPositiveButton("确定", (dialog, which) -> deleteBill(bill))
-                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .create();
-        com.example.couplecredit.utils.DialogHelper.showLiquid(legacyDelete,
-                com.example.couplecredit.utils.DialogHelper.RIPPLE_CORAL);
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "删除这条账单？",
+                "确定要删除这条账单记录吗？删除后关联小钱包余额会自动回滚。",
+                "确认删除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> deleteBill(bill));
     }
     
     private void deleteBill(BillBean bill) {

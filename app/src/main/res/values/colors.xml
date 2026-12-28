@@ -35,8 +35,26 @@
     <color name="surface_card">#FFFFFF</color>
     <color name="surface_sunken">#F2F1EC</color>
     <color name="surface_track">#DFDDD6</color>
+    <color name="surface_elevated_pill">#FFFFFF</color>
     <color name="border_card">#DDDAD1</color>
     <color name="divider_soft">#EAE7DF</color>
+    <color name="glass_sheet_solid">#F7FAF9F6</color>
+    <color name="bg_page_translucent_hi">#EBECEAE4</color>
+    <color name="bg_page_translucent_mid">#99ECEAE4</color>
+    <color name="bg_page_transparent">#00ECEAE4</color>
+
+    <!-- 柔和语义浅底与细描边（深色模式自动切换暗夜柔玉底色） -->
+    <color name="surface_soft_rose">#FCEBF1</color>
+    <color name="surface_soft_coral">#FDEEEC</color>
+    <color name="surface_soft_blue">#EBF3FE</color>
+    <color name="surface_soft_amber">#FEF4E7</color>
+    <color name="surface_soft_indigo">#EEF0FC</color>
+    <color name="surface_soft_teal">#E6F6F4</color>
+    <color name="border_soft_green">#C3E7D4</color>
+    <color name="border_soft_rose">#EBD7DE</color>
+    <color name="border_soft_coral">#F4CBC6</color>
+    <color name="border_soft_amber">#F6DEC4</color>
+    <color name="border_soft_indigo">#D3D9F4</color>
 
     <!-- ===== 品牌与语义色（克制高级，保持品牌绿 #07C160） ===== -->
     <color name="brand_green">#07C160</color>        <!-- 操作按钮/导航选中/发送 -->

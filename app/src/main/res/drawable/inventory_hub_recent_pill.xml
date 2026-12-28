@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="2dp" android:insetBottom="2dp">
 <shape android:shape="rectangle">
-    <solid android:color="#FFFFFF" />
+    <solid android:color="@color/surface_card" />
     <corners android:radius="9999dp" />
-    <stroke android:width="0.85dp" android:color="#DDDAD1" />
+    <stroke android:width="0.85dp" android:color="@color/border_card" />
 </shape>
 </inset>

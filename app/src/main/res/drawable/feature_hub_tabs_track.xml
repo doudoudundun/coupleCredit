@@ -3,7 +3,7 @@
     android:insetTop="4dp"
     android:insetBottom="4dp">
     <shape>
-        <solid android:color="#E8E8E8" />
+        <solid android:color="@color/surface_track" />
         <corners android:radius="22dp" />
     </shape>
 </inset>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_bill"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bill"
+        android:shortcutShortLabel="@string/shortcut_bill_short"
+        android:shortcutLongLabel="@string/shortcut_bill_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="couplecredit://quick-action/quick_bill"
+            android:targetPackage="com.example.couplecredit"
+            android:targetClass="com.example.couplecredit.activity.MainActivity">
+            <extra android:name="quick_action" android:value="quick_bill" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="quick_food"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_food"
+        android:shortcutShortLabel="@string/shortcut_food_short"
+        android:shortcutLongLabel="@string/shortcut_food_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="couplecredit://quick-action/quick_food"
+            android:targetPackage="com.example.couplecredit"
+            android:targetClass="com.example.couplecredit.activity.MainActivity">
+            <extra android:name="quick_action" android:value="quick_food" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="quick_vault"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_vault"
+        android:shortcutShortLabel="@string/shortcut_vault_short"
+        android:shortcutLongLabel="@string/shortcut_vault_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="couplecredit://quick-action/quick_vault"
+            android:targetPackage="com.example.couplecredit"
+            android:targetClass="com.example.couplecredit.activity.MainActivity">
+            <extra android:name="quick_action" android:value="quick_vault" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="quick_period"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_period"
+        android:shortcutShortLabel="@string/shortcut_period_short"
+        android:shortcutLongLabel="@string/shortcut_period_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="couplecredit://quick-action/quick_period"
+            android:targetPackage="com.example.couplecredit"
+            android:targetClass="com.example.couplecredit.activity.MainActivity">
+            <extra android:name="quick_action" android:value="quick_period" />
+        </intent>
+    </shortcut>
+</shortcuts>

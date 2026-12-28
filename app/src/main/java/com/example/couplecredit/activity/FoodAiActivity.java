@@ -298,7 +298,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         retryRequiresImage = false;
         degradedResult = false;
         etNote.setText("");
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         renderCandidates(candidates, false);
         renderPhoto();
         updateSummary();
@@ -368,7 +368,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         tvHint.setText(state.getString(STATE_HINT, ""));
         lastText = state.getString(STATE_LAST_TEXT);
         selectMealType(mealType);
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         renderCandidates(candidates, degradedResult);
         renderPhoto();
         updateSummary();
@@ -796,7 +796,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
             }
         }
         renderPhoto();
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         renderCandidates(result.candidates, result.degraded);
         tvBadge.setVisibility(result.degraded ? View.VISIBLE : View.GONE);
         if (result.degraded) {
@@ -956,9 +956,12 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         }
         String[] names = new String[items.size()];
         for (int index = 0; index < items.size(); index++) names[index] = items.get(index).label();
-        AlertDialog locateDialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                .setTitle("要为哪项食物定位？")
-                .setItems(names, (dialog, which) -> {
+        DialogHelper.showChoices(
+                this,
+                "要为哪项食物定位？",
+                "选择后轻点图片中的对应食物位置",
+                names,
+                which -> {
                     FoodVisionModels.AnalysisItem item = items.get(which);
                     setVisualMode(false);
                     locatingItemId = item.ensureItemId();
@@ -967,11 +970,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
                     adapter.setSelectedItemId(locatingItemId);
                     sectionConfirm.scrollTo(0, 0);
                     updateVisualStatus();
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        locateDialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(locateDialog);
+                });
     }
 
     private void applyManualAnchor(String itemId, float x, float y, boolean insideExistingMask) {
@@ -1137,7 +1136,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         } else {
             items.set(0, copy);
         }
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         updateSummary();
     }
 
@@ -1292,7 +1291,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
                 }
                 item.rename(newName);
                 dialog.dismiss();
-                adapter.notifyDataSetChanged();
+                adapter.submitItems(items);
                 updateSummary();
                 return;
             }
@@ -1304,7 +1303,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
             }
             item.rename(newName);
             dialog.dismiss();
-            adapter.notifyDataSetChanged();
+            adapter.submitItems(items);
             updateSummary();
         });
         DialogHelper.showWide(dialog, this);
@@ -1358,7 +1357,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
         if (removedId.equals(locatingItemId)) locatingItemId = null;
         annotationView.setLocatingItemId(locatingItemId);
         adapter.setSelectedItemId(selectedItemId);
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         updateSummary();
     }
 
@@ -1452,7 +1451,7 @@ public class FoodAiActivity extends AppCompatActivity implements FoodAiItemAdapt
             added.replaceWith(option, option.gramsPerUnit != null ? option.gramsPerUnit : 100);
             items.add(added);
         }
-        adapter.notifyDataSetChanged();
+        adapter.submitItems(items);
         updateSummary();
     }
 

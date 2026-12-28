@@ -8,8 +8,8 @@
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FFFFFF" />
-            <stroke android:width="0.85dp" android:color="#DDDAD1" />
+            <solid android:color="@color/surface_card" />
+            <stroke android:width="0.85dp" android:color="@color/border_card" />
             <corners android:radius="9999dp" />
         </shape>
     </item>

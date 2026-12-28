@@ -498,9 +498,14 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     }
 
     private void showWarningDialog(BillBean bill) {
-        androidx.appcompat.app.AlertDialog deleteDialog = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("删除账单（此举不可逆）")
-                .setPositiveButton("确定", (dialog, which) -> BillUtils.deleteBill(getContext(), bill, new BillUtils.DeleteBillCallback() {
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                requireContext(),
+                "删除这条账单？",
+                "删除后将无法恢复，关联的小钱包余额会自动同步回滚。",
+                "确认删除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> BillUtils.deleteBill(getContext(), bill, new BillUtils.DeleteBillCallback() {
                     @Override
                     public void onDeleteSuccess(int rowsDeleted) {
                         if (getActivity() != null) {
@@ -526,11 +531,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
                             getActivity().runOnUiThread(() -> Log.e("ClassicModelFragment", "删除账单失败: " + error));
                         }
                     }
-                }))
-                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .create();
-        com.example.couplecredit.utils.DialogHelper.showLiquid(deleteDialog,
-                com.example.couplecredit.utils.DialogHelper.RIPPLE_CORAL);
+                }));
     }
 
     private void showLoginPrompt() {

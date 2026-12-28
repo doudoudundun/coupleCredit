@@ -20,6 +20,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -91,7 +92,7 @@ public class CartActivity extends AppCompatActivity {
         if (!"intents".equals(key)) return;
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed() || !isCurrentScope()) return;
-            cartAdapter.notifyDataSetChanged();
+            cartAdapter.submitItems();
             updateControls();
         });
     };
@@ -216,7 +217,7 @@ public class CartActivity extends AppCompatActivity {
         activeScope = null;
         activeRequestIdentity = null;
         cartItems.clear();
-        cartAdapter.notifyDataSetChanged();
+        cartAdapter.submitItems();
         updateEmptyState();
         tvScopeStatus.setVisibility(View.VISIBLE);
         tvScopeStatus.setText(message);
@@ -263,7 +264,7 @@ public class CartActivity extends AppCompatActivity {
         }
         cartItems.clear();
         for (AuthApiModels.RecipeItemData item : loaded) if (item != null) cartItems.add(item);
-        cartAdapter.notifyDataSetChanged();
+        cartAdapter.submitItems();
         updateEmptyState();
         updateCaloriePreview();
         updateLegacyEntry();
@@ -308,7 +309,7 @@ public class CartActivity extends AppCompatActivity {
             cartItems.clear();
             cartItems.addAll(latest);
         }
-        cartAdapter.notifyDataSetChanged();
+        cartAdapter.submitItems();
         updateEmptyState();
         updateCaloriePreview();
         updateControls();
@@ -333,7 +334,7 @@ public class CartActivity extends AppCompatActivity {
         queueIndex = 0;
         batchRunning = true;
         updateControls();
-        cartAdapter.notifyDataSetChanged();
+        cartAdapter.submitItems();
         cookNext();
     }
 
@@ -347,7 +348,7 @@ public class CartActivity extends AppCompatActivity {
         if (queueIndex >= cookQueue.size()) {
             batchRunning = false;
             updateControls();
-            cartAdapter.notifyDataSetChanged();
+            cartAdapter.submitItems();
             updateCaloriePreview();
             AlertDialog dialog = new AlertDialog.Builder(this).setTitle("本餐烹饪结果")
                     .setMessage(cookSummary.isEmpty() ? "没有新的烹饪请求。" : joinLines(cookSummary, "\n\n"))
@@ -396,7 +397,7 @@ public class CartActivity extends AppCompatActivity {
                                     return;
                                 }
                                 cookSummary.add(formatResult(item.title, result));
-                                cartAdapter.notifyDataSetChanged();
+                                cartAdapter.submitItems();
                                 cookNext();
                             });
                         }
@@ -417,7 +418,7 @@ public class CartActivity extends AppCompatActivity {
                                     cookNext();
                                     return;
                                 }
-                                cartAdapter.notifyDataSetChanged();
+                                cartAdapter.submitItems();
                                 if (stored != null && stored.state == RecipeCookIntentStore.State.NEEDS_CHOICES) {
                                     showChoices(item, stored);
                                 } else {
@@ -429,7 +430,7 @@ public class CartActivity extends AppCompatActivity {
                             });
                         }
                     });
-            cartAdapter.notifyDataSetChanged();
+            cartAdapter.submitItems();
         } catch (RuntimeException error) {
             cookSummary.add(item.title + "：请求未发出或暂不可重试，请稍后核对");
             cookNext();
@@ -563,7 +564,7 @@ public class CartActivity extends AppCompatActivity {
                     if (!sameScope(shownScope, shownIdentity) || batchRunning) return;
                     try {
                         intentStore.abandonAfterReview(shownScope, intent.key);
-                        cartAdapter.notifyDataSetChanged();
+                        cartAdapter.submitItems();
                         updateControls();
                     } catch (RuntimeException error) {
                         Toast.makeText(this, "状态已变化，请重新核对", Toast.LENGTH_LONG).show();
@@ -1126,6 +1127,54 @@ public class CartActivity extends AppCompatActivity {
 
     class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartHolder> {
 
+        private final List<AuthApiModels.RecipeItemData> displayedItems = new ArrayList<>();
+        private final List<String> displayedFingerprints = new ArrayList<>();
+
+        void submitItems() {
+            List<AuthApiModels.RecipeItemData> oldItems = new ArrayList<>(displayedItems);
+            List<String> oldPrints = new ArrayList<>(displayedFingerprints);
+            List<AuthApiModels.RecipeItemData> nextItems = new ArrayList<>(cartItems);
+            List<String> nextPrints = new ArrayList<>(nextItems.size());
+            for (AuthApiModels.RecipeItemData item : nextItems) {
+                nextPrints.add(rowFingerprint(item));
+            }
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override public int getOldListSize() { return oldItems.size(); }
+                @Override public int getNewListSize() { return nextItems.size(); }
+                @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                    return oldItems.get(oldPos).recipeId == nextItems.get(newPos).recipeId;
+                }
+                @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                    return oldPrints.get(oldPos).equals(nextPrints.get(newPos));
+                }
+            });
+            displayedItems.clear();
+            displayedItems.addAll(nextItems);
+            displayedFingerprints.clear();
+            displayedFingerprints.addAll(nextPrints);
+            diff.dispatchUpdatesTo(this);
+        }
+
+        private String rowFingerprint(AuthApiModels.RecipeItemData item) {
+            String intentState = "none";
+            String intentErr = "";
+            if (isCurrentScope()) {
+                try {
+                    RecipeCookIntentStore.Intent intent = intentStore.get(activeScope, item.recipeId);
+                    if (intent != null) {
+                        intentState = String.valueOf(intent.state);
+                        intentErr = intent.errorMessage == null ? "" : intent.errorMessage;
+                    }
+                } catch (RuntimeException error) {
+                    intentState = "unreadable";
+                }
+            }
+            return item.recipeId + "|" + item.title + "|" + item.ingredientCount + "|"
+                    + item.totalCalories + "|" + item.calorieSource + "|" + item.imageUrl + "|"
+                    + isCurrentScope() + "|" + batchRunning + "|" + verifyingPending + "|"
+                    + intentState + "|" + intentErr;
+        }
+
         @NonNull
         @Override
         public CartHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -1135,7 +1184,7 @@ public class CartActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull CartHolder holder, int position) {
-            AuthApiModels.RecipeItemData item = cartItems.get(position);
+            AuthApiModels.RecipeItemData item = displayedItems.get(position);
             holder.tvTitle.setText(item.title);
             holder.tvIngredients.setText(item.ingredientCount + " 种食材");
             holder.tvCalories.setText(item.totalCalories != null ? CalorieFormatUtils.formatCalories(item.totalCalories, item.calorieSource) : "热量待补");
@@ -1237,7 +1286,7 @@ public class CartActivity extends AppCompatActivity {
         }
 
         @Override
-        public int getItemCount() { return cartItems.size(); }
+        public int getItemCount() { return displayedItems.size(); }
 
         class CartHolder extends RecyclerView.ViewHolder {
             ImageView ivImage;

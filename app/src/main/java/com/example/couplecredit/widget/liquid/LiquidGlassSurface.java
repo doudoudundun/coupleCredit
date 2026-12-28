@@ -91,7 +91,8 @@ public final class LiquidGlassSurface {
     private LinearGradient trackInnerShadowShader;
 
     public LiquidGlassSurface(@NonNull Context context) {
-        this.context = context.getApplicationContext();
+        // 保留传入的 View/Activity Context，使 AppCompatDelegate.setDefaultNightMode 的深色覆盖能实时生效
+        this.context = context;
         this.density = context.getResources().getDisplayMetrics().density;
         this.overlayHairlineLight = ContextCompat.getColor(context, R.color.lg_glass_outer_hairline_light);
         this.overlayHairlineNight = ContextCompat.getColor(context, R.color.lg_glass_outer_hairline_night);

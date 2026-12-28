@@ -27,6 +27,7 @@ import androidx.core.app.ActivityCompat;
 import android.Manifest;
 import android.app.Activity;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
@@ -42,6 +43,10 @@ import com.example.couplecredit.utils.DialogHelper;
 import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.utils.AvatarCacheManager;
 import com.example.couplecredit.utils.AvatarUpdateManager;
+import com.example.couplecredit.utils.ThemeManager;
+import com.example.couplecredit.utils.VaultSecurityManager;
+import com.example.couplecredit.widget.liquid.LiquidSegmentedControl;
+import com.example.couplecredit.widget.liquid.LiquidToggle;
 import com.example.couplecredit.config.ApiConfigManager;
 import com.example.couplecredit.config.DatabaseConfig;
 import com.example.couplecredit.activity.LoginActivity;
@@ -64,6 +69,11 @@ public class UserSettingsActivity extends AppCompatActivity {
     private TextView tvCoupleInfo, tvCoupleHint;
     private TextView tvAvatarStatus;
     private ImageView ivUserAvatar, ivCoupleAvatar;
+    private LiquidToggle switchVaultBiometricLock;
+    private LiquidToggle switchPrivacyBlur;
+    private LiquidSegmentedControl segmentedThemeMode;
+    private TextView tvThemeModeStatus;
+    private boolean syncingSecurityToggles = false;
 
     // 用户信息
     private String username;
@@ -155,6 +165,28 @@ public class UserSettingsActivity extends AppCompatActivity {
         tvServerUrl = findViewById(R.id.tv_server_url);
         llSignOut = findViewById(R.id.ll_sign_out);
         llLogout = findViewById(R.id.ll_logout);
+        switchVaultBiometricLock = findViewById(R.id.switch_vault_biometric_lock);
+        switchPrivacyBlur = findViewById(R.id.switch_privacy_blur);
+        segmentedThemeMode = findViewById(R.id.segmented_theme_mode);
+        tvThemeModeStatus = findViewById(R.id.tv_theme_mode_status);
+
+        if (segmentedThemeMode != null) {
+            segmentedThemeMode.setSegments("跟随系统", "柔瓷暖白", "暗夜玻璃");
+            String currentMode = ThemeManager.getThemeMode(this);
+            segmentedThemeMode.setSelectedIndex(ThemeManager.indexForMode(currentMode), false);
+            if (tvThemeModeStatus != null) {
+                tvThemeModeStatus.setText(ThemeManager.displayName(currentMode));
+            }
+        }
+
+        syncingSecurityToggles = true;
+        if (switchVaultBiometricLock != null) {
+            switchVaultBiometricLock.setChecked(VaultSecurityManager.isVaultLockEnabled(this));
+        }
+        if (switchPrivacyBlur != null) {
+            switchPrivacyBlur.setChecked(VaultSecurityManager.isPrivacyBlurEnabled(this));
+        }
+        syncingSecurityToggles = false;
     }
 
     /**
@@ -181,6 +213,70 @@ public class UserSettingsActivity extends AppCompatActivity {
             intent.putExtra("username", username);
             startActivity(intent);
         });
+
+        // 外观与主题切换（跟随系统 / 柔瓷暖白 / 暗夜玻璃）
+        if (segmentedThemeMode != null) {
+            segmentedThemeMode.setOnSegmentSelectedListener((index, title) -> {
+                String nextMode = ThemeManager.modeForIndex(index);
+                String currentMode = ThemeManager.getThemeMode(UserSettingsActivity.this);
+                if (tvThemeModeStatus != null) {
+                    tvThemeModeStatus.setText(ThemeManager.displayName(nextMode));
+                }
+                if (!nextMode.equals(currentMode)) {
+                    ThemeManager.setThemeMode(UserSettingsActivity.this, nextMode);
+                }
+            });
+        }
+
+        // 隐私与安全开关
+        if (switchVaultBiometricLock != null) {
+            switchVaultBiometricLock.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (syncingSecurityToggles) return;
+                if (isChecked) {
+                    VaultSecurityManager.setVaultLockEnabled(UserSettingsActivity.this, true);
+                    Toast.makeText(UserSettingsActivity.this, "已开启账号保险箱生物识别锁", Toast.LENGTH_SHORT).show();
+                } else {
+                    // 关闭保险箱生物识别锁前需验证身份，防止他人临时拿起手机关闭保护
+                    VaultSecurityManager.authenticate(
+                            UserSettingsActivity.this,
+                            "关闭保险箱生物识别锁",
+                            "验证指纹、面容或锁屏密码以确认关闭保护",
+                            new VaultSecurityManager.AuthCallback() {
+                                @Override
+                                public void onUnlocked() {
+                                    VaultSecurityManager.setVaultLockEnabled(UserSettingsActivity.this, false);
+                                    Toast.makeText(UserSettingsActivity.this, "已关闭账号保险箱生物识别锁", Toast.LENGTH_SHORT).show();
+                                }
+
+                                @Override
+                                public void onCancelled() {
+                                    revertVaultLockToggle();
+                                }
+
+                                @Override
+                                public void onError(@NonNull String message) {
+                                    revertVaultLockToggle();
+                                    Toast.makeText(UserSettingsActivity.this, message, Toast.LENGTH_SHORT).show();
+                                }
+
+                                @Override
+                                public void onUnavailable() {
+                                    VaultSecurityManager.setVaultLockEnabled(UserSettingsActivity.this, false);
+                                }
+                            });
+                }
+            });
+        }
+        if (switchPrivacyBlur != null) {
+            switchPrivacyBlur.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (syncingSecurityToggles) return;
+                VaultSecurityManager.setPrivacyBlurEnabled(UserSettingsActivity.this, isChecked);
+                VaultSecurityManager.applyRecentsPrivacy(UserSettingsActivity.this);
+                Toast.makeText(UserSettingsActivity.this,
+                        isChecked ? "已开启后台多任务隐私保护" : "已关闭后台多任务隐私保护",
+                        Toast.LENGTH_SHORT).show();
+            });
+        }
 
         // 服务器设置点击事件
         llServerSettings.setOnClickListener(v -> showServerSettingsDialog());
@@ -383,49 +479,53 @@ public class UserSettingsActivity extends AppCompatActivity {
      * 显示解绑情侣关系确认对话框
      */
     private void showUnbindDialog() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("解绑情侣关系")
-                .setMessage("确定要解绑情侣关系吗？解绑后将无法查看对方的账单记录。")
-                .setPositiveButton("确定", (d, which) -> performUnbind())
-                .setNegativeButton("取消", null)
-                .create();
-        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
+        DialogHelper.showConfirm(
+                this,
+                "解绑情侣关系",
+                "确定要解绑情侣关系吗？解绑后将无法查看对方的账单记录。",
+                "确认解绑",
+                "取消",
+                DialogHelper.SilkTone.DANGER,
+                this::performUnbind);
     }
 
     /**
      * 显示退出登录确认对话框
      */
     private void showSignOutDialog() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("确认退出")
-                .setMessage("确定要退出登录吗？")
-                .setPositiveButton("确定", (d, which) -> performSignOut())
-                .setNegativeButton("取消", null)
-                .create();
-        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
+        DialogHelper.showConfirm(
+                this,
+                "确认退出登录",
+                "确定要退出当前账号吗？本机安全会话将被清除。",
+                "退出登录",
+                "取消",
+                DialogHelper.SilkTone.DANGER,
+                this::performSignOut);
     }
-    
+
     /**
      * 显示注销确认对话框
      */
     private void showLogoutDialog() {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_password_confirm, null);
         EditText etPassword = dialogView.findViewById(R.id.et_password_confirm);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("确认注销")
-                .setMessage("注销后将删除您的所有数据，此操作不可恢复。请输入密码确认：")
-                .setView(dialogView)
-                .setPositiveButton("确定", (d, which) -> {
+        DialogHelper.showConfirm(
+                this,
+                "确认注销账户",
+                "注销后将永久删除您的所有数据，此操作不可恢复。请输入密码确认：",
+                "确认注销",
+                "取消",
+                DialogHelper.SilkTone.DANGER,
+                dialogView,
+                () -> {
                     String password = etPassword.getText().toString().trim();
                     if (password.isEmpty()) {
                         Toast.makeText(this, "请输入密码", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     performLogout(password);
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        DialogHelper.showLiquid(dialog, DialogHelper.RIPPLE_CORAL);
+                },
+                null);
     }
     
     /**
@@ -452,10 +552,18 @@ public class UserSettingsActivity extends AppCompatActivity {
         });
     }
 
+    private void revertVaultLockToggle() {
+        if (switchVaultBiometricLock == null) return;
+        syncingSecurityToggles = true;
+        switchVaultBiometricLock.setChecked(true);
+        syncingSecurityToggles = false;
+    }
+
     /**
      * 执行退出登录操作
      */
     private void performSignOut() {
+        VaultSecurityManager.lockVault();
         // 删除服务端推送 token（需要登录态，必须在清空本地登录态之前）
         NotificationHelper.clearRegisteredToken(this);
 
@@ -492,6 +600,7 @@ public class UserSettingsActivity extends AppCompatActivity {
             public void onSuccess() {
                 runOnUiThread(() -> {
                     // 删除服务端推送 token（需要登录态，必须在清空本地登录态之前）
+                    VaultSecurityManager.lockVault();
                     NotificationHelper.clearRegisteredToken(UserSettingsActivity.this);
 
                     // 使用UserInfoManager清空用户登录状态

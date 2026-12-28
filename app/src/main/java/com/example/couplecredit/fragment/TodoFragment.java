@@ -462,10 +462,14 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
 
     @Override
     public void onDelete(AuthApiModels.TodoItemData item) {
-        AlertDialog deleteDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
-                .setTitle("删除待办")
-                .setMessage("确定删除\"" + item.title + "\"吗？")
-                .setPositiveButton("删除", (dialog, which) -> {
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                requireContext(),
+                "删除待办",
+                "确定删除\"" + item.title + "\"吗？",
+                "确认删除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> {
                     int userId = UserInfoManager.getCurrentUserId(requireContext());
                     AuthApiClient.deleteTodo(requireContext(), item.todoId, userId, new AuthApiClient.SimpleCallback() {
                         @Override
@@ -480,11 +484,7 @@ public class TodoFragment extends Fragment implements TodoAdapter.TodoActionList
                             requireActivity().runOnUiThread(() -> Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show());
                         }
                     });
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        deleteDialog.show();
-        com.example.couplecredit.widget.liquid.LiquidWindowStyler.applyLiquidDialogStyle(deleteDialog, 0xFFDC2626);
+                });
     }
 
     @Override

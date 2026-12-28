@@ -1,7 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 深色模式弹窗与底抽屉真磨砂玻璃填充/高光描边 -->
-    <color name="lg_dialog_glass_fill">#BF1D2025</color>
-    <color name="lg_dialog_glass_stroke">#38FFFFFF</color>
-    <color name="lg_sheet_glass_fill">#C41B1E23</color>
+    <!-- 暗夜玻璃（Obsidian Silk & Dark Liquid Glass）全套语义色板，与 iOS darkColors 逐项对齐 -->
+
+    <!-- 导航与旧组件语义色 -->
+    <color name="nav_selected">#07C160</color>
+    <color name="nav_unselected">#8E9993</color>
+    <color name="nav_background">#171B19</color>
+    <color name="border_color">#2A322E</color>
+    <color name="border_light">#252C28</color>
+    <color name="text_secondary">#8E9993</color>
+
+    <!-- 统一文字色 token（4 档温润瓷白墨阶，杜绝刺眼纯白） -->
+    <color name="text_title">#F2F5F3</color>
+    <color name="text_body">#D2D9D5</color>
+    <color name="text_muted">#8E9993</color>
+    <color name="text_disabled">#5E6862</color>
+
+    <!-- 统一深色黑曜瓷表面层级 -->
+    <color name="bg_page">#0E1110</color>
+    <color name="surface_card">#171B19</color>
+    <color name="surface_sunken">#202623</color>
+    <color name="surface_track">#272E2B</color>
+    <color name="surface_elevated_pill">#2A332E</color>
+    <color name="border_card">#2A322E</color>
+    <color name="divider_soft">#252C28</color>
+    <color name="glass_sheet_solid">#F5151917</color>
+    <color name="bg_page_translucent_hi">#EB0E1110</color>
+    <color name="bg_page_translucent_mid">#990E1110</color>
+    <color name="bg_page_transparent">#000E1110</color>
+
+    <!-- 柔和语义暗底与柔玉描边 -->
+    <color name="surface_soft_rose">#341B26</color>
+    <color name="surface_soft_coral">#381E1C</color>
+    <color name="surface_soft_blue">#18273E</color>
+    <color name="surface_soft_amber">#352717</color>
+    <color name="surface_soft_indigo">#1F233D</color>
+    <color name="surface_soft_teal">#142E2B</color>
+    <color name="border_soft_green">#1F4432</color>
+    <color name="border_soft_rose">#4A2736</color>
+    <color name="border_soft_coral">#522A27</color>
+    <color name="border_soft_amber">#4C3720</color>
+    <color name="border_soft_indigo">#31375B</color>
+
+    <!-- 品牌与语义色（暗底高可读发光薄荷与克制宝石色） -->
+    <color name="brand_green">#07C160</color>
+    <color name="brand_green_deep">#38D882</color>
+    <color name="brand_green_soft">#152D21</color>
+    <color name="hero_emerald_start">#0D4B34</color>
+    <color name="hero_emerald_mid">#083525</color>
+    <color name="hero_emerald_end">#052218</color>
+    <color name="bill_blue">#6098FF</color>
+    <color name="income_orange">#F59E0B</color>
+    <color name="couple_pink">#F4729E</color>
+    <color name="expense_red">#EF6B60</color>
+    <color name="vault_indigo">#8190FF</color>
+    <color name="vault_indigo_deep">#A4B0FF</color>
+
+    <!-- 模块层：暗夜柔玉卡片描边色 -->
+    <color name="module_blue">#23354D</color>
+    <color name="module_green">#1D3A2C</color>
+    <color name="module_orange">#42311E</color>
+    <color name="module_rose">#452432</color>
+    <color name="module_indigo">#2A2E4D</color>
+    <color name="module_teal">#1C3A37</color>
+    <color name="module_neutral">#2A322E</color>
+
+    <!-- 饮食 / 小记专题深色覆盖 -->
+    <color name="food_nosh_cream">#152D21</color>
+    <color name="food_nosh_white">#171B19</color>
+    <color name="diary_bg">#0E1110</color>
+    <color name="diary_text">#F2F5F3</color>
+    <color name="diary_muted">#8E9993</color>
+    <color name="diary_soft">#202623</color>
+    <color name="diary_selected">#152D21</color>
+    <color name="diary_border">#2A322E</color>
+    <color name="diary_sheet">#171B19</color>
+    <color name="diary_warning">#202623</color>
+
+    <!-- 深色模式弹窗与底抽屉真磨砂黑曜玻璃填充/高光描边 -->
+    <color name="lg_dialog_glass_fill">#C8181D1B</color>
+    <color name="lg_dialog_glass_stroke">#33FFFFFF</color>
+    <color name="lg_sheet_glass_fill">#CC161B19</color>
+    <color name="lg_canvas_white">#FF171B19</color>
+    <color name="lg_canvas_gray">#FF0E1110</color>
+    <color name="lg_underlay_tint">#FF202623</color>
+    <color name="lg_text_primary">#FFF2F5F3</color>
+    <color name="lg_text_secondary">#FF8E9993</color>
 </resources>

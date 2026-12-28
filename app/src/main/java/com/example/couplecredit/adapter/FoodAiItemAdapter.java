@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -27,8 +28,10 @@ import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -52,20 +55,63 @@ public class FoodAiItemAdapter extends RecyclerView.Adapter<FoodAiItemAdapter.Ho
         default void onImageLoadStateChanged() { }
     }
 
-    private final List<FoodVisionModels.AnalysisItem> items;
+    private final List<FoodVisionModels.AnalysisItem> items = new ArrayList<>();
+    private final List<String> fingerprints = new ArrayList<>();
     private final Listener listener;
     private String selectedItemId;
     private final Set<Holder> imageHolders = new HashSet<>();
 
-    public FoodAiItemAdapter(List<FoodVisionModels.AnalysisItem> items, Listener listener) {
-        this.items = items;
+    public FoodAiItemAdapter(List<FoodVisionModels.AnalysisItem> initialItems, Listener listener) {
         this.listener = listener;
         setHasStableIds(true);
+        if (initialItems != null) {
+            for (FoodVisionModels.AnalysisItem item : initialItems) {
+                this.items.add(item);
+                this.fingerprints.add(fingerprintOf(item, null));
+            }
+        }
+    }
+
+    public void submitItems(List<FoodVisionModels.AnalysisItem> nextItems) {
+        List<FoodVisionModels.AnalysisItem> oldItems = new ArrayList<>(items);
+        List<String> oldPrints = new ArrayList<>(fingerprints);
+        List<FoodVisionModels.AnalysisItem> newItems = nextItems != null ? new ArrayList<>(nextItems) : new ArrayList<>();
+        List<String> newPrints = new ArrayList<>(newItems.size());
+        for (FoodVisionModels.AnalysisItem item : newItems) {
+            newPrints.add(fingerprintOf(item, selectedItemId));
+        }
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldItems.size(); }
+            @Override public int getNewListSize() { return newItems.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldItems.get(oldPos).ensureItemId(), newItems.get(newPos).ensureItemId());
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                return oldPrints.get(oldPos).equals(newPrints.get(newPos));
+            }
+        });
+        items.clear();
+        items.addAll(newItems);
+        fingerprints.clear();
+        fingerprints.addAll(newPrints);
+        diff.dispatchUpdatesTo(this);
     }
 
     public void setSelectedItemId(String itemId) {
+        if (Objects.equals(selectedItemId, itemId)) return;
         selectedItemId = itemId;
-        notifyDataSetChanged();
+        submitItems(new ArrayList<>(items));
+    }
+
+    private static String fingerprintOf(FoodVisionModels.AnalysisItem item, String activeSelectedId) {
+        if (item == null) return "";
+        String id = item.ensureItemId();
+        boolean selected = id.equals(activeSelectedId);
+        String coverage = item.nutritionCoverage == null ? "" : String.valueOf(item.nutritionCoverage.calories);
+        String cutout = item.visual == null ? "" : (item.visual.isReady() + ":" + item.visual.cutoutUrl + ":" + item.visual.hasLocation());
+        return id + "|" + selected + "|" + item.label() + "|" + buildMeta(item) + "|"
+                + item.hasKcal() + "|" + item.kcal + "|" + coverage + "|"
+                + FoodVisionModels.detailText(item) + "|" + cutout;
     }
 
     @NonNull

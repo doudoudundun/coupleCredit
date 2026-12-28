@@ -82,7 +82,7 @@
                         android:paddingStart="10dp"
                         android:paddingEnd="8dp"
                         android:text="我们的7月 ›"
-                        android:textColor="#10422C"
+                        android:textColor="@color/brand_green_deep"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -100,7 +100,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:letterSpacing="0.03"
                         android:text="本月结余"
-                        android:textColor="#587064"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
 
                     <TextView

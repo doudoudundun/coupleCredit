@@ -271,10 +271,15 @@ public class CoupleBindingActivity extends AppCompatActivity {
     }
 
     private void showBindConfirmDialog(String inviteCode, String inviterUsername, AlertDialog inputDialog, Button btnConfirm) {
-        AlertDialog confirmDialog = new AlertDialog.Builder(this)
-                .setTitle("确认绑定")
-                .setMessage("确定要与「" + inviterUsername + "」建立情侣关系吗？")
-                .setPositiveButton("确定绑定", (d, which) -> AuthApiClient.bindCouple(CoupleBindingActivity.this, inviteCode, new AuthApiClient.SimpleIdCallback() {
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "确认绑定伴侣",
+                "确定要与「" + inviterUsername + "」建立情侣关系吗？",
+                "确定绑定",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.ROSE,
+                null,
+                () -> AuthApiClient.bindCouple(CoupleBindingActivity.this, inviteCode, new AuthApiClient.SimpleIdCallback() {
                     @Override
                     public void onSuccess(int relationshipId) {
                         runOnUiThread(() -> {
@@ -292,23 +297,22 @@ public class CoupleBindingActivity extends AppCompatActivity {
                             Toast.makeText(CoupleBindingActivity.this, message, Toast.LENGTH_SHORT).show();
                         });
                     }
-                }))
-                .setNegativeButton("取消", (d, which) -> {
+                }),
+                () -> {
                     btnConfirm.setEnabled(true);
                     btnConfirm.setText("查找并核对");
-                    d.dismiss();
-                })
-                .create();
-        confirmDialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(confirmDialog, RIPPLE_ROSE);
+                });
     }
 
     private void confirmUnbindCouple() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("解除情侣关系？")
-                .setMessage("解除后共享空间会冻结；关系范围模块的可见性按服务端既有契约处理。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确认解除", (d, which) -> {
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "解除情侣关系？",
+                "解除后共享空间会冻结；关系范围模块的可见性按服务端既有契约处理。",
+                "确认解除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> {
                     btnUnbindCouple.setEnabled(false);
                     btnUnbindCouple.setText("解除中…");
                     AuthApiClient.unbindCouple(CoupleBindingActivity.this, currentUserId, new AuthApiClient.SimpleCallback() {
@@ -331,9 +335,6 @@ public class CoupleBindingActivity extends AppCompatActivity {
                             });
                         }
                     });
-                })
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, RIPPLE_CORAL);
+                });
     }
 }

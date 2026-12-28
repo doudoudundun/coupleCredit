@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="#FFFFFF" />
+    <solid android:color="@color/surface_elevated_pill" />
     <stroke
         android:width="1.6dp"
         android:color="#D95B7A" />

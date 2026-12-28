@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#EEF0FD" />
+    <solid android:color="@color/surface_soft_indigo" />
     <stroke
         android:width="0.85dp"
-        android:color="#D6DCF0" />
+        android:color="@color/border_soft_indigo" />
     <corners android:radius="14dp" />
 </shape>

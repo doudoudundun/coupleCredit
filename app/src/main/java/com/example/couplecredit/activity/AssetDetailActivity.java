@@ -203,19 +203,21 @@ public class AssetDetailActivity extends AppCompatActivity {
         final String[] labels = {"在用（计入在用统计）", "闲置（暂时收起）", "已处置（不再计入在用统计）"};
         final String[] values = {"active", "idle", "disposed"};
 
-        AlertDialog dialog = new AlertDialog.Builder(this, R.style.CustomDialogStyle)
-                .setTitle("变更资产状态")
-                .setItems(labels, (d, which) -> {
+        com.example.couplecredit.utils.DialogHelper.showChoices(
+                this,
+                "变更资产状态",
+                "选择新的使用状态；取消不会改变资产。",
+                labels,
+                2,
+                "取消",
+                RIPPLE_EMERALD,
+                which -> {
                     String next = values[which];
                     if (next.equals(currentAsset.status)) {
                         return;
                     }
                     applyStatusChange(next);
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, RIPPLE_EMERALD);
+                });
     }
 
     private void applyStatusChange(String newStatus) {

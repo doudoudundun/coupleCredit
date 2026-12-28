@@ -443,11 +443,14 @@ public class DiaryDetailActivity extends AppCompatActivity {
 
     private void confirmDelete() {
         if (post == null) return;
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("删除小记？")
-                .setMessage("删除后将对双方隐藏正文、图片和评论。30 天内可在回收站恢复。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, which) -> DiaryApiClient.delete(this, diaryId,
+        com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "删除小记？",
+                "删除后将对双方隐藏正文、图片和评论。30 天内可在回收站恢复。",
+                "确认删除",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> DiaryApiClient.delete(this, diaryId,
                         post.version, UUID.randomUUID().toString(), new DiaryModels.Callback<com.google.gson.JsonElement>() {
                             @Override
                             public void onSuccess(com.google.gson.JsonElement value) {
@@ -459,10 +462,7 @@ public class DiaryDetailActivity extends AppCompatActivity {
                             public void onError(ApiError error) {
                                 Toast.makeText(DiaryDetailActivity.this, error.legacyMessage(), Toast.LENGTH_LONG).show();
                             }
-                        }))
-                .create();
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, DiaryUiHelper.RIPPLE_CORAL);
+                        }));
     }
 
     private int dp(int value) {

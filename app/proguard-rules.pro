@@ -21,8 +21,13 @@
 -keep class com.example.couplecredit.diary.** { *; }
 -keep class com.example.couplecredit.database.** { *; }
 
-# 保留通过主题 viewInflaterClass 与 XML 反射加载的自定义 View / Inflater
+# 保留通过主题 viewInflaterClass 与 XML 反射加载的自定义 View / Inflater（含 Activity/Fragment 内部 View 如 FoodAiActivity$ExpandedFoodList）
 -keep class com.example.couplecredit.widget.liquid.LiquidViewInflater { *; }
+-keep public class com.example.couplecredit.** extends android.view.View {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+}
 -keep class com.example.couplecredit.widget.** {
     public <init>(android.content.Context);
     public <init>(android.content.Context, android.util.AttributeSet);

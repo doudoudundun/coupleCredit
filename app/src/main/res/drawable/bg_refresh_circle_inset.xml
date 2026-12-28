@@ -5,7 +5,7 @@
     android:insetRight="6dp"
     android:insetBottom="6dp">
     <shape android:shape="oval">
-        <solid android:color="#FFFFFF" />
-        <stroke android:width="0.85dp" android:color="#DDDAD1" />
+        <solid android:color="@color/surface_card" />
+        <stroke android:width="0.85dp" android:color="@color/border_card" />
     </shape>
 </inset>

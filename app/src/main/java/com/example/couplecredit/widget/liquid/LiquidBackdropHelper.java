@@ -884,7 +884,7 @@ public final class LiquidBackdropHelper {
         int save = -1;
         try {
             boolean night = isNightMode();
-            backdropBitmap.eraseColor(night ? 0xFF0B0C10 : 0xFFECEAE4);
+            backdropBitmap.eraseColor(night ? 0xFF0E1110 : 0xFFECEAE4);
             save = backdropCanvas.save();
             backdropCanvas.translate(padSmallPx, padSmallPx);
             backdropCanvas.scale(scaleX, scaleY);

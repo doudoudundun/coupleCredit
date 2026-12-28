@@ -46,22 +46,22 @@
     <color name="lg_accent_pressed">#FF069A4D</color>
     <color name="lg_text_primary">#FF161816</color>
     <color name="lg_text_secondary">#FF6B726D</color>
-    <color name="lg_text_primary_night">#FFF5F5F7</color>
-    <color name="lg_text_secondary_night">#FF98989D</color>
+    <color name="lg_text_primary_night">#FFF2F5F3</color>
+    <color name="lg_text_secondary_night">#FF8E9993</color>
 
     <!-- 表面基底：静态卡片采用纯白柔瓷，悬浮面板与底栏保留克制通透磨砂玻璃 -->
     <color name="lg_glass_fill_light">#FFFFFFFF</color>
     <color name="lg_glass_fill_clear_light">#CCFFFFFF</color>
-    <color name="lg_glass_fill_night">#CC24262A</color>
-    <color name="lg_glass_fill_clear_night">#99202226</color>
+    <color name="lg_glass_fill_night">#CC1B201E</color>
+    <color name="lg_glass_fill_clear_night">#99181D1B</color>
     <color name="lg_glass_panel_light">#F2FFFFFF</color>
-    <color name="lg_glass_panel_night">#E01C1E22</color>
+    <color name="lg_glass_panel_night">#E0151917</color>
     <color name="lg_glass_card_light">#FFFFFFFF</color>
-    <color name="lg_glass_card_night">#FF202226</color>
+    <color name="lg_glass_card_night">#FF171B19</color>
     <color name="lg_glass_input_light">#FFF2F1EC</color>
-    <color name="lg_glass_input_night">#FF2A2C31</color>
+    <color name="lg_glass_input_night">#FF202623</color>
     <color name="lg_glass_chip_light">#FFF3F2ED</color>
-    <color name="lg_glass_chip_night">#FF2B2D32</color>
+    <color name="lg_glass_chip_night">#FF202623</color>
     <color name="lg_glass_rim_highlight_light">#CCFFFFFF</color>
     <color name="lg_glass_rim_highlight_night">#33FFFFFF</color>
     <!-- 弹窗与底抽屉真磨砂玻璃填充/高光描边（API 31+ 配合 windowBackgroundBlurRadius 呈现柔润透光毛玻璃） -->
@@ -70,13 +70,13 @@
     <color name="lg_sheet_glass_fill">#C2FAF9F6</color>
     <!-- 清晰克制的单层暖石细描边（告别脏黑双层框，同时在亮屏下轮廓分明） -->
     <color name="lg_glass_outer_hairline_light">#FFDDDAD1</color>
-    <color name="lg_glass_outer_hairline_night">#29FFFFFF</color>
+    <color name="lg_glass_outer_hairline_night">#FF2A322E</color>
 
     <!-- 分段控制器 / 开关轨道与纯白悬浮指示胶囊 -->
     <color name="lg_track_fill_light">#FFDFDDD6</color>
-    <color name="lg_track_fill_night">#FF2B2D32</color>
+    <color name="lg_track_fill_night">#FF272E2B</color>
     <color name="lg_indicator_pill_light">#FFFFFFFF</color>
-    <color name="lg_indicator_pill_night">#FF3B3E45</color>
+    <color name="lg_indicator_pill_night">#FF333D38</color>
 
     <!-- 柔和但有存在感的接触漫射阴影（API 28+ outline shadow tint） -->
     <color name="lg_shadow_ambient_light">#14181B17</color>

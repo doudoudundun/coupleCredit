@@ -106,8 +106,7 @@ public final class LiquidWindowStyler {
         try {
             boolean night = (activity.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            int barColor = night ? Color.parseColor("#0B0C10")
-                    : ContextCompat.getColor(activity, R.color.bg_page);
+            int barColor = ContextCompat.getColor(activity, R.color.bg_page);
             window.setStatusBarColor(barColor);
             window.setNavigationBarColor(barColor);
 

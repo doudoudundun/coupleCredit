@@ -10,4 +10,14 @@
     <string name="title_activity_categories_bill_display">CategoriesBillDisplayActivity</string>
     <string name="dummy_button">Dummy Button</string>
     <string name="dummy_content">DUMMY\nCONTENT</string>
+
+    <!-- 桌面长按快捷入口 -->
+    <string name="shortcut_bill_short">快速记账</string>
+    <string name="shortcut_bill_long">快速记一笔</string>
+    <string name="shortcut_food_short">饮食识热</string>
+    <string name="shortcut_food_long">拍照识别食物热量</string>
+    <string name="shortcut_vault_short">账号保险箱</string>
+    <string name="shortcut_vault_long">打开加密账号保险箱</string>
+    <string name="shortcut_period_short">经期记录</string>
+    <string name="shortcut_period_long">查看经期预测与记录</string>
 </resources>

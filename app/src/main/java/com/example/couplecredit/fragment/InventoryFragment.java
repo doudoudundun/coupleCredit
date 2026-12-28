@@ -1563,9 +1563,12 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
 
     private void showImageSourcePicker() {
         String[] options = {"拍照", "从图库选择"};
-        AlertDialog pickerDialog = new AlertDialog.Builder(requireContext())
-                .setTitle("选择图片来源")
-                .setItems(options, (dialog, which) -> {
+        DialogHelper.showChoices(
+                requireContext(),
+                "选择图片来源",
+                "为物资添加清晰实物照片",
+                options,
+                which -> {
                     if (which == 0) {
                         if (ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.CAMERA)
                                 == PackageManager.PERMISSION_GRANTED) {
@@ -1576,10 +1579,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
                     } else {
                         checkAndRequestImagePermission();
                     }
-                })
-                .setNegativeButton("取消", null)
-                .create();
-        DialogHelper.showLiquid(pickerDialog);
+                });
     }
 
     private String resolveImageUrl(String imageUrl) {

@@ -2,6 +2,7 @@ package com.example.couplecredit.widget.liquid;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -119,6 +120,11 @@ public class CeramicSkeletonView extends View {
         int w = getWidth();
         if (w <= 0) return;
 
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        cardPaint.setColor(night ? 0xFF171B19 : 0xFFFFFFFF);
+        borderPaint.setColor(night ? 0xFF2A322E : 0xFFDDDAD1);
+
         float padH = 16f * density;
         float top = 8f * density;
         float cardH = 88f * density;
@@ -127,9 +133,12 @@ public class CeramicSkeletonView extends View {
         float barRadius = 7f * density;
 
         float sweepX = -w * 0.5f + shimmerPhase * (w * 2.0f);
+        int[] shimmerColors = night
+                ? new int[]{0xFF202623, 0xFF2E3632, 0xFF202623}
+                : new int[]{0xFFEDEAE2, 0xFFF9F8F4, 0xFFEDEAE2};
         Shader shimmer = new LinearGradient(
                 sweepX, 0f, sweepX + w * 0.65f, 0f,
-                new int[]{0xFFEDEAE2, 0xFFF9F8F4, 0xFFEDEAE2},
+                shimmerColors,
                 new float[]{0f, 0.5f, 1f},
                 Shader.TileMode.CLAMP);
         barPaint.setShader(shimmer);

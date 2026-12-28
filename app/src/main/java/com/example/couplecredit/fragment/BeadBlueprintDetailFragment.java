@@ -457,18 +457,20 @@ public class BeadBlueprintDetailFragment extends Fragment {
     }
 
     private void showDeductConfirmDialog(List<AuthApiModels.ConsumedColorData> consumedColors) {
-        AlertDialog deductDialog = new AlertDialog.Builder(requireContext(), R.style.CustomDialogStyle)
-                .setTitle("扣减库存")
-                .setMessage("是否同步扣减库存中的拼豆数量？")
-                .setPositiveButton("扣减", (d, w) -> batchDeduct(consumedColors))
-                .setNegativeButton("跳过", (d, w) -> {
+        DialogHelper.showConfirm(
+                requireContext(),
+                "扣减拼豆库存",
+                "是否同步扣减库存中本次制作消耗的拼豆数量？",
+                "同步扣减",
+                "跳过",
+                DialogHelper.SilkTone.EMERALD,
+                null,
+                () -> batchDeduct(consumedColors),
+                () -> {
                     viewModel.loadBlueprints();
                     loadDetail();
                     Toast.makeText(requireContext(), "制作记录成功（未扣库存）", Toast.LENGTH_SHORT).show();
-                })
-                .create();
-        deductDialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(deductDialog);
+                });
     }
 
     private void batchDeduct(List<AuthApiModels.ConsumedColorData> consumedColors) {

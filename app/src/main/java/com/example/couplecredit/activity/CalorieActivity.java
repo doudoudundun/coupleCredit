@@ -444,14 +444,15 @@ public class CalorieActivity extends AppCompatActivity {
 
     /** 删除前确认：删除按钮贴着卡片、点了不可撤销，误触就是一条记录没了 */
     private void confirmDelete(AuthApiModels.MealRecord item, int userId) {
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("删除这条记录？")
-                .setMessage(item.title + " · " + coveredCalories(item.calories,
-                        item.nutritionCoverage == null ? null : item.nutritionCoverage.calories) + "\n删除后无法恢复")
-                .setPositiveButton("删除", (d, which) -> deleteRecord(item, userId))
-                .setNegativeButton("取消", (d, which) -> d.dismiss())
-                .show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, 0xFFC94A3F);
+        DialogHelper.showConfirm(
+                this,
+                "删除这条记录？",
+                item.title + " · " + coveredCalories(item.calories,
+                        item.nutritionCoverage == null ? null : item.nutritionCoverage.calories) + "\n删除后无法恢复",
+                "确认删除",
+                "取消",
+                DialogHelper.SilkTone.DANGER,
+                () -> deleteRecord(item, userId));
     }
 
     private void deleteRecord(AuthApiModels.MealRecord item, int userId) {

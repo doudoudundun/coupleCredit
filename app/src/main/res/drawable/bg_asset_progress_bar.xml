@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <solid android:color="#E4E2DA" />
+            <solid android:color="@color/divider_soft" />
             <corners android:radius="999dp" />
         </shape>
     </item>

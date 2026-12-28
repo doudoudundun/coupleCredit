@@ -3,6 +3,6 @@
     <solid android:color="@android:color/white" />
     <stroke
         android:width="0.5dp"
-        android:color="#E0E0E0" />
+        android:color="@color/border_card" />
     <corners android:radius="4dp" />
 </shape>

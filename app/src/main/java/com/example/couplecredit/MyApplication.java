@@ -4,7 +4,9 @@ import android.app.Application;
 import android.util.Log;
 
 import com.example.couplecredit.utils.NotificationHelper;
+import com.example.couplecredit.utils.ThemeManager;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.utils.VaultSecurityManager;
 import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
 public class MyApplication extends Application {
@@ -13,7 +15,9 @@ public class MyApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        ThemeManager.applySavedTheme(this);
         LiquidWindowStyler.install(this);
+        VaultSecurityManager.install(this);
         NotificationHelper.createNotificationChannel(this);
         initFcmToken();
     }

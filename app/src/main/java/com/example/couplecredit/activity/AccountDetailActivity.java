@@ -25,6 +25,7 @@ import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.PlatformIconHelper;
 import com.example.couplecredit.utils.SystemBarUtils;
 import com.example.couplecredit.utils.UserInfoManager;
+import com.example.couplecredit.utils.VaultSecurityManager;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 import com.example.couplecredit.widget.liquid.LiquidWindowStyler;
 
@@ -311,11 +312,33 @@ public class AccountDetailActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // 切出页面或进入后台前立即恢复敏感字段遮蔽，防止明文残留在视图中
+        if (passwordVisible || answerVisible) {
+            passwordVisible = false;
+            answerVisible = false;
+            ImageView pwdToggle = findViewById(R.id.iv_toggle_password);
+            if (pwdToggle != null) pwdToggle.setImageResource(R.drawable.ic_visibility_off);
+            ImageView ansToggle = findViewById(R.id.iv_toggle_answer);
+            if (ansToggle != null) ansToggle.setImageResource(R.drawable.ic_visibility_off);
+            if (currentAccount != null) {
+                TextView tvPwd = findViewById(R.id.tv_password);
+                if (tvPwd != null) tvPwd.setText(maskIfHidden(currentAccount.password, false));
+                TextView tvAns = findViewById(R.id.tv_security_answer);
+                if (tvAns != null) tvAns.setText(maskIfHidden(currentAccount.securityAnswer, false));
+            }
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         SystemBarUtils.refreshInsets(findViewById(R.id.account_detail_root));
-        if (currentAccount != null) {
-            loadAccountDetail();
-        }
+        VaultSecurityManager.ensureSubScreenUnlocked(this, () -> {
+            if (currentAccount != null) {
+                loadAccountDetail();
+            }
+        }, this::finish);
     }
 }

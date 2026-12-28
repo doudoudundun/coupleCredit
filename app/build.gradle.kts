@@ -32,10 +32,35 @@ android {
         buildConfigField("String", "PRIVATE_API_INVITE_CODE", "\"${localConfig("PRIVATE_API_INVITE_CODE")}\"")
     }
 
+    val releaseStoreFilePath = localConfig("RELEASE_STORE_FILE").trim()
+    val hasCustomReleaseKeystore = releaseStoreFilePath.isNotEmpty()
+        && file(releaseStoreFilePath).isFile
+        && localConfig("RELEASE_STORE_PASSWORD").isNotEmpty()
+        && localConfig("RELEASE_KEY_ALIAS").isNotEmpty()
+        && localConfig("RELEASE_KEY_PASSWORD").isNotEmpty()
+
+    signingConfigs {
+        if (hasCustomReleaseKeystore) {
+            create("release") {
+                storeFile = file(releaseStoreFilePath)
+                storePassword = localConfig("RELEASE_STORE_PASSWORD")
+                keyAlias = localConfig("RELEASE_KEY_ALIAS")
+                keyPassword = localConfig("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (hasCustomReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                // Local sideload fallback: shares debug keystore so `adb install -r` upgrades
+                // smoothly in-place over existing Debug installs without losing local user data.
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -71,9 +96,9 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
     
-    // Room 数据库依赖（runtime 2.7.2 已自带 room-common-jvm，移除冗余重复声明）
+    // Room 数据库依赖（runtime 与 compiler 统一对齐 2.7.2）
     implementation("androidx.room:room-runtime:2.7.2")
-    annotationProcessor("androidx.room:room-compiler:2.6.1")
+    annotationProcessor("androidx.room:room-compiler:2.7.2")
     
     // 添加图表库依赖
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
@@ -93,6 +118,9 @@ dependencies {
     
     // SwipeRefreshLayout支持
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+
+    // 生物识别与设备锁屏凭据验证（账号保险箱解锁）
+    implementation("androidx.biometric:biometric:1.1.0")
 
     // Firebase Cloud Messaging
     implementation("com.google.firebase:firebase-messaging:24.1.1")
