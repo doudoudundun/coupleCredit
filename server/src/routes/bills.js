@@ -577,6 +577,79 @@ function createBillsRouter({ pool, config }) {
     }
   });
 
+  // 跨月账单搜索：按标题/备注、分类、小钱包名称、金额或日期模糊匹配，权限口径与月列表一致
+  router.get("/search", async (req, res, next) => {
+    try {
+      const userId = parseRequiredInteger(req.userId);
+      const rawQuery = typeof req.query.q === "string" ? req.query.q.trim() : "";
+      if (!rawQuery) {
+        throw new ApiError(400, "INVALID_REQUEST", "请输入搜索关键词");
+      }
+      if (rawQuery.length > 64) {
+        throw new ApiError(400, "INVALID_REQUEST", "搜索关键词过长（最多 64 字）");
+      }
+      const parsedLimit = Number.parseInt(String(req.query.limit ?? "60"), 10);
+      const limit = Number.isFinite(parsedLimit)
+        ? Math.max(1, Math.min(100, parsedLimit))
+        : 60;
+
+      const relationship = await loadActiveRelationship(pool, userId);
+      const relationshipId = relationship ? relationship.relationship_id : null;
+
+      // SQL-standard LIKE 转义（使用 ! 作为转义符，避免受 NO_BACKSLASH_ESCAPES 影响）
+      const escaped = rawQuery.replace(/[!%_]/g, (ch) => `!${ch}`);
+      const likePattern = `%${escaped}%`;
+
+      const scopeWhere = relationshipId
+        ? "(b.relationship_id = ? OR (b.user_id = ? AND b.relationship_id IS NULL))"
+        : "b.user_id = ? AND b.relationship_id IS NULL";
+      const scopeParams = relationshipId ? [relationshipId, userId] : [userId];
+
+      const query = `SELECT b.bill_id as billId, b.user_id as userId, b.shared_plan_id as sharedPlanId, sp.name as sharedPlanName, b.title, b.type, b.amount, DATE_FORMAT(b.date, '%Y-%m-%d') as date, b.time, b.income_type as incomeType, b.owner, b.is_help as isHelp, b.relationship_id as relationshipId, b.photos, b.receipts, ${BILL_CATEGORY_SELECT}
+               FROM bills b
+               LEFT JOIN shared_plans sp ON sp.plan_id = b.shared_plan_id
+               ${BILL_CATEGORY_JOIN}
+               WHERE ${scopeWhere}
+               AND (
+                 b.title LIKE ? ESCAPE '!'
+                 OR b.type LIKE ? ESCAPE '!'
+                 OR b.category_name_snapshot LIKE ? ESCAPE '!'
+                 OR ic.name LIKE ? ESCAPE '!'
+                 OR sp.name LIKE ? ESCAPE '!'
+                 OR CAST(b.amount AS CHAR) LIKE ? ESCAPE '!'
+                 OR DATE_FORMAT(b.date, '%Y-%m-%d') LIKE ? ESCAPE '!'
+               )
+               ORDER BY b.date DESC, b.bill_id DESC
+               LIMIT ${limit}`;
+      const params = [
+        ...scopeParams,
+        likePattern,
+        likePattern,
+        likePattern,
+        likePattern,
+        likePattern,
+        likePattern,
+        likePattern
+      ];
+
+      const [rows] = await pool.execute(query, params);
+      const bills = rows.map((row) => mapBillRow(row, { relationship, userId }));
+
+      res.json({
+        ok: true,
+        message: "搜索成功",
+        data: {
+          bills,
+          query: rawQuery,
+          total: bills.length,
+          relationshipId
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   // 月报历史基线（RETENTION_MONTHLY_SPEC_20261003 §6.2）：一次拿回近 months 个月的只读聚合，
   // 纯 SELECT、无写入。months 数组按 ym 升序（旧 → 新，前端折线图按时间序消费）；
   // 窗口内无账单的月份也以零值占位，保证特点引擎拿到连续月基线（连续下降/上升类判定依赖）。
