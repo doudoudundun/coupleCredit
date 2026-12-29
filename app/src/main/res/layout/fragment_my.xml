@@ -114,7 +114,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:textColor="#9B365A"
+                    android:textColor="@color/period_rose_deep"
                     android:textSize="13sp" />
             </LinearLayout>
         </com.example.couplecredit.widget.liquid.LiquidGlassLinearLayout>
@@ -567,7 +567,7 @@
                     android:layout_marginTop="6dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="登录后查看资产统计"
-                    android:textColor="#4F5FD5"
+                    android:textColor="@color/vault_indigo"
                     android:textSize="12.5sp" />
             </LinearLayout>
 

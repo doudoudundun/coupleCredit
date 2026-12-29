@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="账单详情"
-            android:textColor="#171C22"
+            android:textColor="@color/text_title"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -91,7 +91,7 @@
                     android:layout_marginTop="8dp"
                     android:gravity="center"
                     android:text="支出 · 分类"
-                    android:textColor="#171C22"
+                    android:textColor="@color/text_title"
                     android:textSize="14sp" />
 
                 <TextView
@@ -107,7 +107,7 @@
                     android:maxLines="2"
                     android:minHeight="40dp"
                     android:text="¥0.00"
-                    android:textColor="#171C22"
+                    android:textColor="@color/text_title"
                     android:textSize="30sp"
                     android:textStyle="bold" />
 
@@ -117,7 +117,7 @@
                     android:layout_marginTop="2dp"
                     android:gravity="center"
                     android:text="分类账单"
-                    android:textColor="#7B858E"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -139,7 +139,7 @@
                         android:layout_width="72dp"
                         android:layout_height="wrap_content"
                         android:text="分类"
-                        android:textColor="#7B858E"
+                        android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 
                     <TextView
@@ -149,7 +149,7 @@
                         android:layout_weight="1"
                         android:gravity="end"
                         android:text="分类"
-                        android:textColor="#171C22"
+                        android:textColor="@color/text_title"
                         android:textSize="14sp" />
 
                     <Spinner
@@ -176,7 +176,7 @@
                         android:layout_width="72dp"
                         android:layout_height="wrap_content"
                         android:text="金额"
-                        android:textColor="#7B858E"
+                        android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 
                     <TextView
@@ -186,7 +186,7 @@
                         android:layout_weight="1"
                         android:gravity="end"
                         android:text="¥0.00"
-                        android:textColor="#171C22"
+                        android:textColor="@color/text_title"
                         android:textSize="14sp" />
 
                     <EditText
@@ -200,7 +200,7 @@
                         android:inputType="numberDecimal"
                         android:maxLines="1"
                         android:paddingHorizontal="0dp"
-                        android:textColor="#171C22"
+                        android:textColor="@color/text_title"
                         android:textSize="16sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -221,7 +221,7 @@
                         android:layout_width="72dp"
                         android:layout_height="wrap_content"
                         android:text="日期"
-                        android:textColor="#7B858E"
+                        android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 
                     <TextView
@@ -231,7 +231,7 @@
                         android:layout_weight="1"
                         android:gravity="end|center_vertical"
                         android:text="2026-10-30"
-                        android:textColor="#171C22"
+                        android:textColor="@color/text_title"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -249,7 +249,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="备注"
-                    android:textColor="#7B858E"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp" />
 
                 <TextView
@@ -259,7 +259,7 @@
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="3dp"
                     android:text="暂无备注"
-                    android:textColor="#171C22"
+                    android:textColor="@color/text_title"
                     android:textSize="14sp" />
 
                 <EditText
@@ -273,7 +273,7 @@
                     android:inputType="textMultiLine"
                     android:minHeight="72dp"
                     android:padding="0dp"
-                    android:textColor="#171C22"
+                    android:textColor="@color/text_title"
                     android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -290,7 +290,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="照片 / 小票"
-                    android:textColor="#7B858E"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp" />
 
                 <TextView
@@ -301,7 +301,7 @@
                     android:background="@drawable/report_redesign_card"
                     android:gravity="center"
                     android:text="暂无图片"
-                    android:textColor="#9AA39D"
+                    android:textColor="@color/text_disabled"
                     android:textSize="12sp" />
 
                 <com.example.couplecredit.view.BillImageStripView
@@ -341,7 +341,7 @@
             android:backgroundTint="@null"
             app:backgroundTint="#FCEAE6"
             android:text="删除账单"
-            android:textColor="#B65445"
+            android:textColor="@color/expense_red"
             android:textSize="15sp" />
 
         <TextView
@@ -350,7 +350,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:text="修改需确认，删除会再次提醒"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -383,7 +383,7 @@
             android:backgroundTint="@null"
             app:backgroundTint="#EAF6EE"
             android:text="取消"
-            android:textColor="#5F6B63"
+            android:textColor="@color/text_body"
             android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>

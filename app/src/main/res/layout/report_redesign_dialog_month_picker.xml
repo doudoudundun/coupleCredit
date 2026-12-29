@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="选择报表月份"
-        android:textColor="#171C22"
+        android:textColor="@color/text_title"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="当前月份"
-        android:textColor="#7B858E"
+        android:textColor="@color/text_muted"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -36,7 +36,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="年份"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="13sp" />
 
         <TextView
@@ -45,7 +45,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="月份"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -85,7 +85,7 @@
             android:backgroundTint="@null"
             app:backgroundTint="#EAF6EE"
             android:text="取消"
-            android:textColor="#5F6B63"
+            android:textColor="@color/text_body"
             android:textSize="15sp" />
 
         <Button

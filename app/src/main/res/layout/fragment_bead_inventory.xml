@@ -252,7 +252,7 @@
                     android:paddingTop="10dp"
                     android:paddingEnd="14dp"
                     android:paddingBottom="10dp"
-                    android:textColor="#C94A3F"
+                    android:textColor="@color/expense_red"
                     android:textSize="13sp"
                     android:visibility="gone" />
             </LinearLayout>

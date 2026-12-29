@@ -190,7 +190,7 @@
         android:paddingEnd="16dp"
         android:paddingBottom="8dp"
         android:text="待确认旧选菜"
-        android:textColor="#B26A00"
+        android:textColor="@color/income_orange"
         android:textSize="13sp"
         android:textStyle="bold"
         android:visibility="gone" />

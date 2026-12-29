@@ -136,7 +136,7 @@
                                 android:layout_marginTop="8dp"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="平凡日子，也值得收藏"
-                                android:textColor="#1F402E"
+                                android:textColor="@color/diary_ink_title"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
 
@@ -146,7 +146,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:text="按月收录你们的日常瞬间"
-                                android:textColor="#4B6858"
+                                android:textColor="@color/diary_ink_muted"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </FrameLayout>

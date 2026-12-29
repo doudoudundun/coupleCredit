@@ -3,11 +3,17 @@ package com.example.couplecredit.fragment;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -33,6 +39,8 @@ import com.example.couplecredit.model.BillBean;
 import com.example.couplecredit.R;
 import com.example.couplecredit.activity.MainActivity;
 import com.example.couplecredit.adapter.BillAdapter;
+import com.example.couplecredit.api.AuthApiClient;
+import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.BillUtils;
 import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.DataRefreshBus;
@@ -65,6 +73,20 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     private AlertDialog mDialog;
     private View dialogView;
     private ClassicViewModel viewModel;
+
+    // 跨月账单搜索状态
+    private ImageButton btnSearchBills;
+    private LinearLayout llBillSearchContainer;
+    private EditText etBillSearch;
+    private ImageButton btnClearBillSearch;
+    private TextView tvBillSearchClose;
+    private TextView tvBillSearchSummary;
+    private boolean isSearchMode = false;
+    private String activeSearchQuery = "";
+    private int searchSeq = 0;
+    private final Handler searchHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSearchRunnable;
+    private final List<Object> searchDisplayItems = new java.util.ArrayList<>();
 
     // 账单图片（照片/小票）编辑条，绑定当前弹窗里的 bill_image_strip
     private com.example.couplecredit.view.BillImageStripView dialogImageStrip;
@@ -134,6 +156,13 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         tvLoginPrompt = view.findViewById(R.id.tv_login_prompt);
         llEmptyState = view.findViewById(R.id.ll_empty_state);
         fabQuickAddBill = view.findViewById(R.id.fab_quick_add_bill);
+        btnSearchBills = view.findViewById(R.id.btn_search_bills);
+        llBillSearchContainer = view.findViewById(R.id.ll_bill_search_container);
+        etBillSearch = view.findViewById(R.id.et_bill_search);
+        btnClearBillSearch = view.findViewById(R.id.btn_clear_bill_search);
+        tvBillSearchClose = view.findViewById(R.id.tv_bill_search_close);
+        tvBillSearchSummary = view.findViewById(R.id.tv_bill_search_summary);
+        setupBillSearch();
 
         LinearLayout llExpenseCard = view.findViewById(R.id.ll_expense_card);
         LinearLayout llIncomeCard = view.findViewById(R.id.ll_income_card);
@@ -156,11 +185,15 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         rvBillList.setAdapter(billAdapter);
 
         viewModel.getDisplayVersion().observe(getViewLifecycleOwner(), v2 -> {
-            if (billAdapter != null) {
-                billAdapter.submitItems(displayItems);
+            if (!isSearchMode || TextUtils.isEmpty(activeSearchQuery)) {
+                if (billAdapter != null) {
+                    billAdapter.submitItems(displayItems);
+                }
+                updateBillCount();
+                updateEmptyState();
+            } else {
+                executeBillSearch(activeSearchQuery);
             }
-            updateBillCount();
-            updateEmptyState();
         });
         viewModel.getTotalIncome().observe(getViewLifecycleOwner(), income -> {
             if (income != null) {
@@ -204,7 +237,194 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     @Override
     public void onDestroyView() {
         DataRefreshBus.unsubscribe(refreshListener);
+        if (pendingSearchRunnable != null) {
+            searchHandler.removeCallbacks(pendingSearchRunnable);
+            pendingSearchRunnable = null;
+        }
+        searchSeq++;
         super.onDestroyView();
+    }
+
+    private void setupBillSearch() {
+        if (btnSearchBills == null || llBillSearchContainer == null || etBillSearch == null) {
+            return;
+        }
+        btnSearchBills.setOnClickListener(v -> {
+            if (isSearchMode) {
+                closeBillSearch();
+            } else {
+                openBillSearch();
+            }
+        });
+        if (tvBillSearchClose != null) {
+            tvBillSearchClose.setOnClickListener(v -> closeBillSearch());
+        }
+        if (btnClearBillSearch != null) {
+            btnClearBillSearch.setOnClickListener(v -> {
+                etBillSearch.setText("");
+                etBillSearch.requestFocus();
+            });
+        }
+        etBillSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                String q = etBillSearch.getText() != null ? etBillSearch.getText().toString().trim() : "";
+                if (!q.isEmpty()) {
+                    executeBillSearch(q);
+                }
+                return true;
+            }
+            return false;
+        });
+        etBillSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String q = s != null ? s.toString().trim() : "";
+                activeSearchQuery = q;
+                if (btnClearBillSearch != null) {
+                    btnClearBillSearch.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+                if (pendingSearchRunnable != null) {
+                    searchHandler.removeCallbacks(pendingSearchRunnable);
+                }
+                if (q.isEmpty()) {
+                    searchSeq++;
+                    searchDisplayItems.clear();
+                    if (tvBillSearchSummary != null) {
+                        tvBillSearchSummary.setVisibility(View.GONE);
+                    }
+                    if (billAdapter != null) {
+                        billAdapter.submitItems(displayItems);
+                    }
+                    updateBillCount();
+                    updateEmptyState();
+                    return;
+                }
+                pendingSearchRunnable = () -> executeBillSearch(q);
+                searchHandler.postDelayed(pendingSearchRunnable, 280);
+            }
+        });
+    }
+
+    private void openBillSearch() {
+        isSearchMode = true;
+        llBillSearchContainer.setVisibility(View.VISIBLE);
+        etBillSearch.requestFocus();
+        if (getContext() != null) {
+            InputMethodManager imm = (InputMethodManager) getContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(etBillSearch, InputMethodManager.SHOW_IMPLICIT);
+            }
+        }
+    }
+
+    private void closeBillSearch() {
+        isSearchMode = false;
+        activeSearchQuery = "";
+        searchSeq++;
+        if (pendingSearchRunnable != null) {
+            searchHandler.removeCallbacks(pendingSearchRunnable);
+        }
+        searchDisplayItems.clear();
+        if (etBillSearch != null) {
+            etBillSearch.setText("");
+            if (getContext() != null) {
+                InputMethodManager imm = (InputMethodManager) getContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(etBillSearch.getWindowToken(), 0);
+                }
+            }
+        }
+        if (tvBillSearchSummary != null) {
+            tvBillSearchSummary.setVisibility(View.GONE);
+        }
+        if (llBillSearchContainer != null) {
+            llBillSearchContainer.setVisibility(View.GONE);
+        }
+        if (billAdapter != null) {
+            billAdapter.submitItems(displayItems);
+        }
+        updateBillCount();
+        updateEmptyState();
+    }
+
+    private void executeBillSearch(String query) {
+        if (getContext() == null || TextUtils.isEmpty(query)) return;
+        final int seq = ++searchSeq;
+        if (tvBillSearchSummary != null) {
+            tvBillSearchSummary.setVisibility(View.VISIBLE);
+            tvBillSearchSummary.setText("正在跨月搜索「" + query + "」…");
+        }
+        AuthApiClient.searchBills(getContext(), query, 80, new AuthApiClient.BillsQueryCallback() {
+            @Override
+            public void onSuccess(AuthApiModels.BillsQueryResponse response) {
+                if (!isAdded() || !isSearchMode || seq != searchSeq) return;
+                List<AuthApiModels.BillData> rows = (response != null && response.data != null && response.data.bills != null)
+                        ? response.data.bills : java.util.Collections.emptyList();
+                java.util.Map<String, List<BillBean>> grouped = new java.util.LinkedHashMap<>();
+                double expense = 0.0;
+                double income = 0.0;
+                for (AuthApiModels.BillData b : rows) {
+                    try {
+                        String dateStr = b.date != null && b.date.contains("T") ? b.date.substring(0, 10) : (b.date != null ? b.date : "1970-01-01");
+                        String[] parts = dateStr.split("-");
+                        int y = Integer.parseInt(parts[0]);
+                        int m = Integer.parseInt(parts[1]);
+                        int d = Integer.parseInt(parts[2]);
+                        int iconResId = CategoryIconMapper.getIconForCategory(b.type);
+                        BillBean bean = new BillBean(
+                                b.billId, b.amount, y, m, d, b.owner, b.userId,
+                                b.type, b.title, iconResId, b.incomeType, b.time, b.title, b.isHelp
+                        );
+                        bean.setSharedPlanName(b.sharedPlanName);
+                        bean.setPhotos(b.photos);
+                        bean.setReceipts(b.receipts);
+                        if (b.incomeType == 1) income += b.amount; else expense += b.amount;
+                        String key = String.format(Locale.getDefault(), "%04d-%02d-%02d", y, m, d);
+                        List<BillBean> bucket = grouped.get(key);
+                        if (bucket == null) {
+                            bucket = new java.util.ArrayList<>();
+                            grouped.put(key, bucket);
+                        }
+                        bucket.add(bean);
+                    } catch (Exception ignored) {}
+                }
+                searchDisplayItems.clear();
+                for (java.util.Map.Entry<String, List<BillBean>> entry : grouped.entrySet()) {
+                    java.util.Map<String, List<BillBean>> single = new java.util.LinkedHashMap<>();
+                    single.put(entry.getKey(), entry.getValue());
+                    searchDisplayItems.add(single);
+                }
+                if (billAdapter != null) {
+                    billAdapter.submitItems(searchDisplayItems);
+                }
+                if (tvBillSearchSummary != null) {
+                    tvBillSearchSummary.setVisibility(View.VISIBLE);
+                    tvBillSearchSummary.setText(String.format(Locale.US,
+                            "跨月找到 %d 笔 · 支出 ¥%.2f · 收入 ¥%.2f", rows.size(), expense, income));
+                }
+                if (llEmptyState != null) {
+                    llEmptyState.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+                }
+                if (rvBillList != null) {
+                    rvBillList.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded() || !isSearchMode || seq != searchSeq) return;
+                if (tvBillSearchSummary != null) {
+                    tvBillSearchSummary.setVisibility(View.VISIBLE);
+                    tvBillSearchSummary.setText("搜索失败：" + (message != null ? message : "请稍后重试"));
+                }
+            }
+        });
     }
 
     private void updateBalanceSummary() {

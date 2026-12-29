@@ -6,4 +6,7 @@
     <cache-path
         name="diary_exports"
         path="diary_exports/" />
+    <cache-path
+        name="bill_exports"
+        path="bill_exports/" />
 </paths>

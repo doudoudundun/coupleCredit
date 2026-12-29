@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#F2ECFA" />
+    <solid android:color="@color/period_pill_lavender_bg" />
     <corners android:radius="999dp" />
     <stroke
         android:width="0.85dp"
-        android:color="#DDD0EF" />
+        android:color="@color/period_pill_lavender_border" />
 </shape>

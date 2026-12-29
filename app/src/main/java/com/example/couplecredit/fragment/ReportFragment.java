@@ -204,7 +204,63 @@ public class ReportFragment extends Fragment {
 
         ImageButton refreshButton = view.findViewById(R.id.fab_refresh_report);
         refreshButton.setOnClickListener(v -> refreshChartData());
+        View exportCsvBtn = view.findViewById(R.id.btn_export_csv);
+        if (exportCsvBtn != null) {
+            exportCsvBtn.setOnClickListener(v -> exportCurrentMonthCsv(exportCsvBtn));
+        }
         btnReportRetry.setOnClickListener(v -> refreshChartData());
+    }
+
+    private void exportCurrentMonthCsv(View triggerView) {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        if (!UserInfoManager.isUserLoggedIn(ctx)) {
+            android.widget.Toast.makeText(ctx, "请先登录后再导出账单", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        triggerView.setEnabled(false);
+        android.widget.Toast.makeText(ctx, "正在生成 " + currentYear + "年" + currentMonth + "月 CSV…", android.widget.Toast.LENGTH_SHORT).show();
+        final int year = currentYear;
+        final int month = currentMonth;
+        AuthApiClient.exportBillsCsv(ctx, year, month, new AuthApiClient.CsvExportCallback() {
+            @Override
+            public void onSuccess(String csvContent) {
+                if (!isAdded() || getContext() == null) return;
+                triggerView.setEnabled(true);
+                try {
+                    java.io.File dir = new java.io.File(getContext().getCacheDir(), "bill_exports");
+                    if (!dir.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        dir.mkdirs();
+                    }
+                    String fileName = String.format(Locale.US, "bills-%04d-%02d.csv", year, month);
+                    java.io.File outFile = new java.io.File(dir, fileName);
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                        fos.write(csvContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                            getContext(),
+                            getContext().getPackageName() + ".fileprovider",
+                            outFile
+                    );
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType("text/csv");
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+                    shareIntent.putExtra(Intent.EXTRA_SUBJECT, fileName);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(shareIntent, "导出本月账单 CSV"));
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(getContext(), "导出失败：" + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded() || getContext() == null) return;
+                triggerView.setEnabled(true);
+                android.widget.Toast.makeText(getContext(), "导出失败：" + (message != null ? message : "网络异常"), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override

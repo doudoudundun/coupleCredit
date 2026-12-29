@@ -100,7 +100,7 @@
                     android:layout_marginTop="5dp"
                     android:lineSpacingExtra="2dp"
                     android:text="一起记账 · 规划生活 · 更好的我们"
-                    android:textColor="#587064"
+                    android:textColor="@color/hero_muted_green"
                     android:textSize="12.5sp" />
             </LinearLayout>
         </FrameLayout>

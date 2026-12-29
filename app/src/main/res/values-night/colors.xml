@@ -86,4 +86,21 @@
     <color name="lg_underlay_tint">#FF202623</color>
     <color name="lg_text_primary">#FFF2F5F3</color>
     <color name="lg_text_secondary">#FF8E9993</color>
+
+    <!-- 经期 / 英雄卡 / 小记暗夜语义色 -->
+    <color name="period_rose_accent">#F4729E</color>
+    <color name="period_rose_deep">#FF94B8</color>
+    <color name="period_lavender_deep">#C7AEF2</color>
+    <color name="period_band_own">#3B1E29</color>
+    <color name="period_band_partner">#2A203B</color>
+    <color name="period_band_predicted">#2E1A23</color>
+    <color name="period_band_predicted_stroke">#C86A87</color>
+    <color name="period_pill_lavender_bg">#292038</color>
+    <color name="period_pill_lavender_border">#463663</color>
+    <color name="period_pill_rose_bg">#341B26</color>
+    <color name="period_pill_rose_border">#552B3C</color>
+    <color name="hero_ink_green">#EAF6EF</color>
+    <color name="hero_muted_green">#8FACA0</color>
+    <color name="diary_ink_title">#EAF6EF</color>
+    <color name="diary_ink_muted">#8FACA0</color>
 </resources>

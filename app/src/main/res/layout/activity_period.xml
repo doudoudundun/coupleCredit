@@ -33,7 +33,7 @@
             android:layout_weight="1"
             android:fontFamily="sans-serif-medium"
             android:text="经期记录"
-            android:textColor="#1B1F1C"
+            android:textColor="@color/text_title"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="回到今天"
-            android:textColor="#B93F5F"
+            android:textColor="@color/period_rose_deep"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -95,7 +95,7 @@
                         android:paddingStart="11dp"
                         android:paddingEnd="11dp"
                         android:text="周期概览"
-                        android:textColor="#B93F5F"
+                        android:textColor="@color/period_rose_deep"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:textColor="#9A7280"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -121,7 +121,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:letterSpacing="-0.02"
                     android:text="记录你的节奏"
-                    android:textColor="#1B1F1C"
+                    android:textColor="@color/text_title"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
@@ -132,7 +132,7 @@
                     android:layout_marginTop="4dp"
                     android:lineSpacingExtra="2dp"
                     android:text="记录至少两次已完成经期，即可智能预测下次开始日期"
-                    android:textColor="#716C66"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp" />
 
                 <!-- Dual Compact Metric Strip -->
@@ -159,7 +159,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="平均周期"
-                            android:textColor="#8A857E"
+                            android:textColor="@color/text_muted"
                             android:textSize="11sp" />
 
                         <TextView
@@ -169,7 +169,7 @@
                             android:layout_marginTop="2dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="待计算"
-                            android:textColor="#1B1F1C"
+                            android:textColor="@color/text_title"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -190,7 +190,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="预计下次"
-                            android:textColor="#8A857E"
+                            android:textColor="@color/text_muted"
                             android:textSize="11sp" />
 
                         <TextView
@@ -200,7 +200,7 @@
                             android:layout_marginTop="2dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="待记录"
-                            android:textColor="#B93F5F"
+                            android:textColor="@color/period_rose_deep"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -217,7 +217,7 @@
                     android:paddingTop="7dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="7dp"
-                    android:textColor="#6B5291"
+                    android:textColor="@color/period_lavender_deep"
                     android:textSize="12sp"
                     android:visibility="gone" />
 
@@ -242,7 +242,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
                         android:text="默认经期天数"
-                        android:textColor="#1B1F1C"
+                        android:textColor="@color/text_title"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
 
@@ -251,7 +251,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="已选 5 天 · 用于预测与快捷记录"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -274,7 +274,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="3天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -286,7 +286,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="4天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -298,7 +298,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="5天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -310,7 +310,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="6天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -322,7 +322,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="7天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
 
                     <TextView
@@ -334,7 +334,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="8天"
-                        android:textColor="#6C6A64"
+                        android:textColor="@color/text_muted"
                         android:textSize="12.5sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -379,7 +379,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
                         android:gravity="center"
-                        android:textColor="#1B1F1C"
+                        android:textColor="@color/text_title"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -418,7 +418,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="一"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -428,7 +428,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="二"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -438,7 +438,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="三"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -448,7 +448,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="四"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -458,7 +458,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="五"
-                        android:textColor="#8A857E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -502,7 +502,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="本人经期"
-                        android:textColor="#7B766F"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
 
                     <View
@@ -516,7 +516,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="伴侣"
-                        android:textColor="#7B766F"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
 
                     <View
@@ -530,7 +530,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="预测区间"
-                        android:textColor="#7B766F"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
 
                     <View
@@ -544,7 +544,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:text="今天"
-                        android:textColor="#7B766F"
+                        android:textColor="@color/text_muted"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -555,7 +555,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:textColor="#8A857E"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp"
                     android:visibility="gone" />
 
@@ -589,7 +589,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_period_btn_end"
                         android:text="结束本期"
-                        android:textColor="#B93F5F"
+                        android:textColor="@color/period_rose_deep"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:backgroundTint="@null" />
@@ -612,7 +612,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:text="历史记录"
-                    android:textColor="#1B1F1C"
+                    android:textColor="@color/text_title"
                     android:textSize="16.5sp"
                     android:textStyle="bold" />
 
@@ -626,7 +626,7 @@
                     android:paddingStart="9dp"
                     android:paddingEnd="9dp"
                     android:text="0 次"
-                    android:textColor="#6B6761"
+                    android:textColor="@color/text_body"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
 
@@ -666,7 +666,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="4dp"
                     android:text="还没有经期记录\n点击上方按钮或日历日期开始记录"
-                    android:textColor="#8A857E"
+                    android:textColor="@color/text_muted"
                     android:textSize="13.5sp" />
             </LinearLayout>
         </LinearLayout>

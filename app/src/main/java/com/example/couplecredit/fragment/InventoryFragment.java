@@ -721,6 +721,7 @@ public class InventoryFragment extends Fragment implements InventoryAdapter.Inve
             UserInfoManager.saveRelationshipId(requireContext(), response.data.relationshipId);
         }
         if (response != null && response.data != null && response.data.items != null) {
+            com.example.couplecredit.utils.SmartReminderScheduler.syncInventory(requireContext(), response.data.items);
             for (AuthApiModels.InventoryItemData itemData : response.data.items) {
                 InventoryItem item = fromApiItem(itemData);
                 ensureDynamicCategory(item.category);

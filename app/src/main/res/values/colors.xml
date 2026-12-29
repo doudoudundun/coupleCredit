@@ -78,4 +78,21 @@
     <color name="module_indigo">#C5CAE9</color>     <!-- 计划 -->
     <color name="module_teal">#D1ECE7</color>       <!-- 待办 -->
     <color name="module_neutral">#E6EBF2</color>    <!-- 默认 -->
+
+    <!-- 经期 / 英雄卡 / 小记语义暗夜适配 token -->
+    <color name="period_rose_accent">#D95B7A</color>
+    <color name="period_rose_deep">#B93F5F</color>
+    <color name="period_lavender_deep">#6B5291</color>
+    <color name="period_band_own">#FCE6EC</color>
+    <color name="period_band_partner">#F2ECFA</color>
+    <color name="period_band_predicted">#FDF2F6</color>
+    <color name="period_band_predicted_stroke">#E293A9</color>
+    <color name="period_pill_lavender_bg">#F2ECFA</color>
+    <color name="period_pill_lavender_border">#DDD0EF</color>
+    <color name="period_pill_rose_bg">#FCEEF2</color>
+    <color name="period_pill_rose_border">#F2CAD5</color>
+    <color name="hero_ink_green">#113626</color>
+    <color name="hero_muted_green">#587064</color>
+    <color name="diary_ink_title">#1F402E</color>
+    <color name="diary_ink_muted">#4B6858</color>
 </resources>

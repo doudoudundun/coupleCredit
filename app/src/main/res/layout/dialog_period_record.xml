@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
         android:text="记录经期"
-        android:textColor="#1B1F1C"
+        android:textColor="@color/text_title"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="默认按持续天数自动推算结束日期，也可随时修改"
-        android:textColor="#8A857E"
+        android:textColor="@color/text_muted"
         android:textSize="12sp" />
 
     <!-- Start Date Row -->
@@ -47,7 +47,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="开始日期"
-            android:textColor="#6B6761"
+            android:textColor="@color/text_body"
             android:textSize="13.5sp" />
 
         <TextView
@@ -55,7 +55,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="#1B1F1C"
+            android:textColor="@color/text_title"
             android:textSize="14.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -78,7 +78,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="按天数记录"
-            android:textColor="#1B1F1C"
+            android:textColor="@color/text_title"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -91,7 +91,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="进行中（待结束）"
-            android:textColor="#78746E"
+            android:textColor="@color/text_muted"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -196,7 +196,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="结束日期（可自定义）"
-                android:textColor="#6B6761"
+                android:textColor="@color/text_body"
                 android:textSize="13.5sp" />
 
             <TextView
@@ -204,7 +204,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:textColor="#B93F5F"
+                android:textColor="@color/period_rose_deep"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -223,7 +223,7 @@
         android:paddingTop="12dp"
         android:paddingEnd="14dp"
         android:paddingBottom="12dp"
-        android:textColor="#1B1F1C"
+        android:textColor="@color/text_title"
         android:textColorHint="#A49F98"
         android:textSize="14sp" />
 
@@ -242,7 +242,7 @@
             android:layout_weight="1"
             android:background="@drawable/bg_period_btn_end"
             android:text="取消"
-            android:textColor="#6B6761"
+            android:textColor="@color/text_body"
             android:textSize="14sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />

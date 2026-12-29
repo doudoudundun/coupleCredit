@@ -19,7 +19,7 @@
         android:layout_gravity="center"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
-        android:textColor="#2A2826"
+        android:textColor="@color/text_body"
         android:textSize="13.5sp" />
 
     <!-- Subtle bottom indicator dot -->

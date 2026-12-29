@@ -298,7 +298,7 @@ public class PeriodActivity extends AppCompatActivity {
                 chip.setElevation(2f * getResources().getDisplayMetrics().density);
             } else {
                 chip.setBackground(null);
-                chip.setTextColor(0xFF6C6A64);
+                chip.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.text_muted));
                 chip.setTypeface(null, Typeface.NORMAL);
                 chip.setElevation(0f);
             }
@@ -324,6 +324,8 @@ public class PeriodActivity extends AppCompatActivity {
         updateRecordList();
         updateButtons();
         calendarAdapter.refreshData();
+        com.example.couplecredit.utils.SmartReminderScheduler.syncPeriod(
+                this, predictedNextStart, partnerPredictedNextStart);
     }
 
     private void loadCachedRecords() {
@@ -649,20 +651,22 @@ public class PeriodActivity extends AppCompatActivity {
         Runnable syncDialogUi = () -> {
             tvStart.setText(startRef[0].format(isoFmt));
             boolean isOngoing = ongoingRef[0];
+            int colorTitle = androidx.core.content.ContextCompat.getColor(this, R.color.text_title);
+            int colorMuted = androidx.core.content.ContextCompat.getColor(this, R.color.text_muted);
             if (isOngoing) {
                 tabModeDays.setBackground(null);
-                tabModeDays.setTextColor(0xFF78746E);
+                tabModeDays.setTextColor(colorMuted);
                 tabModeDays.setTypeface(null, Typeface.NORMAL);
                 tabModeOngoing.setBackgroundResource(R.drawable.bg_todo_segment_active);
-                tabModeOngoing.setTextColor(0xFF1B1F1C);
+                tabModeOngoing.setTextColor(colorTitle);
                 tabModeOngoing.setTypeface(null, Typeface.BOLD);
                 llDurationSection.setVisibility(View.GONE);
             } else {
                 tabModeDays.setBackgroundResource(R.drawable.bg_todo_segment_active);
-                tabModeDays.setTextColor(0xFF1B1F1C);
+                tabModeDays.setTextColor(colorTitle);
                 tabModeDays.setTypeface(null, Typeface.BOLD);
                 tabModeOngoing.setBackground(null);
-                tabModeOngoing.setTextColor(0xFF78746E);
+                tabModeOngoing.setTextColor(colorMuted);
                 tabModeOngoing.setTypeface(null, Typeface.NORMAL);
                 llDurationSection.setVisibility(View.VISIBLE);
                 long computedDays = ChronoUnit.DAYS.between(startRef[0], endRef[0]) + 1;
@@ -676,7 +680,7 @@ public class PeriodActivity extends AppCompatActivity {
                         chip.setTypeface(null, Typeface.BOLD);
                     } else {
                         chip.setBackground(null);
-                        chip.setTextColor(0xFF6C6A64);
+                        chip.setTextColor(colorMuted);
                         chip.setTypeface(null, Typeface.NORMAL);
                     }
                 }
@@ -889,24 +893,36 @@ public class PeriodActivity extends AppCompatActivity {
         private final GradientDrawable[] predictedBands = new GradientDrawable[4];
         private final GradientDrawable selectedCircle;
         private final GradientDrawable todayRing;
+        private final int colorRoseDeep;
+        private final int colorRoseAccent;
+        private final int colorLavenderDeep;
+        private final int colorDayDefault;
 
         CalendarGridAdapter(Context context) {
             inflater = LayoutInflater.from(context);
             density = context.getResources().getDisplayMetrics().density;
             float pillR = 17f * density;
+            colorRoseDeep = androidx.core.content.ContextCompat.getColor(context, R.color.period_rose_deep);
+            colorRoseAccent = androidx.core.content.ContextCompat.getColor(context, R.color.period_rose_accent);
+            colorLavenderDeep = androidx.core.content.ContextCompat.getColor(context, R.color.period_lavender_deep);
+            colorDayDefault = androidx.core.content.ContextCompat.getColor(context, R.color.text_body);
+            int bandOwn = androidx.core.content.ContextCompat.getColor(context, R.color.period_band_own);
+            int bandPartner = androidx.core.content.ContextCompat.getColor(context, R.color.period_band_partner);
+            int bandPredicted = androidx.core.content.ContextCompat.getColor(context, R.color.period_band_predicted);
+            int bandPredictedStroke = androidx.core.content.ContextCompat.getColor(context, R.color.period_band_predicted_stroke);
             for (int kind = 0; kind < 4; kind++) {
-                ownBands[kind] = buildBand(0xFFFCE6EC, 0, false, pillR, kind);
-                partnerBands[kind] = buildBand(0xFFF2ECFA, 0, false, pillR, kind);
-                predictedBands[kind] = buildBand(0xFFFDF2F6, 0xFFE293A9, true, pillR, kind);
+                ownBands[kind] = buildBand(bandOwn, 0, false, pillR, kind);
+                partnerBands[kind] = buildBand(bandPartner, 0, false, pillR, kind);
+                predictedBands[kind] = buildBand(bandPredicted, bandPredictedStroke, true, pillR, kind);
             }
             selectedCircle = new GradientDrawable();
             selectedCircle.setShape(GradientDrawable.OVAL);
-            selectedCircle.setColor(ROSE_ACCENT);
+            selectedCircle.setColor(colorRoseAccent);
 
             todayRing = new GradientDrawable();
             todayRing.setShape(GradientDrawable.OVAL);
             todayRing.setColor(Color.TRANSPARENT);
-            todayRing.setStroke(Math.round(1.6f * density), ROSE_ACCENT);
+            todayRing.setStroke(Math.round(1.6f * density), colorRoseAccent);
         }
 
         private GradientDrawable buildBand(@ColorInt int fillColor, @ColorInt int strokeColor,
@@ -1053,23 +1069,23 @@ public class PeriodActivity extends AppCompatActivity {
                 tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isToday) {
                 tvDay.setBackground(todayRing);
-                tvDay.setTextColor(ROSE_DEEP);
+                tvDay.setTextColor(colorRoseDeep);
                 tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isPeriod) {
                 tvDay.setBackground(null);
-                tvDay.setTextColor(ROSE_DEEP);
+                tvDay.setTextColor(colorRoseDeep);
                 tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isPartner) {
                 tvDay.setBackground(null);
-                tvDay.setTextColor(0xFF6B5291);
+                tvDay.setTextColor(colorLavenderDeep);
                 tvDay.setTypeface(null, Typeface.BOLD);
             } else if (isPredicted) {
                 tvDay.setBackground(null);
-                tvDay.setTextColor(0xFFC95A7A);
+                tvDay.setTextColor(colorRoseAccent);
                 tvDay.setTypeface(null, Typeface.NORMAL);
             } else {
                 tvDay.setBackground(null);
-                tvDay.setTextColor(0xFF2A2826);
+                tvDay.setTextColor(colorDayDefault);
                 tvDay.setTypeface(null, Typeface.NORMAL);
             }
 
@@ -1212,14 +1228,14 @@ public class PeriodActivity extends AppCompatActivity {
             if (isOwn) {
                 h.accent.setBackgroundResource(R.drawable.bg_period_day);
                 h.tvOwnerBadge.setBackgroundResource(R.drawable.bg_period_pill_soft_rose);
-                h.tvOwnerBadge.setTextColor(ROSE_DEEP);
+                h.tvOwnerBadge.setTextColor(androidx.core.content.ContextCompat.getColor(h.itemView.getContext(), R.color.period_rose_deep));
                 h.tvOwnerBadge.setText("本人");
                 h.btnDelete.setVisibility(View.VISIBLE);
                 h.btnDelete.setOnClickListener(v -> listener.onDelete(r));
             } else {
                 h.accent.setBackgroundResource(R.drawable.bg_period_partner_dot);
                 h.tvOwnerBadge.setBackgroundResource(R.drawable.bg_period_pill_soft_lavender);
-                h.tvOwnerBadge.setTextColor(0xFF6B5291);
+                h.tvOwnerBadge.setTextColor(androidx.core.content.ContextCompat.getColor(h.itemView.getContext(), R.color.period_lavender_deep));
                 h.tvOwnerBadge.setText(r.userName != null ? r.userName : "伴侣");
                 h.btnDelete.setVisibility(View.GONE);
             }

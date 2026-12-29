@@ -85,7 +85,7 @@
                                 android:fontFamily="sans-serif"
                                 android:includeFontPadding="false"
                                 android:text="0"
-                                android:textColor="#087E3B"
+                                android:textColor="@color/brand_green_deep"
                                 android:textFontWeight="700"
                                 android:textSize="48sp"
                                 android:textStyle="bold" />
@@ -213,7 +213,7 @@
                             android:layout_marginStart="6dp"
                             android:includeFontPadding="false"
                             android:text="0"
-                            android:textColor="#D98A13"
+                            android:textColor="@color/income_orange"
                             android:textSize="18sp"
                             android:textStyle="bold" />
 

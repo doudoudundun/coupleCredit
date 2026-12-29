@@ -28,7 +28,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="分类账单"
-            android:textColor="#171C22"
+            android:textColor="@color/text_title"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -71,7 +71,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="分类"
-                android:textColor="#171C22"
+                android:textColor="@color/text_title"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -82,7 +82,7 @@
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="2dp"
                 android:text="月份 · 支出 · 全部成员"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
@@ -102,7 +102,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="分类总支出"
-            android:textColor="#5F6B63"
+            android:textColor="@color/text_body"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -124,7 +124,7 @@
                 android:maxLines="2"
                 android:minHeight="40dp"
                 android:text="—"
-                android:textColor="#009C66"
+                android:textColor="@color/brand_green_deep"
                 android:textSize="30sp"
                 android:textStyle="bold" />
 
@@ -135,7 +135,7 @@
                 android:layout_marginStart="12dp"
                 android:paddingBottom="4dp"
                 android:text="正在加载"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
@@ -147,7 +147,7 @@
         android:layout_marginTop="20dp"
         android:layout_marginBottom="12dp"
         android:text="账单明细"
-        android:textColor="#171C22"
+        android:textColor="@color/text_title"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -185,7 +185,7 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:text="正在加载账单…"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="14sp" />
 
             <Button

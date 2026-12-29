@@ -87,7 +87,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="-50"
-            android:textColor="#C94A3F"
+            android:textColor="@color/expense_red"
             android:textSize="12sp"
             android:textStyle="bold" />
 

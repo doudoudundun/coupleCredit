@@ -47,7 +47,7 @@
             android:paddingStart="11dp"
             android:paddingEnd="11dp"
             android:text="待绑定"
-            android:textColor="#B84B6B"
+            android:textColor="@color/period_rose_deep"
             android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -218,7 +218,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="仅两人可见"
-                                android:textColor="#B84B6B"
+                                android:textColor="@color/period_rose_deep"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -323,7 +323,7 @@
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
                         android:text="二人世界 · 温柔连接"
-                        android:textColor="#B84B6B"
+                        android:textColor="@color/period_rose_deep"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -373,7 +373,7 @@
                             android:paddingStart="10dp"
                             android:paddingEnd="10dp"
                             android:text="共同小记"
-                            android:textColor="#B84B6B"
+                            android:textColor="@color/period_rose_deep"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
 
@@ -475,7 +475,7 @@
                             android:background="@drawable/bg_diary_chip_pink"
                             android:gravity="center"
                             android:text="02"
-                            android:textColor="#B84B6B"
+                            android:textColor="@color/period_rose_deep"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 

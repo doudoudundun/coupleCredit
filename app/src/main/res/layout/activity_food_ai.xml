@@ -284,7 +284,7 @@
                             android:layout_marginStart="6dp"
                             android:includeFontPadding="false"
                             android:text="AI 识别中"
-                            android:textColor="#101B22"
+                            android:textColor="@color/text_title"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -344,7 +344,7 @@
                             android:accessibilityLiveRegion="polite"
                             android:includeFontPadding="false"
                             android:text="正在读懂这一餐"
-                            android:textColor="#071321"
+                            android:textColor="@color/text_title"
                             android:textSize="23sp"
                             android:textStyle="bold" />
 
@@ -379,7 +379,7 @@
                         android:layout_marginTop="4dp"
                         android:includeFontPadding="false"
                         android:text="识别食物，分析份量与热量"
-                        android:textColor="#74818E"
+                        android:textColor="@color/text_muted"
                         android:textSize="14sp" />
 
                     <LinearLayout
@@ -414,7 +414,7 @@
                                 android:layout_marginStart="6dp"
                                 android:includeFontPadding="false"
                                 android:text="食物种类"
-                                android:textColor="#184A3F"
+                                android:textColor="@color/hero_ink_green"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -442,7 +442,7 @@
                                 android:layout_marginStart="6dp"
                                 android:includeFontPadding="false"
                                 android:text="份量估算"
-                                android:textColor="#184A3F"
+                                android:textColor="@color/hero_ink_green"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -470,7 +470,7 @@
                                 android:layout_marginStart="6dp"
                                 android:includeFontPadding="false"
                                 android:text="热量分析"
-                                android:textColor="#184A3F"
+                                android:textColor="@color/hero_ink_green"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -505,7 +505,7 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:text="准备照片"
-                                android:textColor="#007D4D"
+                                android:textColor="@color/brand_green_deep"
                                 android:textSize="12sp" />
 
                             <TextView
@@ -516,7 +516,7 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:text="等待分析"
-                                android:textColor="#818E9C"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
                             <TextView
@@ -526,7 +526,7 @@
                                 android:gravity="center"
                                 android:includeFontPadding="false"
                                 android:text="确认记录"
-                                android:textColor="#818E9C"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -552,7 +552,7 @@
                             android:layout_marginStart="5dp"
                             android:includeFontPadding="false"
                             android:text="确认后才会记录"
-                            android:textColor="#173936"
+                            android:textColor="@color/hero_ink_green"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -564,7 +564,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="AI 估算仅供参考，可调整份量"
-                        android:textColor="#818E9C"
+                        android:textColor="@color/text_muted"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -739,7 +739,7 @@
                     android:paddingEnd="9dp"
                     android:paddingBottom="4dp"
                     android:text="候选"
-                    android:textColor="#B26A00"
+                    android:textColor="@color/income_orange"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>

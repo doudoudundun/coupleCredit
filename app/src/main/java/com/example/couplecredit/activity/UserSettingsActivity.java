@@ -71,6 +71,7 @@ public class UserSettingsActivity extends AppCompatActivity {
     private ImageView ivUserAvatar, ivCoupleAvatar;
     private LiquidToggle switchVaultBiometricLock;
     private LiquidToggle switchPrivacyBlur;
+    private LiquidToggle switchSmartReminders;
     private LiquidSegmentedControl segmentedThemeMode;
     private TextView tvThemeModeStatus;
     private boolean syncingSecurityToggles = false;
@@ -167,6 +168,7 @@ public class UserSettingsActivity extends AppCompatActivity {
         llLogout = findViewById(R.id.ll_logout);
         switchVaultBiometricLock = findViewById(R.id.switch_vault_biometric_lock);
         switchPrivacyBlur = findViewById(R.id.switch_privacy_blur);
+        switchSmartReminders = findViewById(R.id.switch_smart_reminders);
         segmentedThemeMode = findViewById(R.id.segmented_theme_mode);
         tvThemeModeStatus = findViewById(R.id.tv_theme_mode_status);
 
@@ -185,6 +187,9 @@ public class UserSettingsActivity extends AppCompatActivity {
         }
         if (switchPrivacyBlur != null) {
             switchPrivacyBlur.setChecked(VaultSecurityManager.isPrivacyBlurEnabled(this));
+        }
+        if (switchSmartReminders != null) {
+            switchSmartReminders.setChecked(com.example.couplecredit.utils.SmartReminderScheduler.isEnabled(this));
         }
         syncingSecurityToggles = false;
     }
@@ -275,6 +280,48 @@ public class UserSettingsActivity extends AppCompatActivity {
                 Toast.makeText(UserSettingsActivity.this,
                         isChecked ? "已开启后台多任务隐私保护" : "已关闭后台多任务隐私保护",
                         Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (switchSmartReminders != null) {
+            switchSmartReminders.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (syncingSecurityToggles) return;
+                if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && ContextCompat.checkSelfPermission(UserSettingsActivity.this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(UserSettingsActivity.this,
+                            new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2048);
+                }
+                com.example.couplecredit.utils.SmartReminderScheduler.setEnabled(UserSettingsActivity.this, isChecked);
+                if (isChecked) {
+                    int uid = UserInfoManager.getCurrentUserId(UserSettingsActivity.this);
+                    if (uid > 0) {
+                        AuthApiClient.getPeriodRecords(UserSettingsActivity.this, uid, new AuthApiClient.PeriodListCallback() {
+                            @Override
+                            public void onSuccess(AuthApiModels.PeriodListResponse response) {
+                                if (response != null && response.data != null) {
+                                    com.example.couplecredit.utils.SmartReminderScheduler.syncPeriod(
+                                            UserSettingsActivity.this,
+                                            response.data.predictedNextStart,
+                                            response.data.partnerPredictedNextStart);
+                                }
+                            }
+                            @Override public void onError(String message) {}
+                        });
+                        AuthApiClient.queryInventory(UserSettingsActivity.this, uid, new AuthApiClient.InventoryListCallback() {
+                            @Override
+                            public void onSuccess(AuthApiModels.InventoryListResponse response) {
+                                if (response != null && response.data != null) {
+                                    com.example.couplecredit.utils.SmartReminderScheduler.syncInventory(
+                                            UserSettingsActivity.this, response.data.items);
+                                }
+                            }
+                            @Override public void onError(String message) {}
+                        });
+                    }
+                    Toast.makeText(UserSettingsActivity.this, "已开启智能提醒（经期前2天含伴侣、物资临期前3天）", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(UserSettingsActivity.this, "已关闭智能本地提醒", Toast.LENGTH_SHORT).show();
+                }
             });
         }
 

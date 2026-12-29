@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="删除账单？"
-        android:textColor="#171C22"
+        android:textColor="@color/text_title"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -21,7 +21,7 @@
         android:layout_marginTop="12dp"
         android:lineSpacingExtra="3dp"
         android:text="确定要删除这条账单记录吗？删除后无法恢复。"
-        android:textColor="#7B858E"
+        android:textColor="@color/text_muted"
         android:textSize="14sp" />
 
     <Button
@@ -33,7 +33,7 @@
         android:backgroundTint="@null"
         app:backgroundTint="#FCEAE6"
         android:text="确认删除"
-        android:textColor="#B65445"
+        android:textColor="@color/expense_red"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -46,6 +46,6 @@
         android:backgroundTint="@null"
         app:backgroundTint="#EAF6EE"
         android:text="取消"
-        android:textColor="#5F6B63"
+        android:textColor="@color/text_body"
         android:textSize="15sp" />
 </LinearLayout>

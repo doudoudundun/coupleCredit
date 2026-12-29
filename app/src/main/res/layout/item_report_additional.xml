@@ -25,7 +25,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="分类占比"
-                android:textColor="#171C22"
+                android:textColor="@color/text_title"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
                 android:maxLines="1"
                 android:maxWidth="210dp"
                 android:text="共 0 类"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -57,7 +57,7 @@
                 android:gravity="center"
                 android:minHeight="32dp"
                 android:text="全部"
-                android:textColor="#009C66"
+                android:textColor="@color/brand_green_deep"
                 android:textSize="12sp" />
 
             <TextView
@@ -69,7 +69,7 @@
                 android:gravity="center"
                 android:minHeight="32dp"
                 android:text="自己"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -81,7 +81,7 @@
                 android:gravity="center"
                 android:minHeight="32dp"
                 android:text="对方"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
 
             <TextView
@@ -93,7 +93,7 @@
                 android:gravity="center"
                 android:minHeight="32dp"
                 android:text="共同"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -127,7 +127,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="总支出"
-                        android:textColor="#7B858E"
+                        android:textColor="@color/text_muted"
                         android:textSize="12sp" />
 
                     <TextView
@@ -143,7 +143,7 @@
                         android:maxLines="2"
                         android:minHeight="20dp"
                         android:text="¥0"
-                        android:textColor="#171C22"
+                        android:textColor="@color/text_title"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -169,7 +169,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="完整分类见下方明细"
-                    android:textColor="#7B858E"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -182,7 +182,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:text="当前筛选暂无分类账单"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -200,7 +200,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="分类明细"
-            android:textColor="#171C22"
+            android:textColor="@color/text_title"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -220,7 +220,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:text="暂无分类明细"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>

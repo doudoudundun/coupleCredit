@@ -42,7 +42,7 @@
         android:paddingTop="2dp"
         android:paddingEnd="8dp"
         android:paddingBottom="2dp"
-        android:textColor="#C94A3F"
+        android:textColor="@color/expense_red"
         android:textSize="11sp"
         android:textStyle="bold"
         android:visibility="gone" />

@@ -46,7 +46,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="双方可见"
-            android:textColor="#B84B6B"
+            android:textColor="@color/period_rose_deep"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>

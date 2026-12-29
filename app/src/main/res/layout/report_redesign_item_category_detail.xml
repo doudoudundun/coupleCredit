@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="2"
                 android:text="餐品"
-                android:textColor="#171C22"
+                android:textColor="@color/text_title"
                 android:textSize="15sp" />
 
             <TextView
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="0笔"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -73,7 +73,7 @@
                 android:gravity="end"
                 android:maxLines="2"
                 android:text="¥0.00"
-                android:textColor="#171C22"
+                android:textColor="@color/text_title"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -84,7 +84,7 @@
                 android:layout_marginTop="4dp"
                 android:gravity="end"
                 android:text="0.00%"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
 

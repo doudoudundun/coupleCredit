@@ -69,6 +69,11 @@ public class AuthApiClient {
         void onError(String message);
     }
 
+    public interface CsvExportCallback {
+        void onSuccess(String csvContent);
+        void onError(String message);
+    }
+
 
     public interface InventoryListCallback {
         void onSuccess(AuthApiModels.InventoryListResponse response);
@@ -418,6 +423,42 @@ public class AuthApiClient {
                         r -> r.ok, r -> r.error,
                         callback != null ? callback::onSuccess : null,
                         callback != null ? callback::onError : null));
+    }
+
+    public static void searchBills(Context context, String query, int limit, BillsQueryCallback callback) {
+        String encoded = ApiEncoding.query(query != null ? query.trim() : "");
+        int clampedLimit = Math.max(1, Math.min(100, limit));
+        doRequest(context, "GET", "/api/bills/search?q=" + encoded + "&limit=" + clampedLimit,
+                null,
+                backgroundJson("账单搜索", AuthApiModels.BillsQueryResponse.class,
+                        r -> r.ok, r -> r.error,
+                        callback != null ? callback::onSuccess : null,
+                        callback != null ? callback::onError : null));
+    }
+
+    public static void exportBillsCsv(Context context, int year, int month, CsvExportCallback callback) {
+        doRequest(context, "GET", "/api/bills/export?year=" + year + "&month=" + month,
+                null,
+                new RawCallback() {
+                    @Override
+                    public void onSuccess(String body) {
+                        if (callback == null) return;
+                        if (body == null || body.trim().isEmpty()) {
+                            callback.onError("导出内容为空");
+                            return;
+                        }
+                        if (body.trim().startsWith("{")) {
+                            callback.onError(extractError(null, body));
+                            return;
+                        }
+                        callback.onSuccess(body);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (callback != null) callback.onError(message);
+                    }
+                });
     }
 
     public static void queryInventory(Context context, int userId, InventoryListCallback callback) {

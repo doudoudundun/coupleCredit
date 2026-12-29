@@ -36,7 +36,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="分类"
-        android:textColor="#5F6661"
+        android:textColor="@color/text_body"
         android:textSize="11.5sp" />
 
 </LinearLayout>

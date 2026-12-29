@@ -44,7 +44,7 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
         android:text="部分颜色当前库存不足，仍可记录制作次数"
-        android:textColor="#C94A3F"
+        android:textColor="@color/expense_red"
         android:textSize="12.5sp"
         android:visibility="gone" />
 

@@ -4,5 +4,5 @@
     <solid android:color="@color/surface_elevated_pill" />
     <stroke
         android:width="1.6dp"
-        android:color="#D95B7A" />
+        android:color="@color/period_rose_accent" />
 </shape>

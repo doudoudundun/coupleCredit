@@ -253,7 +253,7 @@
             android:paddingEnd="14dp"
             android:paddingBottom="9dp"
             android:text="当前集合只读：关系已解除或集合已关闭，只能查看"
-            android:textColor="#8A6100"
+            android:textColor="@color/income_orange"
             android:textSize="12sp"
             android:visibility="gone" />
 

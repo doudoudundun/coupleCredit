@@ -132,7 +132,7 @@
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:text="这一餐的热量"
-                        android:textColor="#7A827E"
+                        android:textColor="@color/text_muted"
                         android:textSize="15sp" />
 
                     <LinearLayout
@@ -148,7 +148,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
-                            android:textColor="#121714"
+                            android:textColor="@color/text_title"
                             android:textSize="38sp"
                             android:textStyle="bold" />
 
@@ -163,7 +163,7 @@
                             android:paddingTop="6dp"
                             android:paddingEnd="12dp"
                             android:paddingBottom="6dp"
-                            android:textColor="#009C50"
+                            android:textColor="@color/brand_green_deep"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -176,7 +176,7 @@
                     android:layout_marginStart="22dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="22dp"
-                    android:textColor="#68736D"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp"
                     android:visibility="gone" />
 
@@ -196,7 +196,7 @@
                         android:layout_weight="1"
                         android:text="食材热量"
                         android:includeFontPadding="false"
-                        android:textColor="#1B211E"
+                        android:textColor="@color/text_title"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -205,7 +205,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:textColor="#808985"
+                        android:textColor="@color/text_muted"
                         android:includeFontPadding="false"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -234,7 +234,7 @@
                     android:background="@drawable/meal_history_card"
                     android:padding="22dp"
                     android:text="这条记录没有食材明细"
-                    android:textColor="#808985"
+                    android:textColor="@color/text_muted"
                     android:textSize="14sp"
                     android:visibility="gone" />
 
@@ -247,7 +247,7 @@
                     android:layout_marginEnd="22dp"
                     android:gravity="center"
                     android:includeFontPadding="false"
-                    android:textColor="#858D88"
+                    android:textColor="@color/text_muted"
                     android:textSize="11sp" />
 
                 <TextView
@@ -275,7 +275,7 @@
                     android:layout_marginStart="22dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="22dp"
-                    android:textColor="#68736D"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
                 <TextView
@@ -285,7 +285,7 @@
                     android:layout_marginStart="22dp"
                     android:layout_marginTop="2dp"
                     android:layout_marginEnd="22dp"
-                    android:textColor="#68736D"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp"
                     android:visibility="gone" />
 
@@ -296,7 +296,7 @@
                     android:layout_marginStart="22dp"
                     android:layout_marginTop="16dp"
                     android:layout_marginEnd="22dp"
-                    android:textColor="#68736D"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp"
                     android:visibility="gone" />
 

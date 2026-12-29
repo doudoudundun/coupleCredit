@@ -38,7 +38,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="分类"
-            android:textColor="#171C22"
+            android:textColor="@color/text_title"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -49,7 +49,7 @@
             android:layout_marginTop="4dp"
             android:lineSpacingExtra="2dp"
             android:text="备注 · 自己"
-            android:textColor="#7B858E"
+            android:textColor="@color/text_muted"
             android:textSize="12sp" />
 
         <LinearLayout
@@ -73,7 +73,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="1"
-                android:textColor="#7B858E"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -90,7 +90,7 @@
         android:gravity="end"
         android:maxLines="2"
         android:text="-¥0.00"
-        android:textColor="#171C22"
+        android:textColor="@color/text_title"
         android:textSize="16sp"
         android:textStyle="bold" />
 

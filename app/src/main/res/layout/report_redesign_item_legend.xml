@@ -22,7 +22,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="分类"
-        android:textColor="#4B555E"
+        android:textColor="@color/text_body"
         android:textSize="12sp" />
 
     <TextView
@@ -32,6 +32,6 @@
         android:layout_marginStart="4dp"
         android:maxLines="1"
         android:text="0%"
-        android:textColor="#7B858E"
+        android:textColor="@color/text_muted"
         android:textSize="12sp" />
 </LinearLayout>
