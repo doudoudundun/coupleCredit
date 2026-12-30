@@ -30,6 +30,10 @@ public final class BillUtils {
     public interface BillInsertCallback {
         void onInsertSuccess(long id);
         void onInsertError(String error);
+        /** 弱网/断网时账单已进入本地幂等待同步队列。 */
+        default void onQueuedOffline(String idempotencyKey) {
+            onInsertError("网络不佳，已暂存到本地待同步队列");
+        }
     }
 
     /**
@@ -69,7 +73,12 @@ public final class BillUtils {
             return;
         }
 
-        AuthApiClient.createBill(context, userId, billOwner, sharedPlanId, title, type, amount, date, time, incomeType, photos, receipts, new AuthApiClient.BillCallback() {
+        com.example.couplecredit.api.AuthApiModels.CreateBillRequest request =
+                new com.example.couplecredit.api.AuthApiModels.CreateBillRequest(
+                        userId, billOwner, sharedPlanId, title, type, amount, date, time, incomeType, photos, receipts);
+        request.idempotencyKey = OfflineBillOutbox.generateKey();
+
+        AuthApiClient.createBillWithKey(context, request, new AuthApiClient.BillDetailedCallback() {
             @Override
             public void onSuccess(com.example.couplecredit.api.AuthApiModels.BillResponse response) {
                 if (response == null || response.data == null) {
@@ -85,7 +94,18 @@ public final class BillUtils {
             }
 
             @Override
-            public void onError(String message) {
+            public void onError(com.example.couplecredit.api.ApiError error) {
+                if (OfflineBillOutbox.isRetryableError(error)) {
+                    String queuedKey = OfflineBillOutbox.enqueue(context, request);
+                    if (queuedKey != null) {
+                        Log.w("Utils", "弱网暂存离线账单成功 key=" + queuedKey);
+                        if (callback != null) {
+                            callback.onQueuedOffline(queuedKey);
+                        }
+                        return;
+                    }
+                }
+                String message = error != null ? error.legacyMessage() : com.example.couplecredit.api.ApiError.DEFAULT_ERROR;
                 Log.e("Utils", "账单插入失败: " + message);
                 if (callback != null) {
                     callback.onInsertError(message);

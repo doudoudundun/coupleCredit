@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public final class FeatureSpaceAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -77,12 +79,45 @@ public final class FeatureSpaceAdapter extends RecyclerView.Adapter<RecyclerView
 
     public void submit(List<Row> newRows, boolean editing, boolean dragAllowed,
                        Set<String> pinnedFeatureIds) {
+        List<Row> oldRows = new ArrayList<>(rows);
+        List<Row> nextRows = newRows != null ? new ArrayList<>(newRows) : new ArrayList<>();
+        boolean oldEditing = this.editing;
+        boolean oldDragAllowed = this.dragAllowed;
+        Set<String> oldPinned = this.pinnedFeatureIds;
+        Set<String> nextPinned = pinnedFeatureIds != null ? new HashSet<>(pinnedFeatureIds) : Collections.emptySet();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldRows.size(); }
+            @Override public int getNewListSize() { return nextRows.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                Row a = oldRows.get(oldPos);
+                Row b = nextRows.get(newPos);
+                if (a.header != b.header) return false;
+                if (a.header) return Objects.equals(a.groupId, b.groupId) && a.catalog == b.catalog;
+                String idA = a.feature != null ? a.feature.getFeatureId() : null;
+                String idB = b.feature != null ? b.feature.getFeatureId() : null;
+                return Objects.equals(idA, idB) && a.catalog == b.catalog;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                if (oldEditing != editing || oldDragAllowed != dragAllowed) return false;
+                Row a = oldRows.get(oldPos);
+                Row b = nextRows.get(newPos);
+                if (a.header) {
+                    return Objects.equals(a.groupTitle, b.groupTitle) && a.editableGroup == b.editableGroup;
+                }
+                String id = a.feature != null ? a.feature.getFeatureId() : null;
+                boolean pinChanged = oldPinned.contains(id) != nextPinned.contains(id);
+                if (pinChanged) return false;
+                CardSize sizeA = a.card != null ? a.card.getSize() : null;
+                CardSize sizeB = b.card != null ? b.card.getSize() : null;
+                return Objects.equals(a.groupId, b.groupId) && sizeA == sizeB;
+            }
+        });
         rows.clear();
-        rows.addAll(newRows);
+        rows.addAll(nextRows);
         this.editing = editing;
         this.dragAllowed = dragAllowed;
-        this.pinnedFeatureIds = new HashSet<>(pinnedFeatureIds);
-        notifyDataSetChanged();
+        this.pinnedFeatureIds = nextPinned;
+        diff.dispatchUpdatesTo(this);
     }
 
     public void submitAfterMove(List<Row> newRows, int oldPosition, String featureId) {

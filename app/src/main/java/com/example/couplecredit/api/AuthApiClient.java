@@ -64,6 +64,11 @@ public class AuthApiClient {
         void onError(String message);
     }
 
+    public interface BillDetailedCallback {
+        void onSuccess(AuthApiModels.BillResponse response);
+        void onError(ApiError error);
+    }
+
     public interface BillsQueryCallback {
         void onSuccess(AuthApiModels.BillsQueryResponse response);
         void onError(String message);
@@ -405,15 +410,63 @@ public class AuthApiClient {
     public static void createBill(Context context, int userId, String billOwner, Integer sharedPlanId, String title, String type, double amount, String date, String time, int incomeType, List<String> photos, List<String> receipts, BillCallback callback) {
         AuthApiModels.CreateBillRequest request = new AuthApiModels.CreateBillRequest(
                 userId, billOwner, sharedPlanId, title, type, amount, date, time, incomeType, photos, receipts);
-        // BASE-03：分类目录就绪时补稳定分类 ID，让新账单进入分类预算统计；
-        // 未命中（历史自定义分类名/目录未加载）时保持 null，服务端走旧的字符串分类行为。
-        request.categoryId = BillCategoryCatalog.categoryIdFor(context, incomeType, type);
+        createBillWithKey(context, request, new BillDetailedCallback() {
+            @Override
+            public void onSuccess(AuthApiModels.BillResponse response) {
+                if (callback != null) callback.onSuccess(response);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (callback != null) callback.onError(error != null ? error.legacyMessage() : ApiError.DEFAULT_ERROR);
+            }
+        });
+    }
+
+    /** 携带幂等键的账单创建（返回结构化 ApiError，供离线队列识别可重试弱网异常）。 */
+    public static void createBillWithKey(Context context, AuthApiModels.CreateBillRequest request, BillDetailedCallback callback) {
+        if (request == null) {
+            if (callback != null) callback.onError(ApiError.plain(400, "账单数据为空"));
+            return;
+        }
+        if (request.categoryId == null) {
+            request.categoryId = BillCategoryCatalog.categoryIdFor(context, request.incomeType, request.type);
+        }
+        if (request.idempotencyKey == null || request.idempotencyKey.trim().isEmpty()) {
+            request.idempotencyKey = "bill-" + java.util.UUID.randomUUID().toString().replace("-", "");
+        }
         doRequest(context, "POST", "/api/bills",
                 GSON.toJson(request),
-                backgroundJson("账单", AuthApiModels.BillResponse.class,
-                        r -> r.ok, r -> r.error,
-                        callback != null ? callback::onSuccess : null,
-                        callback != null ? callback::onError : null));
+                new ParsedRawCallback() {
+                    @Override
+                    public Runnable parseInBackground(String json) {
+                        if (callback == null) return null;
+                        try {
+                            AuthApiModels.BillResponse response = GSON.fromJson(normalizeJsonPayload(json), AuthApiModels.BillResponse.class);
+                            if (response != null && response.ok) {
+                                return () -> callback.onSuccess(response);
+                            }
+                            String msg = response != null && response.error != null && response.error.message != null
+                                    ? response.error.message : "账单保存失败";
+                            ApiError parsed = ApiError.parse(400, json);
+                            ApiError finalErr = parsed.message != null ? parsed : ApiError.plain(400, msg);
+                            return () -> callback.onError(finalErr);
+                        } catch (Exception e) {
+                            Log.e(TAG, "账单响应解析失败", e);
+                            return () -> callback.onError(ApiError.plain(200, "账单响应解析失败"));
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (callback != null) callback.onError(ApiError.transport(message));
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        if (callback != null) callback.onError(error != null ? error : ApiError.transport(ApiError.DEFAULT_ERROR));
+                    }
+                });
     }
 
     public static void queryBills(Context context, int userId, int year, int month, BillsQueryCallback callback) {

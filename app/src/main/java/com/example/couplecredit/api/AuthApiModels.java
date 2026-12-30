@@ -671,6 +671,8 @@ public class AuthApiModels {
          * 为 null 时 Gson 不输出该字段，服务端保持旧的字符串分类行为。
          */
         public String categoryId;
+        /** 幂等键（8-80 位字母数字-_），用于弱网重试与离线待同步队列去重。 */
+        public String idempotencyKey;
 
         public CreateBillRequest(int userId, String billOwner, Integer sharedPlanId, String title, String type, double amount, String date, String time, int incomeType) {
             this(userId, billOwner, sharedPlanId, title, type, amount, date, time, incomeType, null, null);

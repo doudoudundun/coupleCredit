@@ -12,6 +12,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 public class CategoryDetailAdapter extends RecyclerView.Adapter<CategoryDetailAdapter.CategoryViewHolder> {
@@ -109,8 +111,28 @@ public class CategoryDetailAdapter extends RecyclerView.Adapter<CategoryDetailAd
     }
     
     public void updateData(List<CategoryDetail> newCategoryDetails) {
-        this.categoryDetails = newCategoryDetails;
-        notifyDataSetChanged();
+        List<CategoryDetail> oldList = this.categoryDetails != null
+                ? new ArrayList<>(this.categoryDetails) : new ArrayList<>();
+        List<CategoryDetail> nextList = newCategoryDetails != null
+                ? new ArrayList<>(newCategoryDetails) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).getCategoryName(), nextList.get(newPos).getCategoryName());
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                CategoryDetail a = oldList.get(oldPos);
+                CategoryDetail b = nextList.get(newPos);
+                return Objects.equals(a.getCategoryName(), b.getCategoryName())
+                        && a.getBillCount() == b.getBillCount()
+                        && Double.compare(a.getAmount(), b.getAmount()) == 0
+                        && Double.compare(a.getPercentage(), b.getPercentage()) == 0
+                        && a.getColor() == b.getColor();
+            }
+        });
+        this.categoryDetails = nextList;
+        diff.dispatchUpdatesTo(this);
     }
     
     public void updateYearMonth(int year, int month) {

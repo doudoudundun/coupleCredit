@@ -326,6 +326,8 @@ public class PeriodActivity extends AppCompatActivity {
         calendarAdapter.refreshData();
         com.example.couplecredit.utils.SmartReminderScheduler.syncPeriod(
                 this, predictedNextStart, partnerPredictedNextStart);
+        com.example.couplecredit.widget.WidgetSnapshotStore.updatePeriodPrediction(
+                this, predictedNextStart);
     }
 
     private void loadCachedRecords() {

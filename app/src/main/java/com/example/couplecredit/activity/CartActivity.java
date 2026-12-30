@@ -247,12 +247,17 @@ public class CartActivity extends AppCompatActivity {
     }
 
     private void showScopedDialog(AlertDialog dialog, int rippleTintColor) {
+        trackScopedDialog(dialog);
+        dialog.show();
+        LiquidWindowStyler.applyLiquidDialogStyle(dialog, rippleTintColor);
+    }
+
+    private void trackScopedDialog(AlertDialog dialog) {
+        if (dialog == null) return;
         scopedDialog = dialog;
         dialog.setOnDismissListener(ignored -> {
             if (scopedDialog == dialog) scopedDialog = null;
         });
-        dialog.show();
-        LiquidWindowStyler.applyLiquidDialogStyle(dialog, rippleTintColor);
     }
 
     private void loadCart() {
@@ -350,10 +355,12 @@ public class CartActivity extends AppCompatActivity {
             updateControls();
             cartAdapter.submitItems();
             updateCaloriePreview();
-            AlertDialog dialog = new AlertDialog.Builder(this).setTitle("本餐烹饪结果")
-                    .setMessage(cookSummary.isEmpty() ? "没有新的烹饪请求。" : joinLines(cookSummary, "\n\n"))
-                    .setPositiveButton("好的", null).create();
-            showScopedDialog(dialog);
+            trackScopedDialog(com.example.couplecredit.utils.DialogHelper.showInfo(
+                    this,
+                    "本餐烹饪结果",
+                    cookSummary.isEmpty() ? "没有新的烹饪请求。" : joinLines(cookSummary, "\n\n"),
+                    "好的",
+                    com.example.couplecredit.utils.DialogHelper.SilkTone.EMERALD));
             return;
         }
         int recipeId = cookQueue.get(queueIndex++);
@@ -520,13 +527,16 @@ public class CartActivity extends AppCompatActivity {
         if (intent != null && intent.state == RecipeCookIntentStore.State.SUCCEEDED) {
             RecipeCookScope shownScope = activeScope;
             String shownIdentity = activeRequestIdentity;
-            AlertDialog dialog = new AlertDialog.Builder(this).setTitle("烹饪结果")
-                    .setMessage(formatResult(item.title, intent.result))
-                    .setNegativeButton("关闭", null)
-                    .setPositiveButton("再次烹饪", (d, w) -> {
+            trackScopedDialog(com.example.couplecredit.utils.DialogHelper.showConfirm(
+                    this,
+                    "烹饪结果",
+                    formatResult(item.title, intent.result),
+                    "再次烹饪",
+                    "关闭",
+                    com.example.couplecredit.utils.DialogHelper.SilkTone.EMERALD,
+                    () -> {
                         if (sameScope(shownScope, shownIdentity)) confirmNewAttempt(item);
-                    }).create();
-            showScopedDialog(dialog);
+                    }));
         } else if (intent != null && (intent.state == RecipeCookIntentStore.State.FAILED
                 || intent.state == RecipeCookIntentStore.State.CANCELLED)) {
             confirmNewAttempt(item);
@@ -542,8 +552,15 @@ public class CartActivity extends AppCompatActivity {
     private void showUnknownOptions(AuthApiModels.RecipeItemData item, RecipeCookIntentStore.Intent intent) {
         RecipeCookScope shownScope = activeScope;
         String shownIdentity = activeRequestIdentity;
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("「" + item.title + "」待核对")
-                .setItems(new String[]{"核对上次结果", "已检查，放弃核对"}, (d, which) -> {
+        trackScopedDialog(com.example.couplecredit.utils.DialogHelper.showChoices(
+                this,
+                "「" + item.title + "」待核对",
+                "上次烹饪结果尚未确认，请选择处理方式",
+                new CharSequence[]{"核对上次结果", "已检查，放弃核对"},
+                1,
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.RIPPLE_AMBER,
+                which -> {
                     if (!sameScope(shownScope, shownIdentity) || batchRunning) return;
                     if (which == 0) {
                         List<Integer> single = new ArrayList<>();
@@ -552,15 +569,19 @@ public class CartActivity extends AppCompatActivity {
                     } else {
                         confirmAbandonReview(item, intent, shownScope, shownIdentity);
                     }
-                }).setNegativeButton("取消", null).create();
-        showScopedDialog(dialog);
+                }));
     }
 
     private void confirmAbandonReview(AuthApiModels.RecipeItemData item, RecipeCookIntentStore.Intent intent,
                                       RecipeCookScope shownScope, String shownIdentity) {
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("放弃核对「" + item.title + "」？")
-                .setMessage("请先检查物资和用餐记录。此操作只清除待核对标记，不会撤销可能已扣减的库存，也不会自动再次烹饪。")
-                .setNegativeButton("继续核对", null).setPositiveButton("已检查，放弃核对", (d, w) -> {
+        trackScopedDialog(com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "放弃核对「" + item.title + "」？",
+                "请先检查物资和用餐记录。此操作只清除待核对标记，不会撤销可能已扣减的库存，也不会自动再次烹饪。",
+                "已检查，放弃核对",
+                "继续核对",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.DANGER,
+                () -> {
                     if (!sameScope(shownScope, shownIdentity) || batchRunning) return;
                     try {
                         intentStore.abandonAfterReview(shownScope, intent.key);
@@ -569,8 +590,7 @@ public class CartActivity extends AppCompatActivity {
                     } catch (RuntimeException error) {
                         Toast.makeText(this, "状态已变化，请重新核对", Toast.LENGTH_LONG).show();
                     }
-                }).create();
-        showScopedDialog(dialog, 0xFFC94A3F);
+                }));
     }
 
     private void confirmNewAttempt(AuthApiModels.RecipeItemData item) {
@@ -586,9 +606,14 @@ public class CartActivity extends AppCompatActivity {
         String message = prior != null && prior.state == RecipeCookIntentStore.State.CANCELLED
                 ? "上次结果可能仍未确认。新烹饪可能再次扣减库存，请先核对物资和用餐记录。"
                 : "将为这道菜发起一次新的烹饪请求。";
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("再次烹饪「" + item.title + "」？")
-                .setMessage(message)
-                .setNegativeButton("取消", null).setPositiveButton("确认", (d, w) -> {
+        trackScopedDialog(com.example.couplecredit.utils.DialogHelper.showConfirm(
+                this,
+                "再次烹饪「" + item.title + "」？",
+                message,
+                "确认",
+                "取消",
+                com.example.couplecredit.utils.DialogHelper.SilkTone.EMERALD,
+                () -> {
                     if (!sameScope(shownScope, shownIdentity) || batchRunning) return;
                     try {
                         intentStore.startNew(shownScope, item.recipeId);
@@ -598,8 +623,7 @@ public class CartActivity extends AppCompatActivity {
                     } catch (RuntimeException error) {
                         Toast.makeText(this, "无法开始新的烹饪，请先核对状态", Toast.LENGTH_LONG).show();
                     }
-                }).create();
-        showScopedDialog(dialog);
+                }));
     }
 
     private String formatResult(String title, RecipeCookModels.Result result) {

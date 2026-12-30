@@ -354,6 +354,8 @@ public class BudgetActivity extends AppCompatActivity {
             // Loading is only entered without a draft; inputs remain disabled until rendering ends.
             etTotal.setText(total != null ? BudgetMath.editText(total.amountFen()) : "");
             etTotal.setTag(Boolean.TRUE);
+            com.example.couplecredit.widget.WidgetSnapshotStore.updateMonthlyBudget(
+                    this, year, month, total != null ? total.amountFen() / 100.0 : 0.0);
 
             llCategoryRows.removeAllViews();
             rows.clear();

@@ -284,6 +284,7 @@ public class UserInfoManager {
         sessionGeneration++;
         refreshInvalidatedGeneration = -1L;
         refreshInvalidatedBaseUrl = null;
+        com.example.couplecredit.widget.WidgetSnapshotStore.clear(context);
 
         Log.d(TAG, "用户信息和缓存已清除");
     }

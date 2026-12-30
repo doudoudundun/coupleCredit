@@ -11,6 +11,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -21,6 +22,7 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /** 报表专属分类明细，避免改变其他页面使用的 CategoryDetailAdapter。 */
 public class ReportCategoryDetailAdapter extends RecyclerView.Adapter<ReportCategoryDetailAdapter.CategoryViewHolder> {
@@ -92,11 +94,28 @@ public class ReportCategoryDetailAdapter extends RecyclerView.Adapter<ReportCate
     }
 
     public void updateData(List<CategoryDetail> newCategoryDetails) {
+        List<CategoryDetail> oldList = new ArrayList<>(categoryDetails);
+        List<CategoryDetail> nextList = newCategoryDetails != null
+                ? new ArrayList<>(newCategoryDetails) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).categoryName, nextList.get(newPos).categoryName);
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                CategoryDetail a = oldList.get(oldPos);
+                CategoryDetail b = nextList.get(newPos);
+                return Objects.equals(a.categoryName, b.categoryName)
+                        && a.billCount == b.billCount
+                        && Double.compare(a.amount, b.amount) == 0
+                        && Float.compare(a.percentage, b.percentage) == 0
+                        && a.color == b.color;
+            }
+        });
         categoryDetails.clear();
-        if (newCategoryDetails != null) {
-            categoryDetails.addAll(newCategoryDetails);
-        }
-        notifyDataSetChanged();
+        categoryDetails.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     public void updateDrillDownContext(int year, int month, int type, String filter, int userRole) {

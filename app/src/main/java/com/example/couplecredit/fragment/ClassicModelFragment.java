@@ -43,8 +43,12 @@ import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
 import com.example.couplecredit.utils.BillUtils;
 import com.example.couplecredit.utils.CategoryIconMapper;
+import com.example.couplecredit.utils.CustomToast;
 import com.example.couplecredit.utils.DataRefreshBus;
+import com.example.couplecredit.utils.DialogHelper;
+import com.example.couplecredit.utils.OfflineBillOutbox;
 import com.example.couplecredit.viewmodel.ClassicViewModel;
+import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.SimpleDateFormat;
@@ -87,6 +91,19 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearchRunnable;
     private final List<Object> searchDisplayItems = new java.util.ArrayList<>();
+
+    // 离线待同步账单队列条
+    private View llBillOutboxCard;
+    private TextView tvOutboxTitle;
+    private TextView tvOutboxSubtitle;
+    private TextView btnOutboxDetail;
+    private TextView btnOutboxSync;
+    private boolean outboxSyncing = false;
+    private final Runnable outboxListener = () -> {
+        if (isAdded() && getActivity() != null) {
+            getActivity().runOnUiThread(this::renderOutboxBanner);
+        }
+    };
 
     // 账单图片（照片/小票）编辑条，绑定当前弹窗里的 bill_image_strip
     private com.example.couplecredit.view.BillImageStripView dialogImageStrip;
@@ -164,6 +181,13 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         tvBillSearchSummary = view.findViewById(R.id.tv_bill_search_summary);
         setupBillSearch();
 
+        llBillOutboxCard = view.findViewById(R.id.ll_bill_outbox_card);
+        tvOutboxTitle = view.findViewById(R.id.tv_outbox_title);
+        tvOutboxSubtitle = view.findViewById(R.id.tv_outbox_subtitle);
+        btnOutboxDetail = view.findViewById(R.id.btn_outbox_detail);
+        btnOutboxSync = view.findViewById(R.id.btn_outbox_sync);
+        setupOutboxBanner();
+
         LinearLayout llExpenseCard = view.findViewById(R.id.ll_expense_card);
         LinearLayout llIncomeCard = view.findViewById(R.id.ll_income_card);
 
@@ -232,17 +256,133 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         tvMonthTitle.setOnClickListener(v -> showDatePickerDialog());
 
         DataRefreshBus.subscribe(refreshListener);
+        OfflineBillOutbox.subscribe(outboxListener);
+        renderOutboxBanner();
+        triggerOutboxSync(false);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        renderOutboxBanner();
+        triggerOutboxSync(false);
     }
 
     @Override
     public void onDestroyView() {
         DataRefreshBus.unsubscribe(refreshListener);
+        OfflineBillOutbox.unsubscribe(outboxListener);
         if (pendingSearchRunnable != null) {
             searchHandler.removeCallbacks(pendingSearchRunnable);
             pendingSearchRunnable = null;
         }
         searchSeq++;
         super.onDestroyView();
+    }
+
+    private void setupOutboxBanner() {
+        if (btnOutboxDetail != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(btnOutboxDetail, 999f, DialogHelper.RIPPLE_EMERALD);
+            btnOutboxDetail.setOnClickListener(v -> showOutboxDetailDialog());
+        }
+        if (btnOutboxSync != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(btnOutboxSync, 999f, 0xFFFFFFFF);
+            btnOutboxSync.setOnClickListener(v -> triggerOutboxSync(true));
+        }
+    }
+
+    private void renderOutboxBanner() {
+        if (llBillOutboxCard == null || getContext() == null) return;
+        List<OfflineBillOutbox.PendingBill> pending = OfflineBillOutbox.list(getContext());
+        if (pending.isEmpty()) {
+            llBillOutboxCard.setVisibility(View.GONE);
+            return;
+        }
+        OfflineBillOutbox.Summary summary = OfflineBillOutbox.summarize(pending);
+        llBillOutboxCard.setVisibility(View.VISIBLE);
+        if (tvOutboxTitle != null) {
+            tvOutboxTitle.setText(String.format(Locale.US, "待同步账单 · %d 笔", summary.count));
+        }
+        if (tvOutboxSubtitle != null) {
+            if (summary.permanentFailureCount > 0) {
+                tvOutboxSubtitle.setText(String.format(Locale.US,
+                        "有 %d 笔上传校验异常，可点“明细”查看或移除", summary.permanentFailureCount));
+            } else {
+                StringBuilder sb = new StringBuilder("联网后自动上传");
+                if (summary.expenseTotal > 0.005) {
+                    sb.append(String.format(Locale.US, " · 支出 ¥%.2f", summary.expenseTotal));
+                }
+                if (summary.incomeTotal > 0.005) {
+                    sb.append(String.format(Locale.US, " · 收入 ¥%.2f", summary.incomeTotal));
+                }
+                tvOutboxSubtitle.setText(sb.toString());
+            }
+        }
+        if (btnOutboxSync != null) {
+            btnOutboxSync.setText(outboxSyncing ? "同步中…" : "立即同步");
+            btnOutboxSync.setEnabled(!outboxSyncing);
+        }
+    }
+
+    private void triggerOutboxSync(boolean includePermanent) {
+        if (getContext() == null || outboxSyncing) return;
+        if (OfflineBillOutbox.list(getContext()).isEmpty()) return;
+        outboxSyncing = true;
+        renderOutboxBanner();
+        OfflineBillOutbox.flush(getContext(), includePermanent, (synced, remaining, permanentFailed) -> {
+            outboxSyncing = false;
+            if (!isAdded() || getActivity() == null) return;
+            getActivity().runOnUiThread(() -> {
+                renderOutboxBanner();
+                if (synced > 0) {
+                    CustomToast.show(getActivity(), String.format(Locale.US, "已自动同步 %d 笔离线账单", synced));
+                } else if (includePermanent && remaining > 0) {
+                    CustomToast.show(getActivity(), "仍有 " + remaining + " 笔待同步，请检查网络或明细");
+                }
+            });
+        });
+    }
+
+    private void showOutboxDetailDialog() {
+        if (getContext() == null) return;
+        List<OfflineBillOutbox.PendingBill> pending = OfflineBillOutbox.list(getContext());
+        if (pending.isEmpty()) {
+            renderOutboxBanner();
+            return;
+        }
+        CharSequence[] items = new CharSequence[pending.size()];
+        for (int i = 0; i < pending.size(); i++) {
+            items[i] = OfflineBillOutbox.formatEntryLabel(pending.get(i));
+        }
+        DialogHelper.showChoices(
+                requireContext(),
+                "待同步账单明细",
+                "点击任意条目可选择丢弃，不会上传到服务器",
+                items,
+                -1,
+                "关闭",
+                DialogHelper.RIPPLE_EMERALD,
+                index -> {
+                    if (index < 0 || index >= pending.size() || getContext() == null) return;
+                    OfflineBillOutbox.PendingBill target = pending.get(index);
+                    String label = target.payload != null && target.payload.title != null && !target.payload.title.trim().isEmpty()
+                            ? target.payload.title.trim()
+                            : (target.payload != null && target.payload.type != null ? target.payload.type : "未命名账单");
+                    DialogHelper.showConfirm(
+                            requireContext(),
+                            "移除待同步账单",
+                            String.format(Locale.US, "确定丢弃“%s”（¥%.2f）吗？丢弃后将不会上传。", label,
+                                    target.payload != null ? target.payload.amount : 0.0),
+                            "移除",
+                            "取消",
+                            DialogHelper.SilkTone.DANGER,
+                            () -> {
+                                if (getContext() != null) {
+                                    OfflineBillOutbox.remove(getContext(), target.idempotencyKey);
+                                    renderOutboxBanner();
+                                }
+                            });
+                });
     }
 
     private void setupBillSearch() {
@@ -431,6 +571,25 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         if (tvBalanceAmount != null) {
             tvBalanceAmount.setText(formatSummaryAmount(latestIncome - latestExpense));
         }
+        syncDesktopWidgetSnapshot();
+    }
+
+    private void syncDesktopWidgetSnapshot() {
+        if (getContext() == null) return;
+        int count = 0;
+        if (displayItems != null) {
+            for (Object item : displayItems) {
+                if (item instanceof java.util.Map<?, ?>) {
+                    for (Object value : ((java.util.Map<?, ?>) item).values()) {
+                        if (value instanceof List<?>) {
+                            count += ((List<?>) value).size();
+                        }
+                    }
+                }
+            }
+        }
+        com.example.couplecredit.widget.WidgetSnapshotStore.updateMonthlyBills(
+                getContext(), currentYear, currentMonth, latestExpense, latestIncome, count);
     }
 
     private void updateBillCount() {
@@ -455,6 +614,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         }
         tvBillCount.setVisibility(View.VISIBLE);
         tvBillCount.setText(count + " 笔账单");
+        syncDesktopWidgetSnapshot();
     }
 
     private static CharSequence formatSummaryAmount(double amount) {

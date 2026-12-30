@@ -20,4 +20,8 @@
     <string name="shortcut_vault_long">打开加密账号保险箱</string>
     <string name="shortcut_period_short">经期记录</string>
     <string name="shortcut_period_long">查看经期预测与记录</string>
+
+    <!-- 桌面小组件 -->
+    <string name="widget_couple_credit_label">共同账本概览</string>
+    <string name="widget_couple_credit_desc">查看本月支出、剩余预算与经期倒计时，并一键快速记一笔</string>
 </resources>

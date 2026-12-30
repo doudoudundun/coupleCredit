@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -19,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class RecipeCategoryAdapter extends RecyclerView.Adapter<RecipeCategoryAdapter.ViewHolder> {
 
@@ -51,8 +53,27 @@ public class RecipeCategoryAdapter extends RecyclerView.Adapter<RecipeCategoryAd
     }
 
     public void updateData(List<AuthApiModels.RecipeCategoryData> newItems) {
-        this.items = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
-        notifyDataSetChanged();
+        List<AuthApiModels.RecipeCategoryData> oldItems = new ArrayList<>(this.items);
+        List<AuthApiModels.RecipeCategoryData> nextItems = newItems != null
+                ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldItems.size() + 1; }
+            @Override public int getNewListSize() { return nextItems.size() + 1; }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                if (oldPos == 0 || newPos == 0) return oldPos == newPos;
+                return oldItems.get(oldPos - 1).categoryId == nextItems.get(newPos - 1).categoryId;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                if (oldPos == 0 && newPos == 0) return true;
+                AuthApiModels.RecipeCategoryData a = oldItems.get(oldPos - 1);
+                AuthApiModels.RecipeCategoryData b = nextItems.get(newPos - 1);
+                return a.categoryId == b.categoryId
+                        && Objects.equals(a.name, b.name)
+                        && a.sortOrder == b.sortOrder;
+            }
+        });
+        this.items = nextItems;
+        diff.dispatchUpdatesTo(this);
     }
 
     public void updateCartCounts(List<AuthApiModels.RecipeItemData> cartRecipes) {

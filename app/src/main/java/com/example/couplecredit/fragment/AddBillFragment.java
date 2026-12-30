@@ -789,6 +789,17 @@ public class AddBillFragment extends Fragment {
                     }
 
                     @Override
+                    public void onQueuedOffline(String idempotencyKey) {
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                CustomToast.show(getActivity(), "网络不佳，已暂存待同步队列，联网后自动上传");
+                                notifyHomePageRefresh();
+                                clearInputs();
+                            });
+                        }
+                    }
+
+                    @Override
                     public void onInsertError(String error) {
                         if (getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
