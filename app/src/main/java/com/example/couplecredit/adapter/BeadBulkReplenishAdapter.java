@@ -9,6 +9,7 @@ import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.couplecredit.R;
@@ -19,6 +20,7 @@ import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReplenishAdapter.ViewHolder> {
@@ -32,11 +34,26 @@ public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReple
     }
 
     public void submitList(List<BeadInventoryViewModel.BeadInventoryItem> newItems) {
+        List<BeadInventoryViewModel.BeadInventoryItem> oldList = new ArrayList<>(items);
+        List<BeadInventoryViewModel.BeadInventoryItem> nextList = newItems != null
+                ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return nextList.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).colorCode, nextList.get(newPos).colorCode);
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                BeadInventoryViewModel.BeadInventoryItem a = oldList.get(oldPos);
+                BeadInventoryViewModel.BeadInventoryItem b = nextList.get(newPos);
+                return Objects.equals(a.colorCode, b.colorCode)
+                        && Objects.equals(a.hexColor, b.hexColor)
+                        && a.quantity == b.quantity;
+            }
+        });
         items.clear();
-        if (newItems != null) {
-            items.addAll(newItems);
-        }
-        notifyDataSetChanged();
+        items.addAll(nextList);
+        diff.dispatchUpdatesTo(this);
     }
 
     public int getSelectedCount() {
@@ -59,8 +76,14 @@ public class BeadBulkReplenishAdapter extends RecyclerView.Adapter<BeadBulkReple
     }
 
     public void clearSelections() {
+        if (selectedCodes.isEmpty()) return;
+        Set<String> previouslySelected = new HashSet<>(selectedCodes);
         selectedCodes.clear();
-        notifyDataSetChanged();
+        for (int i = 0; i < items.size(); i++) {
+            if (previouslySelected.contains(items.get(i).colorCode)) {
+                notifyItemChanged(i);
+            }
+        }
         if (onSelectionChanged != null) {
             onSelectionChanged.run();
         }

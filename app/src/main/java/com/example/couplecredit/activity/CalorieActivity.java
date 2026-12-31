@@ -40,6 +40,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -244,7 +245,6 @@ public class CalorieActivity extends AppCompatActivity {
         tvDateSubtitle.setText(selectedDate.format(DateTimeFormatter.ofPattern(datePattern, Locale.CHINA)));
         tvIntakeLabel.setText(isToday ? "今日摄入" : "当天摄入");
         tvRecordsTitle.setText(isToday ? "今日记录" : "当天记录");
-        records.clear();
         if (data == null) {
             tvTotal.setText("— kcal");
             tvGoalSummary.setText("目标\n— kcal");
@@ -255,12 +255,12 @@ public class CalorieActivity extends AppCompatActivity {
             tvSourceEatOut.setText("— kcal");
             tvSourceManual.setText("— kcal");
             tvSources.setText("烹饪 —  外食 —  手动 —");
+            adapter.submitRecords(java.util.Collections.emptyList());
             renderMacros(records);
             applyProgressDrawable(R.drawable.calorie_home_progress);
             progressBar.setProgress(0);
             tvRemaining.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
             tvProgressLabel.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
-            adapter.notifyDataSetChanged();
             updateEmptyState();
             return;
         }
@@ -308,11 +308,12 @@ public class CalorieActivity extends AppCompatActivity {
         tvSourceEatOut.setText(eatOut);
         tvSourceManual.setText(manual);
         tvSources.setText("烹饪 " + cook + "  外食 " + eatOut + "  手动 " + manual);
+        List<AuthApiModels.MealRecord> nextRecords = new ArrayList<>();
         if (data.records != null) {
-            for (AuthApiModels.MealRecord record : data.records) if (record != null) records.add(record);
+            for (AuthApiModels.MealRecord record : data.records) if (record != null) nextRecords.add(record);
         }
+        adapter.submitRecords(nextRecords);
         renderMacros(records);
-        adapter.notifyDataSetChanged();
         updateEmptyState();
     }
 
@@ -1206,6 +1207,39 @@ public class CalorieActivity extends AppCompatActivity {
     }
 
     private class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.RecordHolder> {
+        void submitRecords(List<AuthApiModels.MealRecord> nextRecords) {
+            List<AuthApiModels.MealRecord> oldList = new ArrayList<>(records);
+            List<AuthApiModels.MealRecord> newList = nextRecords != null
+                    ? new ArrayList<>(nextRecords) : new ArrayList<>();
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override public int getOldListSize() { return oldList.size(); }
+                @Override public int getNewListSize() { return newList.size(); }
+                @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                    return oldList.get(oldPos).id == newList.get(newPos).id;
+                }
+                @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                    AuthApiModels.MealRecord a = oldList.get(oldPos);
+                    AuthApiModels.MealRecord b = newList.get(newPos);
+                    int aItemCount = a.items != null ? a.items.size() : 0;
+                    int bItemCount = b.items != null ? b.items.size() : 0;
+                    return a.id == b.id
+                            && Double.compare(a.calories, b.calories) == 0
+                            && java.util.Objects.equals(a.title, b.title)
+                            && java.util.Objects.equals(a.mealType, b.mealType)
+                            && java.util.Objects.equals(a.eatenAt, b.eatenAt)
+                            && java.util.Objects.equals(a.imageUrl, b.imageUrl)
+                            && java.util.Objects.equals(a.note, b.note)
+                            && java.util.Objects.equals(a.proteinG, b.proteinG)
+                            && java.util.Objects.equals(a.fatG, b.fatG)
+                            && java.util.Objects.equals(a.carbG, b.carbG)
+                            && aItemCount == bItemCount;
+                }
+            });
+            records.clear();
+            records.addAll(newList);
+            diff.dispatchUpdatesTo(this);
+        }
+
         @NonNull
         @Override
         public RecordHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

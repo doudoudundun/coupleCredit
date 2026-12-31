@@ -45,7 +45,9 @@ public class ReportBillAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     public void setMemberContext(ReportMemberContext memberContext) {
         this.memberContext = memberContext;
-        notifyDataSetChanged();
+        if (!items.isEmpty()) {
+            notifyItemRangeChanged(0, items.size());
+        }
     }
 
     public void submitItems(List<Object> newItems) {

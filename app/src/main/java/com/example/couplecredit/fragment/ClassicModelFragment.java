@@ -17,6 +17,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -37,19 +38,28 @@ import android.content.pm.PackageManager;
 
 import com.example.couplecredit.model.BillBean;
 import com.example.couplecredit.R;
+import com.example.couplecredit.activity.BudgetActivity;
 import com.example.couplecredit.activity.MainActivity;
 import com.example.couplecredit.adapter.BillAdapter;
+import com.example.couplecredit.api.ApiError;
 import com.example.couplecredit.api.AuthApiClient;
 import com.example.couplecredit.api.AuthApiModels;
+import com.example.couplecredit.api.BudgetApiClient;
+import com.example.couplecredit.api.FinanceModels;
 import com.example.couplecredit.utils.BillUtils;
 import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.CustomToast;
+import com.example.couplecredit.utils.DataLocalCache;
 import com.example.couplecredit.utils.DataRefreshBus;
 import com.example.couplecredit.utils.DialogHelper;
+import com.example.couplecredit.utils.HomeBudgetMath;
 import com.example.couplecredit.utils.OfflineBillOutbox;
+import com.example.couplecredit.utils.UserInfoManager;
 import com.example.couplecredit.viewmodel.ClassicViewModel;
+import com.example.couplecredit.widget.WidgetSnapshotStore;
 import com.example.couplecredit.widget.liquid.LiquidWaterRippleDrawable;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.gson.Gson;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -104,6 +114,19 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
             getActivity().runOnUiThread(this::renderOutboxBanner);
         }
     };
+
+    // 首页月度预算紧凑进度卡
+    private View llHomeBudgetCard;
+    private TextView tvHomeBudgetScope;
+    private TextView tvHomeBudgetStatus;
+    private TextView tvHomeBudgetHeadline;
+    private FrameLayout flHomeBudgetTrack;
+    private View vHomeBudgetFill;
+    private TextView tvHomeBudgetDetail;
+    @Nullable
+    private FinanceModels.BudgetSnapshot currentBudgetSnapshot;
+    private int budgetLoadSeq = 0;
+    private final Gson budgetGson = new Gson();
 
     // 账单图片（照片/小票）编辑条，绑定当前弹窗里的 bill_image_strip
     private com.example.couplecredit.view.BillImageStripView dialogImageStrip;
@@ -188,6 +211,22 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         btnOutboxSync = view.findViewById(R.id.btn_outbox_sync);
         setupOutboxBanner();
 
+        llHomeBudgetCard = view.findViewById(R.id.ll_home_budget_card);
+        tvHomeBudgetScope = view.findViewById(R.id.tv_home_budget_scope);
+        tvHomeBudgetStatus = view.findViewById(R.id.tv_home_budget_status);
+        tvHomeBudgetHeadline = view.findViewById(R.id.tv_home_budget_headline);
+        flHomeBudgetTrack = view.findViewById(R.id.fl_home_budget_track);
+        vHomeBudgetFill = view.findViewById(R.id.v_home_budget_fill);
+        tvHomeBudgetDetail = view.findViewById(R.id.tv_home_budget_detail);
+        if (llHomeBudgetCard != null) {
+            LiquidWaterRippleDrawable.attachTapRipple(llHomeBudgetCard, 18f, DialogHelper.RIPPLE_EMERALD);
+            llHomeBudgetCard.setOnClickListener(v -> {
+                if (getContext() != null) {
+                    startActivity(new Intent(getContext(), BudgetActivity.class));
+                }
+            });
+        }
+
         LinearLayout llExpenseCard = view.findViewById(R.id.ll_expense_card);
         LinearLayout llIncomeCard = view.findViewById(R.id.ll_income_card);
 
@@ -240,8 +279,11 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         viewModel.getIsLoggedIn().observe(getViewLifecycleOwner(), loggedIn -> {
             if (Boolean.TRUE.equals(loggedIn)) {
                 hideLoginPrompt();
+                loadHomeBudget();
             } else {
                 showLoginPrompt();
+                currentBudgetSnapshot = null;
+                renderHomeBudgetCard();
             }
             updateBillCount();
             updateEmptyState();
@@ -259,6 +301,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         OfflineBillOutbox.subscribe(outboxListener);
         renderOutboxBanner();
         triggerOutboxSync(false);
+        loadHomeBudget();
     }
 
     @Override
@@ -266,6 +309,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         super.onResume();
         renderOutboxBanner();
         triggerOutboxSync(false);
+        loadHomeBudget();
     }
 
     @Override
@@ -454,6 +498,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     private void openBillSearch() {
         isSearchMode = true;
         llBillSearchContainer.setVisibility(View.VISIBLE);
+        renderHomeBudgetCard();
         etBillSearch.requestFocus();
         if (getContext() != null) {
             InputMethodManager imm = (InputMethodManager) getContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
@@ -491,6 +536,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         }
         updateBillCount();
         updateEmptyState();
+        renderHomeBudgetCard();
     }
 
     private void executeBillSearch(String query) {
@@ -571,7 +617,123 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         if (tvBalanceAmount != null) {
             tvBalanceAmount.setText(formatSummaryAmount(latestIncome - latestExpense));
         }
+        renderHomeBudgetCard();
         syncDesktopWidgetSnapshot();
+    }
+
+    private String homeBudgetCacheKey(int year, int month) {
+        if (getContext() == null) return "";
+        return "budget_snap_" + UserInfoManager.getCurrentUserId(getContext()) + "_" + year + "_" + month;
+    }
+
+    private void loadHomeBudget() {
+        if (getContext() == null || !UserInfoManager.isUserLoggedIn(getContext())) {
+            currentBudgetSnapshot = null;
+            renderHomeBudgetCard();
+            return;
+        }
+        final int reqYear = currentYear;
+        final int reqMonth = currentMonth;
+        final int seq = ++budgetLoadSeq;
+
+        String cacheKey = homeBudgetCacheKey(reqYear, reqMonth);
+        String cachedJson = DataLocalCache.get(getContext(), cacheKey);
+        if (cachedJson != null && !cachedJson.isEmpty()) {
+            try {
+                FinanceModels.BudgetSnapshot cached = budgetGson.fromJson(cachedJson, FinanceModels.BudgetSnapshot.class);
+                if (cached != null && cached.year == reqYear && cached.month == reqMonth) {
+                    currentBudgetSnapshot = cached;
+                    renderHomeBudgetCard();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        BudgetApiClient.get(getContext(), reqYear, reqMonth, new BudgetApiClient.BudgetCallback() {
+            @Override
+            public void onSuccess(FinanceModels.BudgetSnapshot loaded) {
+                if (!isAdded() || getContext() == null || seq != budgetLoadSeq) return;
+                currentBudgetSnapshot = loaded;
+                DataLocalCache.put(getContext(), cacheKey, budgetGson.toJson(loaded));
+                double totalYuan = (loaded != null && loaded.total != null && loaded.total.amount > 0.0)
+                        ? loaded.total.amount : 0.0;
+                WidgetSnapshotStore.updateMonthlyBudget(getContext(), reqYear, reqMonth, totalYuan);
+                renderHomeBudgetCard();
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                // 静默保留本地缓存，避免首页弱网弹 Toast 打扰用户
+            }
+        });
+    }
+
+    private void renderHomeBudgetCard() {
+        if (llHomeBudgetCard == null || getContext() == null) return;
+        boolean loggedIn = UserInfoManager.isUserLoggedIn(getContext());
+        if (!loggedIn || isSearchMode || currentBudgetSnapshot == null
+                || currentBudgetSnapshot.year != currentYear
+                || currentBudgetSnapshot.month != currentMonth
+                || currentBudgetSnapshot.total == null
+                || currentBudgetSnapshot.total.amountFen() <= 0L) {
+            llHomeBudgetCard.setVisibility(View.GONE);
+            return;
+        }
+        long limitFen = currentBudgetSnapshot.total.amountFen();
+        long liveUsedFen = Math.round(Math.max(0.0, latestExpense) * 100.0);
+        long usedFen = (displayItems != null && !displayItems.isEmpty())
+                ? liveUsedFen : Math.max(liveUsedFen, currentBudgetSnapshot.total.usedFen);
+        HomeBudgetMath.Summary summary = HomeBudgetMath.compute(
+                limitFen, usedFen, currentBudgetSnapshot.isShared(), currentYear, currentMonth);
+        if (summary == null) {
+            llHomeBudgetCard.setVisibility(View.GONE);
+            return;
+        }
+        llHomeBudgetCard.setVisibility(View.VISIBLE);
+
+        if (tvHomeBudgetScope != null) {
+            tvHomeBudgetScope.setText(summary.shared ? "共享" : "个人");
+            tvHomeBudgetScope.setBackgroundResource(summary.shared
+                    ? R.drawable.bg_diary_pill_emerald_soft : R.drawable.bg_fin_kpi_tile);
+            tvHomeBudgetScope.setTextColor(ContextCompat.getColor(getContext(),
+                    summary.shared ? R.color.brand_green_deep : R.color.text_muted));
+        }
+        int toneColorRes = summary.tone == HomeBudgetMath.Tone.OVER
+                ? R.color.expense_red
+                : (summary.tone == HomeBudgetMath.Tone.WARN ? R.color.income_orange : R.color.brand_green_deep);
+        int toneColor = ContextCompat.getColor(getContext(), toneColorRes);
+        if (tvHomeBudgetStatus != null) {
+            tvHomeBudgetStatus.setText(summary.statusLabel);
+            tvHomeBudgetStatus.setTextColor(toneColor);
+            tvHomeBudgetStatus.setBackgroundResource(summary.tone == HomeBudgetMath.Tone.OVER
+                    ? R.drawable.bg_fin_kpi_tile
+                    : (summary.tone == HomeBudgetMath.Tone.WARN
+                            ? R.drawable.bg_fin_kpi_tile
+                            : R.drawable.bg_diary_pill_emerald_soft));
+        }
+        if (tvHomeBudgetHeadline != null) {
+            tvHomeBudgetHeadline.setText(summary.headlineText);
+            tvHomeBudgetHeadline.setTextColor(toneColor);
+        }
+        if (tvHomeBudgetDetail != null) {
+            tvHomeBudgetDetail.setText(summary.detailText);
+        }
+        if (flHomeBudgetTrack != null && vHomeBudgetFill != null) {
+            vHomeBudgetFill.setBackgroundResource(summary.tone == HomeBudgetMath.Tone.OVER
+                    ? R.drawable.bg_fin_fill_over
+                    : (summary.tone == HomeBudgetMath.Tone.WARN
+                            ? R.drawable.bg_fin_fill_warn
+                            : R.drawable.bg_fin_fill));
+            final int barPct = summary.barPercent;
+            flHomeBudgetTrack.post(() -> {
+                if (flHomeBudgetTrack == null || vHomeBudgetFill == null) return;
+                int w = flHomeBudgetTrack.getWidth();
+                if (w <= 0) return;
+                ViewGroup.LayoutParams lp = vHomeBudgetFill.getLayoutParams();
+                lp.width = Math.max(0, w * barPct / 100);
+                vHomeBudgetFill.setLayoutParams(lp);
+            });
+        }
     }
 
     private void syncDesktopWidgetSnapshot() {
@@ -666,6 +828,7 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
             viewModel.refreshCurrentMonth();
             currentYear = viewModel.getCurrentYear();
             currentMonth = viewModel.getCurrentMonth();
+            loadHomeBudget();
         }
     }
 
@@ -676,6 +839,9 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
                         viewModel.setYearMonth(selectedYear, selectedMonth);
                         currentYear = selectedYear;
                         currentMonth = selectedMonth;
+                        currentBudgetSnapshot = null;
+                        renderHomeBudgetCard();
+                        loadHomeBudget();
                     });
         }
     }

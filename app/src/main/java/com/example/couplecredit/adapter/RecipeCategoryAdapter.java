@@ -45,7 +45,7 @@ public class RecipeCategoryAdapter extends RecyclerView.Adapter<RecipeCategoryAd
     public void setEditMode(boolean editMode) {
         if (this.isEditMode == editMode) return;
         this.isEditMode = editMode;
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, getItemCount());
     }
 
     public boolean isEditMode() {
@@ -77,6 +77,7 @@ public class RecipeCategoryAdapter extends RecyclerView.Adapter<RecipeCategoryAd
     }
 
     public void updateCartCounts(List<AuthApiModels.RecipeItemData> cartRecipes) {
+        Map<Integer, Integer> previous = new HashMap<>(cartCountByCategory);
         cartCountByCategory.clear();
         if (cartRecipes != null) {
             for (AuthApiModels.RecipeItemData r : cartRecipes) {
@@ -84,7 +85,21 @@ public class RecipeCategoryAdapter extends RecyclerView.Adapter<RecipeCategoryAd
                 cartCountByCategory.put(key, cartCountByCategory.getOrDefault(key, 0) + 1);
             }
         }
-        notifyDataSetChanged();
+        int prevTotal = 0;
+        for (int v : previous.values()) prevTotal += v;
+        int nextTotal = 0;
+        for (int v : cartCountByCategory.values()) nextTotal += v;
+        if (prevTotal != nextTotal) {
+            notifyItemChanged(0);
+        }
+        for (int i = 0; i < items.size(); i++) {
+            int catId = items.get(i).categoryId;
+            int oldCount = previous.getOrDefault(catId, 0);
+            int newCount = cartCountByCategory.getOrDefault(catId, 0);
+            if (oldCount != newCount) {
+                notifyItemChanged(i + 1);
+            }
+        }
     }
 
     public int getSelectedCategoryId() {
