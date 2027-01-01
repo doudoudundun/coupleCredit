@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const {
+  todayDateString,
   materializeRecurringTemplates,
   invalidateRecurringMaterialization,
   resetMaterializationCache
@@ -63,12 +64,13 @@ test("lazy materialization opens write transaction when due template exists and 
         release() {},
         async execute(sql) {
           if (sql.includes("FOR UPDATE")) {
+            const today = todayDateString();
             return [[{
               id: 7,
               frequency: "monthly",
-              day_of_month: 1,
+              day_of_month: Number(today.slice(8, 10)),
               day_of_week: null,
-              next_due_on: "2026-12-01"
+              next_due_on: today
             }]];
           }
           if (sql.includes("INSERT INTO recurring_bill_instances")) {

@@ -46,6 +46,28 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- 一键快捷复记条（纯本地高频账单推断，无历史记录时完全隐藏、零占位） -->
+    <HorizontalScrollView
+        android:id="@+id/hsv_quick_templates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="2dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/ll_quick_templates"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <!-- 开放式分类选择网格（直接铺在暖石画布上，去掉局促白框与发白边缘渐隐，释放完整可视面积） -->
     <ScrollView
         android:id="@+id/sv_categories"
@@ -224,7 +246,7 @@
                 android:padding="7dp"
                 android:src="@drawable/ic_image"
                 android:tooltipText="添加照片"
-                app:tint="#5E6560" />
+                app:tint="@color/text_muted" />
 
             <ImageView
                 android:id="@+id/btn_pick_receipt"
@@ -238,7 +260,7 @@
                 android:padding="7dp"
                 android:src="@drawable/ic_receipt"
                 android:tooltipText="添加小票"
-                app:tint="#5E6560" />
+                app:tint="@color/text_muted" />
 
             <EditText
                 android:id="@+id/et_note"
@@ -255,19 +277,37 @@
                 android:textColorHint="@color/text_disabled"
                 android:textSize="14sp" />
 
-            <TextView
-                android:id="@+id/tv_amount_display"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:fontFamily="sans-serif-medium"
-                android:fontFeatureSettings="tnum"
-                android:letterSpacing="-0.03"
-                android:maxLines="1"
-                android:text="¥0"
-                android:textColor="@color/expense_red"
-                android:textSize="26sp"
-                android:textStyle="bold" />
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_amount_display"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
+                    android:maxLines="1"
+                    android:text="¥0"
+                    android:textColor="@color/expense_red"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_expression_result"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:textColor="@color/brand_green_deep"
+                    android:textSize="11.5sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <View

@@ -739,12 +739,19 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
     private void syncDesktopWidgetSnapshot() {
         if (getContext() == null) return;
         int count = 0;
+        java.util.List<BillBean> flatBills = new java.util.ArrayList<>();
         if (displayItems != null) {
             for (Object item : displayItems) {
                 if (item instanceof java.util.Map<?, ?>) {
                     for (Object value : ((java.util.Map<?, ?>) item).values()) {
                         if (value instanceof List<?>) {
-                            count += ((List<?>) value).size();
+                            List<?> dayList = (List<?>) value;
+                            count += dayList.size();
+                            for (Object row : dayList) {
+                                if (row instanceof BillBean) {
+                                    flatBills.add((BillBean) row);
+                                }
+                            }
                         }
                     }
                 }
@@ -752,6 +759,10 @@ public class ClassicModelFragment extends Fragment implements BillAdapter.OnItem
         }
         com.example.couplecredit.widget.WidgetSnapshotStore.updateMonthlyBills(
                 getContext(), currentYear, currentMonth, latestExpense, latestIncome, count);
+        if (!flatBills.isEmpty()) {
+            int uid = com.example.couplecredit.utils.UserInfoManager.getCurrentUserId(getContext());
+            com.example.couplecredit.utils.BillQuickTemplates.seedFromBills(getContext(), uid, flatBills);
+        }
     }
 
     private void updateBillCount() {

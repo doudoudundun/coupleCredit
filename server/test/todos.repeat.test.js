@@ -152,7 +152,8 @@ test("put route clears repeat metadata when todo is not repeatable", async () =>
   assert.equal(result.nextError, undefined);
   assert.equal(result.statusCode, 200);
   assert.match(pool.calls[2].query, /is_repeatable = \?, series_id = \?, completed_count = \?/);
-  assert.deepEqual(pool.calls[2].params, [0, null, 0, 42]);
+  assert.match(pool.calls[2].query, /WHERE todo_id = \? AND \(user_id = \?/);
+  assert.deepEqual(pool.calls[2].params, [0, null, 0, 42, 7]);
 });
 
 test("put route completing repeatable todo increments completed count", async () => {
@@ -194,7 +195,8 @@ test("put route completing repeatable todo increments completed count", async ()
   assert.equal(result.nextError, undefined);
   assert.equal(result.statusCode, 200);
   assert.match(pool.calls[2].query, /status = \?, is_repeatable = \?, series_id = \?, completed_count = \?/);
-  assert.deepEqual(pool.calls[2].params, ["done", 1, 1001, 4, 42]);
+  assert.match(pool.calls[2].query, /WHERE todo_id = \? AND \(user_id = \?/);
+  assert.deepEqual(pool.calls[2].params, ["done", 1, 1001, 4, 42, 7]);
 });
 
 test("duplicate endpoint creates next open todo in same series for completed repeatable todo", async () => {

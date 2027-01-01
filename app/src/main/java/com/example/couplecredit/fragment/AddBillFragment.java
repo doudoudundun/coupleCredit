@@ -30,6 +30,8 @@ import androidx.fragment.app.Fragment;
 import com.example.couplecredit.activity.MainActivity;
 import com.example.couplecredit.R;
 import com.example.couplecredit.utils.CustomToast;
+import com.example.couplecredit.utils.BillCalculator;
+import com.example.couplecredit.utils.BillQuickTemplates;
 import com.example.couplecredit.utils.BillUtils;
 import com.example.couplecredit.utils.CategoryIconMapper;
 import com.example.couplecredit.utils.DataRefreshBus;
@@ -67,9 +69,12 @@ public class AddBillFragment extends Fragment {
     private static final int REQUEST_PERMISSION = 1002;
 
     private TextView tvAmountDisplay;// 显示当前输入金额
+    private TextView tvExpressionResult;// 实时显示加减表达式结果
     private EditText etNote;// 备注输入框
     private TextView tvDate, tvSelf, tvPartner, tvShared;
     private TextView tvSelectedCategoryHint;
+    private android.widget.HorizontalScrollView hsvQuickTemplates;
+    private LinearLayout llQuickTemplates;
     private android.widget.ScrollView svCategories;
     private AdaptiveGridLayout gridCategories;
     private com.example.couplecredit.view.BillImageStripView billImageStrip;
@@ -100,13 +105,16 @@ public class AddBillFragment extends Fragment {
     private String selectedCategory = "";
     private String billType = "支出"; // 默认支出
     private String billOwner = "自己"; // 默认自己
-    private StringBuilder currentAmount = new StringBuilder("0");
+    private String amountExpression = "";
     private boolean isExpense = true;
     private Calendar selectedDate = Calendar.getInstance(); // 选中的日期
     private TextView tvWallet;
     private final List<AuthApiModels.SharedPlanData> sharedPlans = new ArrayList<>();
     private int selectedSharedPlanIndex = -1;
-    private final DataRefreshBus.Listener refreshListener = () -> loadSharedPlans();
+    private final DataRefreshBus.Listener refreshListener = () -> {
+        loadSharedPlans();
+        renderQuickTemplates();
+    };
 
     @Nullable
     @Override
@@ -134,7 +142,14 @@ public class AddBillFragment extends Fragment {
         DataRefreshBus.subscribe(refreshListener);
         // BASE-03：预热分类目录，保存时按名称映射到稳定分类 ID（失败静默，不影响记账）
         BillCategoryCatalog.preload(requireContext());
+        renderQuickTemplates();
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        renderQuickTemplates();
     }
 
     @Override
@@ -147,6 +162,7 @@ public class AddBillFragment extends Fragment {
         }
 
         tvAmountDisplay = null;
+        tvExpressionResult = null;
         etNote = null;
         tvDate = null;
         tvSelf = null;
@@ -154,6 +170,8 @@ public class AddBillFragment extends Fragment {
         tvShared = null;
         tvWallet = null;
         tvSelectedCategoryHint = null;
+        hsvQuickTemplates = null;
+        llQuickTemplates = null;
         svCategories = null;
         billImageStrip = null;
 
@@ -171,6 +189,8 @@ public class AddBillFragment extends Fragment {
 
         // 分类选择区域
         tvSelectedCategoryHint = view.findViewById(R.id.tv_selected_category_hint);
+        hsvQuickTemplates = view.findViewById(R.id.hsv_quick_templates);
+        llQuickTemplates = view.findViewById(R.id.ll_quick_templates);
         svCategories = view.findViewById(R.id.sv_categories);
         gridCategories = view.findViewById(R.id.grid_categories);
         
@@ -182,6 +202,7 @@ public class AddBillFragment extends Fragment {
         
         // 金额显示和备注
         tvAmountDisplay = view.findViewById(R.id.tv_amount_display);
+        tvExpressionResult = view.findViewById(R.id.tv_expression_result);
         etNote = view.findViewById(R.id.et_note);
 
         // 账单图片（照片/小票）：记账页由备注栏左侧紧凑图标触发，空态零占位
@@ -282,20 +303,28 @@ public class AddBillFragment extends Fragment {
         if (tvWallet != null && !sharedPlans.isEmpty()) {
             tvWallet.setVisibility(View.VISIBLE);
         }
+        renderQuickTemplates();
     }
 
     private void switchToIncome() {
         isExpense = false;
         billType = "收入";
+        selectedSharedPlanIndex = -1;
         showIncomeCategories();
         updateAmountDisplay();
         if (svCategories != null) {
             svCategories.scrollTo(0, 0);
         }
         updateSelectedCategoryHint();
-        if (tvWallet != null && !sharedPlans.isEmpty()) {
-            tvWallet.setVisibility(View.VISIBLE);
+        if (tvWallet != null) {
+            tvWallet.setText("小钱包");
+            tvWallet.setBackgroundResource(R.drawable.gray_rounded_background);
+            if (getContext() != null) {
+                tvWallet.setTextColor(ContextCompat.getColor(getContext(), R.color.text_muted));
+            }
+            tvWallet.setVisibility(View.GONE);
         }
+        renderQuickTemplates();
     }
 
     private void selectOwner(String owner, TextView selectedView) {
@@ -307,7 +336,9 @@ public class AddBillFragment extends Fragment {
     }
 
     private void resetOwnerButtons() {
-        int defaultTextColor = 0xFF4B524D;
+        int defaultTextColor = getContext() != null
+                ? ContextCompat.getColor(getContext(), R.color.text_muted)
+                : 0xFF4B524D;
         tvSelf.setBackgroundResource(R.drawable.gray_rounded_background);
         tvSelf.setTextColor(defaultTextColor);
         tvSelf.setTypeface(null, android.graphics.Typeface.NORMAL);
@@ -553,43 +584,45 @@ public class AddBillFragment extends Fragment {
     }
     
     private void inputNumber(String number) {
-        if (currentAmount.toString().equals("0")) {
-            currentAmount = new StringBuilder(number);
-        } else {
-            currentAmount.append(number);
-        }
+        amountExpression = BillCalculator.applyKey(amountExpression, number);
         updateAmountDisplay();
     }
-    
+
     private void inputDot() {
-        if (!currentAmount.toString().contains(".")) {
-            currentAmount.append(".");
-            updateAmountDisplay();
-        }
-    }
-    
-    private void deleteLastChar() {
-        if (currentAmount.length() > 1) {
-            currentAmount.deleteCharAt(currentAmount.length() - 1);
-        } else {
-            currentAmount = new StringBuilder("0");
-        }
+        amountExpression = BillCalculator.applyKey(amountExpression, ".");
         updateAmountDisplay();
     }
-    
-    private void inputOperator(String operator) {
-        // 简单实现：暂时只显示提示
-        Toast.makeText(getActivity(), "运算功能待实现", Toast.LENGTH_SHORT).show();
+
+    private void deleteLastChar() {
+        amountExpression = BillCalculator.applyKey(amountExpression, "delete");
+        updateAmountDisplay();
     }
-    
+
+    private void inputOperator(String operator) {
+        amountExpression = BillCalculator.applyKey(amountExpression, operator);
+        updateAmountDisplay();
+    }
+
     private void updateAmountDisplay() {
-        String prefix = isExpense ? "¥" : "¥";
-        tvAmountDisplay.setText(prefix + currentAmount.toString());
-        
-        int color = isExpense ?
-            getResources().getColor(R.color.expense_red) :
-            getResources().getColor(R.color.brand_green_deep);
+        if (tvAmountDisplay == null || getContext() == null) {
+            return;
+        }
+        String displayExpr = (amountExpression == null || amountExpression.isEmpty()) ? "0" : amountExpression;
+        tvAmountDisplay.setText("¥" + displayExpr);
+
+        int color = ContextCompat.getColor(getContext(),
+                isExpense ? R.color.expense_red : R.color.brand_green_deep);
         tvAmountDisplay.setTextColor(color);
+
+        if (tvExpressionResult != null) {
+            String evalPreview = BillCalculator.expressionResultText(amountExpression);
+            if (evalPreview != null) {
+                tvExpressionResult.setText("= ¥" + evalPreview);
+                tvExpressionResult.setVisibility(View.VISIBLE);
+            } else {
+                tvExpressionResult.setVisibility(View.GONE);
+            }
+        }
     }
     
     private void syncSelectedDateWithToday() {
@@ -641,7 +674,10 @@ public class AddBillFragment extends Fragment {
                 selectedView.setBackgroundResource(R.drawable.bg_category_selected);
                 TextView textView = selectedView.findViewById(R.id.tv_category_name);
                 if (textView != null) {
-                    textView.setTextColor(0xFF161816);
+                    int selectedColor = getContext() != null
+                            ? ContextCompat.getColor(getContext(), R.color.text_title)
+                            : 0xFF161816;
+                    textView.setTextColor(selectedColor);
                     textView.setTypeface(null, android.graphics.Typeface.BOLD);
                 }
             }
@@ -657,11 +693,17 @@ public class AddBillFragment extends Fragment {
         }
         if (selectedCategory != null && !selectedCategory.isEmpty()) {
             tvSelectedCategoryHint.setText("已选 · " + selectedCategory);
-            tvSelectedCategoryHint.setTextColor(0xFF067A43);
+            int activeColor = getContext() != null
+                    ? ContextCompat.getColor(getContext(), R.color.brand_green_deep)
+                    : 0xFF067A43;
+            tvSelectedCategoryHint.setTextColor(activeColor);
             tvSelectedCategoryHint.setTypeface(null, android.graphics.Typeface.BOLD);
         } else {
             tvSelectedCategoryHint.setText("请选择分类");
-            tvSelectedCategoryHint.setTextColor(0xFF8A918C);
+            int mutedColor = getContext() != null
+                    ? ContextCompat.getColor(getContext(), R.color.text_muted)
+                    : 0xFF8A918C;
+            tvSelectedCategoryHint.setTextColor(mutedColor);
             tvSelectedCategoryHint.setTypeface(null, android.graphics.Typeface.NORMAL);
         }
     }
@@ -672,7 +714,9 @@ public class AddBillFragment extends Fragment {
             return;
         }
         try {
-            int defaultTextColor = 0xFF5F6661;
+            int defaultTextColor = getContext() != null
+                    ? ContextCompat.getColor(getContext(), R.color.text_muted)
+                    : 0xFF5F6661;
             
             LinearLayout[] categories = {
                 rootView.findViewById(R.id.category_food),
@@ -725,24 +769,25 @@ public class AddBillFragment extends Fragment {
 
     private void saveBill() {
         String note = etNote.getText().toString().trim();
-        
-        // 验证输入
-        if (currentAmount.toString().equals("0") || currentAmount.toString().isEmpty()) {
+
+        // 验证并精确求值金额（支持 12.5+8.5 运算表达式）
+        if (amountExpression == null || amountExpression.trim().isEmpty() || "0".equals(amountExpression.trim())) {
             CustomToast.show(getActivity(), "请输入金额");
             return;
         }
-        
+
         if (selectedCategory.isEmpty()) {
             CustomToast.show(getActivity(), "请选择分类");
             return;
         }
-        
+
         try {
-            double amount = Double.parseDouble(currentAmount.toString());
-            if (amount <= 0) {
+            final long amountCents = BillCalculator.evaluateCents(amountExpression);
+            if (amountCents <= 0L) {
                 CustomToast.show(getActivity(), "金额必须大于0");
                 return;
             }
+            final double amount = BillCalculator.centsToYuanDouble(amountCents);
             // 格式化日期为 yyyy-MM-dd 格式
             SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
             String dateString = dateFormat.format(selectedDate.getTime());
@@ -752,11 +797,13 @@ public class AddBillFragment extends Fragment {
             String timeString = timeFormat.format(new Date());
             
             // 确定收入类型：支出为0，收入为1
-            int incomeType = isExpense ? 0 : 1;
+            final int incomeType = isExpense ? 0 : 1;
+            final String savedCategory = selectedCategory;
+            final String savedOwner = billOwner;
 
-            // 获取选中的小钱包ID
+            // 获取选中的小钱包ID（仅支出允许关联）
             Integer sharedPlanId = null;
-            if (selectedSharedPlanIndex >= 0 && selectedSharedPlanIndex < sharedPlans.size()) {
+            if (isExpense && selectedSharedPlanIndex >= 0 && selectedSharedPlanIndex < sharedPlans.size()) {
                 sharedPlanId = sharedPlans.get(selectedSharedPlanIndex).planId;
             }
 
@@ -766,35 +813,45 @@ public class AddBillFragment extends Fragment {
                 return;
             }
             BillUtils.insertBill(getContext(),
-                note.isEmpty() ? selectedCategory : note, // 如果没有备注就用分类作为标题
-                selectedCategory,
+                note.isEmpty() ? savedCategory : note, // 如果没有备注就用分类作为标题
+                savedCategory,
                 amount,
                 dateString,
                 timeString,
                 incomeType,
-                billOwner, // 传递账单归属信息
+                savedOwner, // 传递账单归属信息
                 sharedPlanId, // 小钱包ID
                 billImageStrip != null ? billImageStrip.getPhotos() : null,
                 billImageStrip != null ? billImageStrip.getReceipts() : null,
                 new BillUtils.BillInsertCallback() {
                     @Override
                     public void onInsertSuccess(long id) {
+                        if (getContext() != null) {
+                            int uid = UserInfoManager.getCurrentUserId(getContext());
+                            BillQuickTemplates.recordSavedBill(getContext(), uid, incomeType, savedCategory, note, amountCents, savedOwner);
+                        }
                         if (getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
                                 CustomToast.show(getActivity(), "账单保存成功");
                                 notifyHomePageRefresh();
                                 clearInputs();
+                                renderQuickTemplates();
                             });
                         }
                     }
 
                     @Override
                     public void onQueuedOffline(String idempotencyKey) {
+                        if (getContext() != null) {
+                            int uid = UserInfoManager.getCurrentUserId(getContext());
+                            BillQuickTemplates.recordSavedBill(getContext(), uid, incomeType, savedCategory, note, amountCents, savedOwner);
+                        }
                         if (getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
                                 CustomToast.show(getActivity(), "网络不佳，已暂存待同步队列，联网后自动上传");
                                 notifyHomePageRefresh();
                                 clearInputs();
+                                renderQuickTemplates();
                             });
                         }
                     }
@@ -809,8 +866,8 @@ public class AddBillFragment extends Fragment {
                     }
                 });
             
-        } catch (NumberFormatException e) {
-            Toast.makeText(getActivity(), "请输入有效的金额", Toast.LENGTH_SHORT).show();
+        } catch (IllegalArgumentException e) {
+            CustomToast.show(getActivity(), e.getMessage() != null ? e.getMessage() : "请输入有效的金额");
         }
     }
     
@@ -820,7 +877,7 @@ public class AddBillFragment extends Fragment {
 
     private void clearAndContinue() {
         // 保持分类和归属选择，只清空金额和备注
-        currentAmount = new StringBuilder("0");
+        amountExpression = "";
         etNote.setText("");
         updateAmountDisplay();
         if (billImageStrip != null) {
@@ -830,7 +887,7 @@ public class AddBillFragment extends Fragment {
     }
 
     private void clearInputs() {
-        currentAmount = new StringBuilder("0");
+        amountExpression = "";
         etNote.setText("");
         selectedCategory = "";
         billOwner = "自己";
@@ -847,6 +904,112 @@ public class AddBillFragment extends Fragment {
             resetCategoryTextColors(getView());
         }
         updateSelectedCategoryHint();
+    }
+
+    /** 渲染「快捷复记」横向胶囊（最多 5 个，空态零占位）。 */
+    private void renderQuickTemplates() {
+        if (!isAdded() || getContext() == null || hsvQuickTemplates == null || llQuickTemplates == null) {
+            return;
+        }
+        int userId = UserInfoManager.getCurrentUserId(getContext());
+        if (userId <= 0) {
+            hsvQuickTemplates.setVisibility(View.GONE);
+            return;
+        }
+        int incomeType = isExpense ? 0 : 1;
+        List<BillQuickTemplates.Template> templates = BillQuickTemplates.loadTemplates(getContext(), userId, incomeType, 5);
+        if (templates.isEmpty()) {
+            hsvQuickTemplates.setVisibility(View.GONE);
+            llQuickTemplates.removeAllViews();
+            return;
+        }
+
+        llQuickTemplates.removeAllViews();
+        int mutedColor = ContextCompat.getColor(getContext(), R.color.text_muted);
+        int titleColor = ContextCompat.getColor(getContext(), R.color.text_title);
+        int greenColor = ContextCompat.getColor(getContext(), R.color.brand_green_deep);
+
+        TextView badge = new TextView(getContext());
+        badge.setText("常用");
+        badge.setTextSize(11f);
+        badge.setTextColor(mutedColor);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeLp.setMarginEnd(dp(6));
+        badge.setLayoutParams(badgeLp);
+        llQuickTemplates.addView(badge);
+
+        for (int i = 0; i < templates.size(); i++) {
+            final BillQuickTemplates.Template tpl = templates.get(i);
+            TextView chip = new TextView(getContext());
+            String name = (tpl.title != null && !tpl.title.isEmpty()) ? tpl.title : tpl.category;
+            String amountText = " ¥" + tpl.amountInput();
+            android.text.SpannableString span = new android.text.SpannableString(name + amountText);
+            span.setSpan(new android.text.style.ForegroundColorSpan(greenColor),
+                    name.length(), span.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            span.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    name.length(), span.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            chip.setText(span);
+            chip.setTextSize(11.5f);
+            chip.setTextColor(titleColor);
+            chip.setMaxLines(1);
+            chip.setBackgroundResource(R.drawable.gray_rounded_background);
+            chip.setPadding(dp(10), dp(4), dp(10), dp(4));
+            chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(26));
+            if (i < templates.size() - 1) {
+                lp.setMarginEnd(dp(6));
+            }
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> applyQuickTemplate(tpl, v));
+            llQuickTemplates.addView(chip);
+        }
+        hsvQuickTemplates.setVisibility(View.VISIBLE);
+    }
+
+    private void applyQuickTemplate(BillQuickTemplates.Template tpl, View anchor) {
+        if (tpl == null || getView() == null) return;
+        anchor.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+        selectedCategory = tpl.category;
+        LinearLayout targetView = findCategoryViewByName(getView(), tpl.category);
+        updateCategorySelection(getView(), targetView);
+        if (etNote != null) {
+            etNote.setText(tpl.title != null ? tpl.title : "");
+            etNote.setSelection(etNote.getText().length());
+        }
+        amountExpression = tpl.amountInput();
+        updateAmountDisplay();
+        if ("对方".equals(tpl.owner)) {
+            selectOwner("对方", tvPartner);
+        } else if ("共同".equals(tpl.owner)) {
+            selectOwner("共同", tvShared);
+        } else {
+            selectOwner("自己", tvSelf);
+        }
+    }
+
+    @Nullable
+    private LinearLayout findCategoryViewByName(View rootView, String name) {
+        if (rootView == null || name == null || name.isEmpty()) return null;
+        int[] ids = {
+                R.id.category_food, R.id.category_drink, R.id.category_fruit, R.id.category_shopping,
+                R.id.category_transport, R.id.category_parking, R.id.category_hotel, R.id.category_daily,
+                R.id.category_study, R.id.category_entertainment, R.id.category_cosmetic, R.id.category_travel,
+                R.id.category_medical, R.id.category_member, R.id.category_communication, R.id.category_social,
+                R.id.category_investment, R.id.category_parenting, R.id.category_pet, R.id.category_decoration,
+                R.id.category_other, R.id.category_salary, R.id.category_cashgift, R.id.category_parttime,
+                R.id.category_financial
+        };
+        for (int id : ids) {
+            LinearLayout item = rootView.findViewById(id);
+            if (item == null || item.getVisibility() != View.VISIBLE) continue;
+            TextView tv = item.findViewById(R.id.tv_category_name);
+            if (tv != null && name.contentEquals(tv.getText())) {
+                return item;
+            }
+        }
+        return null;
     }
     
     private void showExpenseCategories() {
@@ -1094,17 +1257,17 @@ public class AddBillFragment extends Fragment {
                     if (sharedPlans.isEmpty()) {
                         tvWallet.setText("小钱包");
                         tvWallet.setBackgroundResource(R.drawable.gray_rounded_background);
-                        tvWallet.setTextColor(getResources().getColor(android.R.color.darker_gray));
+                        tvWallet.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_muted));
                         tvWallet.setVisibility(View.GONE);
                     } else {
                         if (selectedSharedPlanIndex >= 0 && selectedSharedPlanIndex < sharedPlans.size()) {
                             tvWallet.setText(sharedPlans.get(selectedSharedPlanIndex).name);
                             tvWallet.setBackgroundResource(R.drawable.blue_rounded_background);
-                            tvWallet.setTextColor(getResources().getColor(android.R.color.white));
+                            tvWallet.setTextColor(0xFFFFFFFF);
                         } else {
                             tvWallet.setText("小钱包");
                             tvWallet.setBackgroundResource(R.drawable.gray_rounded_background);
-                            tvWallet.setTextColor(getResources().getColor(android.R.color.darker_gray));
+                            tvWallet.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_muted));
                         }
                         tvWallet.setVisibility(isExpense ? View.VISIBLE : View.GONE);
                     }
@@ -1122,8 +1285,9 @@ public class AddBillFragment extends Fragment {
         LinearLayout container = new LinearLayout(requireContext());
         container.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFFFFFFFF);
-        bg.setCornerRadius(dp(10));
+        bg.setColor(ContextCompat.getColor(requireContext(), R.color.surface_card));
+        bg.setStroke(dp(1), ContextCompat.getColor(requireContext(), R.color.border_card));
+        bg.setCornerRadius(dp(12));
         container.setBackground(bg);
         int pad = dp(4);
         container.setPadding(pad, pad, pad, pad);
@@ -1134,7 +1298,7 @@ public class AddBillFragment extends Fragment {
             selectedSharedPlanIndex = -1;
             tvWallet.setText("小钱包");
             tvWallet.setBackgroundResource(R.drawable.gray_rounded_background);
-            tvWallet.setTextColor(getResources().getColor(android.R.color.darker_gray));
+            tvWallet.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_muted));
             popup.dismiss();
         });
         container.addView(noneItem);
@@ -1148,7 +1312,7 @@ public class AddBillFragment extends Fragment {
                 selectedSharedPlanIndex = idx;
                 tvWallet.setText(plan.name);
                 tvWallet.setBackgroundResource(R.drawable.blue_rounded_background);
-                tvWallet.setTextColor(getResources().getColor(android.R.color.white));
+                tvWallet.setTextColor(0xFFFFFFFF);
                 popup.dismiss();
             });
             container.addView(item);
@@ -1169,10 +1333,10 @@ public class AddBillFragment extends Fragment {
         tv.setTextSize(13);
         tv.setPadding(dp(14), dp(10), dp(14), dp(10));
         if (selected) {
-            tv.setTextColor(getResources().getColor(com.example.couplecredit.R.color.primary_color));
+            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.brand_green_deep));
             tv.setTypeface(null, android.graphics.Typeface.BOLD);
         } else {
-            tv.setTextColor(0xFF333333);
+            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_title));
         }
         return tv;
     }
